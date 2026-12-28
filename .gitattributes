@@ -3,3 +3,6 @@
 *.jar binary
 *.png binary
 *.webm binary
+*.jpg binary
+*.webp binary
+*.jpeg binary

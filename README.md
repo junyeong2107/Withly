@@ -27,7 +27,7 @@ ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계�
 
 ## Phase 06.5 · 로컬 시안 실행
 
-[시안 3개 열기와 녹화 비교](docs/design/reviews/REVIEW.md) · [적용 근거](docs/design/references/REFERENCE-MAP.md) · [검수 결과와 재실행](docs/reports/Phase-06.5.md). 선택된 숲 픽셀 그림으로 01을 시작한다.
+[시안 3개 열기와 녹화 비교](docs/design/reviews/REVIEW.md) · [적용 근거](docs/design/references/REFERENCE-MAP.md) · [검수 결과와 재실행](docs/reports/Phase-06.5.md). 숲 독서 공간 01안을 채택했다.
 
 
 [브라우저에서 시안과 녹화 한 번에 보기](docs/design/reviews/index.html)
@@ -35,3 +35,7 @@ ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계�
 ## 사용자 결정 · 01안 채택
 
 숲이 보이는 독서 공간으로 시작하는 [01안](prototypes/phase-06.5/concept-01/index.html)을 Withly의 디자인 방향으로 채택했다. 02·03은 검토 기록으로 보존한다. 나머지 UI·UX 수정과 Phase 07 흐름 검증은 후속 작업으로 남겼다.
+
+## 현재 기준 · Phase 06.5 종료와 07 진입 승인
+
+숲이 보이는 독서 공간과 ‘책을 읽는 시간’을 유지하는 01 레트로 픽셀 방향이 승인되어 Phase 06.5를 종료하고 Phase 07 통합 프로토타입 제작과 검증에 진입한다. 출시 디자인은 향후 사용자 요청에 따라 수정한다. 02의 자산 재사용과 03의 조건 비교 동작만 검토한다. 06~06.4는 계속 제외한다. 비공개 GitHub main의 인계 기준은 52b97f9다. React·Spring Boot 정식 앱, REST 실행과 MySQL 연동은 아직 없으며 실기기와 실사용자 검증은 남았다. 기존 기록과 충돌할 때 이 승인 내역을 우선한다.
