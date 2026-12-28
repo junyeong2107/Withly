@@ -20,3 +20,11 @@ secrets/
 test-results/
 playwright-report/
 !gradle-wrapper.jar
+
+.tmp/
+*.sql.gz
+*.dump
+*.pid
+*.cnf
+*.classlist
+*.hprof

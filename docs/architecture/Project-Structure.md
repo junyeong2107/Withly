@@ -5,3 +5,7 @@
 prototypes/phase-06.5/concept-01~03은 각각 index.html과 src를 소유한다. shared/fixtures와 utilities에는 예시와 순수 계산만 둔다. 각 시안은 독립 HTML·CSS·JavaScript로 실행한다. 검수 도구는 시안 상위에 둔다. 정식 앱이 시안 코드를 import하지 않는다.
 
 08 목표는 frontend의 package.json·잠금 파일·Vite 설정·index.html·public·src·tests, backend의 Gradle 빌드·설정·Wrapper와 src/main/java/com/withly, src/main/resources/application.yml 및 db/migration, src/test/java/com/withly다. scripts는 로컬 실행, tests/e2e는 양쪽 앱 통합, .github/workflows는 로컬 검증 재현용으로 예약했다. 설치·원격 실행은 단계별로 관리한다.
+
+## 08.1~2 · 확정
+
+사용자가 기존 기능 경계와 정식 루트를 승인했다. 통합 프로토타입과 정식 프로젝트는 승인 명세와 숲 이미지의 바이트만 인계한다. 정식 앱은 frontend/src/{app,pages,features,shared}, 기능별 Spring Boot는 backend/src/{main,test}의 com.withly다. 워크스페이스별 FK가 필요해 전역 버전과 임시 직렬 번호를 이전하지 않는다. 기존 module 호출 방향을 유지한다. 비용·이력·카탈로그·계획은 09의 구현 시점에 만든다. 대안인 별도 서버 분할은 이번 단일 DB 트랜잭션의 부담을 키우므로 보류했다.

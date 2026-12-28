@@ -3,3 +3,5 @@
 ## 07 종료
 
 비공개 원격과 로컬 main은 시작 시 1027d2eb7839bd53f3da6beb6eff7510e46b736b였다. 기존 잠금 기반 시험에서 Chrome 159.0.8154.113의 desktop, mobile, keyboard에서 T01·06·08, T02, T03·04·05·10, T09가 각각 통과했다. 결제일과 구간·월말, 두 번째 교체 대상, 공유 구독 및 소유 범위 추가 단언도 통과했다. [시험](../../prototypes/phase-07/check.cjs) · [승인 흐름](../design/user-flows/Phase-07.md) · [세부 기준](../design/design-system/Phase-07.md). 검수 중 재생성된 캡처 세 장을 원래 바이트로 돌려 작업 트리가 깨끗함을 확인했다. 06.5 원본 변경 없음. UTF-8 작업 폴더와 인덱스 각각 62개 통과. 다음은 환경과 모듈 경계 확정이다.
+
+08.1~2 · 직전 ccd2dc5. Java 21.0.9, Gradle 8.14.3, Node 24.15.0, npm 11.12.1, Git 2.53.0. 로컬에서 MySQL 프로그램과 서비스를 찾지 못해 공식 8.4.10 LTS Windows ZIP을 프로젝트 .tmp 아래에서만 풀었다. 공급자 MD5 150f12262df6ac88d43862a0e683eb81 대조 후 mysqld 버전 확인. 다음은 계약 대조와 모듈 구현이다.
