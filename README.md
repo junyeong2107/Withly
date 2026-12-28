@@ -1,5 +1,10 @@
 # Withly-Codex-Handover
 
+## 현재 기준 · Phase 08 종료 검증
+
+[원격 통합 CI](https://github.com/junyeong2107/Withly/actions/runs/52319521311)는 비공개 main의 c974a2a에서 성공했다. 이후 호환성·예외·재시도·계약 보완은 로컬 시험을 통과했다. 보완분의 원격 검증은 푸시 승인 후 진행한다. [최종 기록](docs/reports/Phase-08.md) 기준으로 Phase 09는 별도 승인 대기다. 아래 단계별 승인과 검토 요청은 당시 기록이다.
+
+
 ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계본입니다. 승인된 기획과 시각 디자인에 독립적인 요구사항을 담았습니다.
 
 ## 적용 순서
