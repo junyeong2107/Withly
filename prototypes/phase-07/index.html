@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Withly · 숲속 작업 공간</title>
+<link rel="stylesheet" href="src/theme.css">
+<script defer src="src/model.js"></script>
+<script defer src="src/screens.js"></script>
+<script defer src="src/app.js"></script>
+</head>
+<body>
+<header><button id="home" data-do="홈"><i aria-hidden="true"></i> Withly</button><span>예시 전용 · 새로고침 시 초기화</span></header>
+<main id="page"></main>
+<dialog aria-labelledby="caption">
+  <form id="editor">
+    <button type="button" data-do="닫기" aria-label="닫기">×</button>
+    <h2 id="caption"></h2>
+    <div id="fields"></div>
+    <p id="error" role="alert"></p>
+    <button class="primary" id="submit"></button>
+  </form>
+</dialog>
+</body>
+</html>
