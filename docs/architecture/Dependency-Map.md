@@ -17,3 +17,9 @@ frontend/src/app(App.jsx, router, providers, styles) → pages(Home, Explore, En
 ## 08 실행 방향
 
 app/main → pages/Library → features/Forms → features/library → features/libraryApi → shared/api. 양식 초안은 컴포넌트가 소유한다. Zustand는 두 화면이 공유하는 조회 결과와 busy·ready·error를 보관하고 refresh와 save로 화면 갱신을 조정한다. libraryApi가 커서 조회 조합, 수정 기준과 요청 키 수명을 맡는다. shared/api는 전송·HTTP 오류 상태와 페이지 순회만 처리한다. 서버 환경 모듈은 자산의 공개 AssetService.get만 호출한다. common은 역호출이 없다. frontend/tests/boundaries.test.js가 소스 import 방향과 화면 순환을 검사한다.
+
+## 09.1 · 탐색의 단방향 의존
+
+- app/main → pages/Catalog → features/catalog.useCatalog → shared/api. 검색어·유형·정렬·페이지 위치는 URL, 직전 커서와 포커스 복귀 대상은 라우터 상태, 한 페이지 결과·시도 횟수는 화면 훅이 소유한다. 유형만 현재 화면에 재사용한다. 이전 요청은 AbortController로 취소하고 뒤늦은 응답을 무시한다. shared의 page는 Next-Cursor를 반환하고 list는 같은 함수를 반복한다. /catalog 직접 진입 시 보유 목록 조회를 생략한다.
+- GET → CatalogController → CatalogService → CatalogRepository → catalog_item. 유형은 공통 열거 코드 네 개로 Service에서 조회한다. items와 item은 동일한 공개 조건을 사용한다. common의 Listing, Checks, Problem을 재사용한다. 자산·환경·요청 영수증 서비스 호출, 상호 참조와 외부 호출이 없다. 기존의 asset → catalog는 미래 참조 방향이다.
+- 기존 Gradle·npm 잠금 및 빌드 의존성을 유지한다. ORM 매핑, Spring Data, 브라우저 URL과 기존 Motion·React Router를 재사용한다. 새 직접·전이 라이브러리, 별도 전역 저장소, 수집기는 없다. 화면 계층의 순환·미연결 모듈과 서버의 모듈 간 직접 import은 frontend/tests/boundaries.test.js의 실행 경로 및 소스 검사로 확인한다. 런타임 전체 호출 그래프 분석은 범위 밖이다.

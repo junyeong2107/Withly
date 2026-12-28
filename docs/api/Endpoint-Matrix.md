@@ -41,4 +41,8 @@ F09 P04 T06 changeplan | GET /plans/{planId}/analysis/{analysisId} | 당시판�
 
 ## 08 실행 경계
 
-openapi.yaml의 x-phase 08은 자산·환경 목록과 개별 조회, 각각 등록, 연결 및 해제다. 07 보유 등록과 공유 해제에 대응한다. 나머지 24개 작업은 09 대기다. 입력 전용 스키마 2개를 추가했다.
+openapi.yaml의 x-phase 08은 자산·환경 목록과 개별 조회, 각각 등록, 연결 및 해제다. 07 보유 등록과 공유 해제에 대응한다. 당시 나머지 24개 작업은 검토 대기였다. 입력 전용 스키마 2개를 추가했다.
+
+## 09.1 · 실행 중인 읽기 계약
+
+위 F03의 search → CatalogService.search, item → CatalogService.item, categories → CatalogService.categories를 구현했다. [매개변수·응답](API-Conventions.md) · [OpenAPI](openapi.yaml) · [검증](../reports/Phase-09.1.md). 실행 중인 작업은 08의 8개와 09.1의 3개다. 나머지 21개는 후속 승인 대상이다.

@@ -2,7 +2,7 @@
 
 ## 현재 기준 · Phase 09.1
 
-[Phase 08 최종 CI](https://github.com/junyeong2107/Withly/actions/runs/52327114410)가 비공개 main 31b9f1f에서 성공하여 08을 종료했다. 사용자가 승인한 09.1은 F03 카탈로그 읽기 전용 탐색까지다. 09.2와 원격 푸시는 별도 승인 대기다. [Phase 08 종료 기록](docs/reports/Phase-08.md) 이후의 상태를 우선하며 아래 이전 단계 기록은 보존한다.
+[Phase 08 최종 CI](https://github.com/junyeong2107/Withly/actions/runs/52327114410)가 비공개 main 31b9f1f에서 성공하여 08을 종료했다. 사용자가 승인한 09.1은 F03 카탈로그 읽기 전용 탐색까지다. 09.2와 원격 푸시는 별도 승인 대기다. [08 종료 기록](docs/reports/Phase-08.md)과 [09.1 로컬 검증](docs/reports/Phase-09.1.md)을 우선한다. 이전 단계 표기는 당시 기록이다.
 
 
 최신 작성 기준은 Work 종료 인계 지시다. 원래의 단계 순서를 유지하고, Work 담당으로 적혔던 미완료 단계는 인계 이후 VS Code Codex에서 이어간다. 각 관문의 승인이나 검증을 건너뛰지 않는다.

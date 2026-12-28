@@ -18,3 +18,8 @@
 ## 08 적용
 
 V1__shared_assets.sql 기준 workspace는 서버가 지정한다. purpose를 범위 내 이름으로 재사용하고 environment에 연결한다. membership은 환경·자산마다 역할 하나를 갖는다. 양쪽 복합 외래키는 범위 일치를 강제하고 삭제를 제한한다. request_receipt는 재전송 결과를 동일 트랜잭션에 보관한다. 목표 모델의 비용·이력 테이블은 후속 범위다.
+
+## 09.1 · catalog_item
+
+- id는 정규 UUID, name은 이름, item_type은 physical·software·ai·service다. 카테고리 id는 같은 코드이고 한글 이름은 CatalogService의 네 가지 고정 값이다. version은 모델 또는 버전으로 누락 가능하다. 같은 이름의 서로 다른 모델은 별도 id를 쓴다. known_conditions는 확인된 조건을 담은 JSON 문자열 배열이다. 빈 배열이면 조건 미확인이다.
+- V2 표본의 source_kind는 fixture, rights는 자체 작성 · 가상 검수용이다. checked_on은 확인일, edition은 근거 판본, region은 적용 지역이다. 자료 자체를 검수 근거로 삼아 외부 URL이 없다. 선택값 미확인 시 응답에서 생략한다. 공개 여부 released는 내부 열이다. 공개 상태와 재배포 권한이 모두 확인된 자체 가상 표본만 현재 범위에서 노출할 수 있다. 개인 근거와 실제 제품 자료의 공개 절차는 별도다.
