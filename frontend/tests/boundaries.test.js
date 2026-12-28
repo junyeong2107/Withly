@@ -44,9 +44,11 @@ test('business modules only depend on common and the public asset service',()=>{
   }
 })
 
-test('eight executable operations remain distinguishable from the roadmap',()=>{
+test('eight shared-asset operations and three catalog reads are executable',()=>{
   const {paths} = JSON.parse(fs.readFileSync('../docs/api/openapi.yaml'))
   const operations = Object.values(paths).flatMap(path=>Object.values(path))
   assert.equal(operations.filter(op=>op['x-phase']==='08').length,8)
-  assert.equal(operations.filter(op=>op['x-phase']==='09').length,24)
+  const catalog = operations.filter(op=>op['x-phase']==='09.1')
+  assert.deepEqual(catalog.map(op=>op.operationId).sort(),['categories','item','search'])
+  assert.equal(operations.filter(op=>op['x-phase']==='09').length,21)
 })

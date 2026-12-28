@@ -14,23 +14,26 @@
       "get": {
         "operationId": "search",
         "summary": "표본검색",
-        "description": "F03 P10 T03 catalog",
+        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다.",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "pattern": "\\S",
+              "maxLength": 100
+            },
+            "description": "이름 또는 모델·버전 리터럴 부분 검색. 양끝 공백을 제거한다."
           },
           {
             "name": "cursor",
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "format": "uuid"
+            },
+            "description": "검색 조건과 정렬을 유지한 채 직전 응답의 Next-Cursor를 전달한다."
           },
           {
             "name": "limit",
@@ -38,7 +41,8 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 100,
+              "default": 20
             }
           },
           {
@@ -46,7 +50,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ],
+              "default": "id"
             }
           },
           {
@@ -80,29 +88,29 @@
               "Next-Cursor": {
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "format": "uuid"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.1"
       }
     },
     "/catalog/items/{itemId}": {
       "get": {
         "operationId": "item",
         "summary": "표본근거",
-        "description": "F03 P10 T03 catalog",
+        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다.",
         "parameters": [
           {
             "name": "itemId",
@@ -110,7 +118,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           }
         ],
@@ -126,39 +134,47 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.1"
       }
     },
     "/catalog/categories": {
       "get": {
         "operationId": "categories",
         "summary": "유형조회",
-        "description": "F03 P10 T03 catalog",
+        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다.",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "pattern": "\\S",
+              "maxLength": 100
+            },
+            "description": "한글 유형명 또는 코드 부분 검색"
           },
           {
             "name": "cursor",
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "enum": [
+                "physical",
+                "software",
+                "ai",
+                "service"
+              ]
+            },
+            "description": "검색 조건과 정렬을 유지한 채 직전 응답의 Next-Cursor를 전달한다."
           },
           {
             "name": "limit",
@@ -166,7 +182,8 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 100,
+              "default": 20
             }
           },
           {
@@ -174,7 +191,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ],
+              "default": "id"
             }
           }
         ],
@@ -195,22 +216,27 @@
               "Next-Cursor": {
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "enum": [
+                    "physical",
+                    "software",
+                    "ai",
+                    "service"
+                  ]
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.1"
       }
     },
     "/assets": {
@@ -2194,7 +2220,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "format": "uuid"
           },
           "name": {
             "type": "string",
@@ -2223,7 +2250,8 @@
           "source": {
             "$ref": "#/components/schemas/Source"
           }
-        }
+        },
+        "description": "가상 검수 자료. version과 source의 선택값 누락은 미확인, 빈 conditions는 확인된 조건 없음을 뜻한다."
       },
       "Category": {
         "type": "object",
@@ -2235,7 +2263,13 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "enum": [
+              "physical",
+              "software",
+              "ai",
+              "service"
+            ]
           },
           "name": {
             "type": "string",
