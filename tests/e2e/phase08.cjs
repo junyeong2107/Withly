@@ -69,7 +69,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],'08')
+  assert.equal(operation['x-phase'],template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -158,6 +158,118 @@ async function probeContract(client,tag){
   console.log('PASS API contract failures, cursor, key scope, revision and replay')
 }
 
+async function catalogDesktop(page,url){
+  await page.goto(url+'/catalog')
+  const cards=page.getByRole('article')
+  await cards.first().waitFor()
+  assert.equal(await cards.count(),3)
+  await page.getByRole('searchbox').fill('제출 전')
+  await page.getByText('초기화',{exact:true}).click()
+  assert.equal(await page.getByRole('searchbox').inputValue(),'')
+  await page.route('**/api/v1/catalog/items/*',route=>route.abort(),{times:1})
+  await cards.first().getByRole('link').click()
+  await page.getByRole('alert').waitFor()
+  await page.getByText('다시 조회',{exact:true}).click()
+  await page.getByRole('heading',{name:'정보 출처'}).waitFor()
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  console.log('PASS desktop catalog reset, lost detail request and live retry')
+}
+
+async function catalogChecks(page,url){
+  const client=page.request
+  async function read(route,status=200){
+    const result=await client.get(api+'catalog/'+route)
+    assert.equal(result.status(),status,route+' '+await result.text())
+    return inspect(result,{method:'get',headers:{},invalid:status===400})
+  }
+  const owned=async()=>Promise.all(['assets','environments'].map(async resource=>{
+    const rows=[]
+    let cursor=''
+    do {
+      const response=await client.get(api+resource+'?limit=100'+cursor)
+      assert.equal(response.status(),200)
+      rows.push(...await response.json())
+      const id=response.headers()['next-cursor']
+      cursor=id?'&cursor='+id:''
+    } while(cursor)
+    return rows
+  }))
+  const before=await owned()
+  assert(before[0].length && before[1].some(r=>r.assets.length))
+  const categories=await read('categories')
+  assert.equal(categories.length,4)
+  const entries=await read('items?sort=name')
+  assert.equal(entries.length,5)
+  for(const {id} of categories){
+    const items=await read('items?type='+id)
+    assert(items.length)
+    for(const item of items){
+      assert.equal(item.type,id)
+      assert.equal(item.source.kind,'fixture')
+      assert.deepEqual(await read('items/'+item.id),item)
+    }
+  }
+  assert.deepEqual(await read('items?q=missing'+Date.now()),[])
+  await read('items?limit=101',400)
+  await read('categories?sort=unknown',400)
+  await read('items/'+require('node:crypto').randomUUID(),404)
+
+  const calls=[]
+  page.on('request',request=>{
+    if(request.url().includes('/api/v1/')) calls.push([request.method(),request.url()])
+  })
+  await page.goto(url+'/catalog')
+  const articles=page.getByRole('article')
+  await articles.first().waitFor()
+  assert.equal(await articles.count(),3)
+  await page.getByRole('link',{name:'다음 →'}).click()
+  await page.getByRole('link',{name:'← 이전'}).waitFor()
+  assert.equal(await articles.count(),2)
+  await page.getByRole('link',{name:'← 이전'}).click()
+  await page.getByRole('link',{name:'다음 →'}).waitFor()
+  const search=page.getByRole('searchbox')
+  await search.fill('없는 제품')
+  await search.press('Enter')
+  await page.getByText(/검색 결과가 없습니다/).waitFor()
+  await page.getByText('초기화',{exact:true}).click()
+  await page.getByRole('link',{name:'다음 →'}).waitFor()
+  for(const type of ['physical','software','ai','service']){
+    await page.getByLabel('유형',{exact:true}).selectOption(type)
+    await articles.first().waitFor()
+    const expected=entries.filter(item=>item.type===type)
+    assert.equal(await articles.count(),expected.length)
+    for(const [index,item] of expected.entries()){
+      const row=articles.nth(index)
+      await row.getByText(item.name,{exact:true}).waitFor()
+      const show=row.getByRole('link')
+      await show.focus()
+      await page.keyboard.press('Enter')
+      await page.getByRole('heading',{name:'정보 출처'}).waitFor()
+      assert(page.url().includes('/catalog/'+item.id+'?'))
+      await page.getByText(item.source.rights,{exact:true}).waitFor()
+      if(item.source.checkedOn) await page.getByText(item.source.checkedOn,{exact:true}).waitFor()
+      if(!item.version) await page.getByText(/모델·버전 미확인/).waitFor()
+      if(type==='ai') await page.getByText(/확인 후 1년/).waitFor()
+      if(!item.conditions.length) await page.getByText('조건 미확인').waitFor()
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await page.getByText('← 목록으로').click()
+      await show.waitFor()
+      assert.equal(await page.getByLabel('유형',{exact:true}).inputValue(),type)
+      assert(await show.evaluate(node=>document.activeElement===node))
+    }
+  }
+  await page.getByLabel('유형',{exact:true}).selectOption('physical')
+  await search.fill('SL-3')
+  await search.press('Enter')
+  await page.getByText('SL-3',{exact:true}).waitFor()
+  assert.equal(await articles.count(),1)
+  await page.getByLabel('정렬',{exact:true}).selectOption('id')
+  await page.getByText('SL-3',{exact:true}).waitFor()
+  assert(calls.every(([method,path])=>method==='GET' && path.includes('/api/v1/catalog/')))
+  assert.deepEqual(await owned(),before)
+  console.log('PASS catalog: 4 types, 5 details, empty, paging, keyboard, role and original data unchanged')
+}
+
 async function start(){
   assert.equal(await fetch(api+'assets').then(()=>true,()=>false),false)
   server = spawn('java',['-jar',jar],{stdio:'inherit'})
@@ -195,6 +307,7 @@ async function run(){
   const rooms = ['서재 '+tag,'거실 '+tag]
   const roles = ['집중 독서','휴식']
   const page = await pageFor(false)
+  await catalogDesktop(page,url)
   await page.route('**/api/v1/assets?*',route => route.abort(),{times:1})
   await page.goto(url)
   await page.locator('.forest h1').waitFor()
@@ -277,8 +390,9 @@ async function run(){
   await original.getByText(rooms[1]+' · '+roles[1]).waitFor()
   assert.equal(await original.getByText(rooms[0],{exact:false}).count(),0)
   await probeContract(mobile.request,tag)
+  await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,8)
+  assert.equal(observed.size,11)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

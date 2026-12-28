@@ -38,3 +38,14 @@ input,select,option{background:var(--paper);color:var(--ink);min-width:0}
 [role=alert]{color:#862b12}
 @media(max-width:600px){.forest h1{font-size:9vw}header{gap:0}nav{gap:3px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.catalog-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid var(--ink)}
+.catalog-link:hover{background:var(--accent)}
+.evidence{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 22px;margin-top:8px}
+.evidence dt{font-weight:bold}
+.catalog h1:focus{outline:none}
+@media(max-width:480px){
+  header:has(a[href="/catalog"]){padding-inline:12px}
+  header:has(a[href="/catalog"]) a{padding-inline:6px}
+  .catalog form label{min-width:100%}
+}
