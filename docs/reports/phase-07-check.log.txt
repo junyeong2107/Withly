@@ -1,0 +1,25 @@
+RECORD=1 npm --prefix prototypes/phase-07 test
+> test
+> node check.cjs
+
+T05 boundaries / T07 local reference guards PASS
+Chrome 159.0.8154.113
+desktop recording
+desktop T03 T04 T05 T10 PASS
+desktop T02 PASS
+desktop T01 T06 T08 PASS
+desktop T09 PASS
+mobile recording
+mobile T03 T04 T05 T10 PASS
+mobile T02 PASS
+mobile T01 T06 T08 PASS
+mobile T09 PASS
+keyboard T03 T04 T05 T10 PASS
+keyboard T02 PASS
+keyboard T01 T06 T08 PASS
+keyboard T09 PASS
+exit 0
+
+Local playback: Chrome, five distinct seeks per WebM.
+desktop.webm · 1440 x 900 · 15.68s
+mobile.webm · 390 x 844 · 15.68s

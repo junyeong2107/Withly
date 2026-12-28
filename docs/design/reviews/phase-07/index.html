@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withly · 통합 흐름 검토</title>
+<style>
+body{margin:0 auto;width:min(1120px,92%);font:16px/1.7 "Malgun Gothic",sans-serif;color:#152817;background:#fffaeb;word-break:keep-all;padding:30px 0 90px}
+a{color:#124936;text-underline-offset:4px}
+h1,h2{letter-spacing:-.05em;line-height:1.25}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{padding:12px 0}
+a:first-child#run{padding:12px 18px;background:#ffdc83;color:#152817;border:1px solid;box-shadow:3px 3px #945531;font-weight:bold}
+section{border-top:1px solid #abb195;margin-top:32px}
+.pair{display:grid;gap:16px;grid-template-columns:1440fr 390fr;align-items:start}
+img,video{width:100%;height:auto;display:block}
+a:focus-visible{outline:3px solid #962e04}
+@media(max-width:670px){.pair{display:block}.pair>*:last-child{width:min(100%,350px);display:block;margin:20px auto}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<h1>Withly · 숲에서 시작하는 변경 검토</h1>
+<p>가상 자산으로 재현한 Chrome 조작입니다. 화면을 새로고침하면 입력이 초기화됩니다. 원본 크기로 보려면 사진을 선택하세요.</p>
+<nav><a id="run" href="../../../../prototypes/phase-07/index.html">프로토타입 열기 ↗</a><a href="#video">전체 녹화</a><a href="#cost">비용 비교</a><a href="#driver">공용 자산</a><a href="#record">실제 결과</a></nav>
+<section id="video"><h2>실행 녹화</h2><p>데스크톱 마우스와 휴대전화 폭 터치 에뮬레이션을 같은 순서로 실행했습니다.</p>
+<div class="pair"><video controls muted playsinline preload="metadata" poster="desktop-start.png" src="desktop.webm" aria-label="데스크톱 조작"></video><video controls muted playsinline preload="metadata" poster="mobile-start.png" src="mobile.webm" aria-label="모바일 조작"></video></div></section>
+<section id="start"><h2>처음 방문</h2><p>공용 자산을 먼저 찾거나, 생활 목적을 정하거나, 기존 구성의 변경을 검토합니다.</p><div class="pair"><a href="desktop-start.png"><img loading="lazy" src="desktop-start.png" alt="처음 방문 desktop"></a><a href="mobile-start.png"><img loading="lazy" src="mobile-start.png" alt="처음 방문 mobile"></a></div></section>
+<section id="cost"><h2>6개월 지출과 문서 형식</h2><p>예시 전환비를 반영하면 9만 원이 절감됩니다. 필수 형식은 확인이 필요해 보류할 수 있습니다.</p><div class="pair"><a href="desktop-cost.png"><img loading="lazy" src="desktop-cost.png" alt="6개월 지출과 문서 형식 desktop"></a><a href="mobile-cost.png"><img loading="lazy" src="mobile-cost.png" alt="6개월 지출과 문서 형식 mobile"></a></div></section>
+<section id="schedule"><h2>결제일 확인</h2><p>월 2만 원이 발생하는 여섯 회차를 펼쳐 볼 수 있습니다.</p><div class="pair"><a href="desktop-schedule.png"><img loading="lazy" src="desktop-schedule.png" alt="결제일 확인 desktop"></a><a href="mobile-schedule.png"><img loading="lazy" src="mobile-schedule.png" alt="결제일 확인 mobile"></a></div></section>
+<section id="copy"><h2>공개 자료에서 내 계획으로</h2><p>가상 자료를 복제한 뒤 자신의 교체 대상을 선택합니다.</p><div class="pair"><a href="desktop-copy.png"><img loading="lazy" src="desktop-copy.png" alt="공개 자료에서 내 계획으로 desktop"></a><a href="mobile-copy.png"><img loading="lazy" src="mobile-copy.png" alt="공개 자료에서 내 계획으로 mobile"></a></div></section>
+<section id="shared"><h2>여러 환경에서 한 번만 결제</h2><p>같은 장비의 연결을 해제해도 다른 환경의 보유 정보와 결제가 유지됩니다.</p><div class="pair"><a href="desktop-shared.png"><img loading="lazy" src="desktop-shared.png" alt="여러 환경에서 한 번만 결제 desktop"></a><a href="mobile-shared.png"><img loading="lazy" src="mobile-shared.png" alt="여러 환경에서 한 번만 결제 mobile"></a></div></section>
+<section id="driver"><h2>공유 OS 업데이트</h2><p>지원 종료와 출력 가능성을 따로 검토합니다. 두 환경의 직접 영향과 누락된 드라이버 근거를 확인하세요.</p><div class="pair"><a href="desktop-driver.png"><img loading="lazy" src="desktop-driver.png" alt="공유 OS 업데이트 desktop"></a><a href="mobile-driver.png"><img loading="lazy" src="mobile-driver.png" alt="공유 OS 업데이트 mobile"></a></div></section>
+<section id="conflict"><h2>검토 후 기준이 바뀐 경우</h2><p>외부 변경 후 오래된 비교를 즉시 적용할 수 없습니다. 다시 검증해야 합니다.</p><div class="pair"><a href="desktop-conflict.png"><img loading="lazy" src="desktop-conflict.png" alt="검토 후 기준이 바뀐 경우 desktop"></a><a href="mobile-conflict.png"><img loading="lazy" src="mobile-conflict.png" alt="검토 후 기준이 바뀐 경우 mobile"></a></div></section>
+<section id="retry"><h2>실패와 재시도</h2><p>메모리 복사본을 확정하기 직전 실패를 재현했습니다. 입력 내용을 유지하고 다시 시도할 수 있습니다.</p><div class="pair"><a href="desktop-retry.png"><img loading="lazy" src="desktop-retry.png" alt="실패와 재시도 desktop"></a><a href="mobile-retry.png"><img loading="lazy" src="mobile-retry.png" alt="실패와 재시도 mobile"></a></div></section>
+<section id="record"><h2>관측 결과와 당시 구성</h2><p>변경 직전 버전과 변경 후 구성을 펼쳐 보고 나중에 확인한 출력 결과를 대조할 수 있습니다.</p><div class="pair"><a href="desktop-record.png"><img loading="lazy" src="desktop-record.png" alt="관측 결과와 당시 구성 desktop"></a><a href="mobile-record.png"><img loading="lazy" src="mobile-record.png" alt="관측 결과와 당시 구성 mobile"></a></div></section>
+<section id="ai"><h2>AI 도구 선택</h2><p>일반 도구와 같은 규칙으로 역할·비용을 확인합니다. 외부 AI 호출은 없습니다.</p><div class="pair"><a href="desktop-ai.png"><img loading="lazy" src="desktop-ai.png" alt="AI 도구 선택 desktop"></a><a href="mobile-ai.png"><img loading="lazy" src="mobile-ai.png" alt="AI 도구 선택 mobile"></a></div></section>
+</body>
+</html>
