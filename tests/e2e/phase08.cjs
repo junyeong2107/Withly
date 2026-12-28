@@ -14,6 +14,40 @@ const api = 'http://127.0.0.1:' + port + '/api/v1/'
 process.env.WITHLY_PORT = port
 let server, browser, vite
 const errors = []
+const contract = JSON.parse(fs.readFileSync(path.resolve(frontend,'../docs/api/openapi.yaml')))
+const observed = new Set()
+function verify(value, schema){
+  if(schema.$ref) return verify(value,contract.components.schemas[schema.$ref.split('/').pop()])
+  if(schema.type==='array'){
+    assert(Array.isArray(value))
+    return value.forEach(item => verify(item,schema.items))
+  }
+  if(schema.type==='object'){
+    for(const key of schema.required || []) assert(Object.hasOwn(value,key),key)
+    for(const [key,item] of Object.entries(value)){
+      assert(schema.properties[key] || schema.additionalProperties !== false,key)
+      if(schema.properties[key]) verify(item,schema.properties[key])
+    }
+    return
+  }
+  if(schema.type==='integer') assert(Number.isInteger(value))
+  if(schema.type==='string') assert.equal(typeof value,'string')
+  if(schema.enum) assert(schema.enum.includes(value))
+  if(schema.pattern) assert(new RegExp(schema.pattern).test(value))
+}
+async function inspect(response){
+  const pathname = new URL(response.url()).pathname
+  if(!pathname.startsWith('/api/v1/') || !response.ok()) return
+  const method = response.request ? response.request().method().toLowerCase() : 'get'
+  const template = Object.keys(contract.paths).find(route =>
+    new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(pathname.slice(7)))
+  const operation = contract.paths[template][method]
+  assert.equal(operation['x-phase'],'08')
+  const result = operation.responses[response.status()]
+  assert(result,method+' '+template)
+  if(result.content) verify(await response.json(),result.content['application/json'].schema)
+  observed.add(operation.operationId)
+}
 async function start(){
   assert.equal(await fetch(api+'assets').then(()=>true,()=>false),false)
   server = spawn('java',['-jar',jar],{stdio:'inherit'})
@@ -33,8 +67,9 @@ async function stop(){
   }
 }
 async function pageFor(mobile){
-  browser = await chromium.launch({channel:process.env.WITHLY_BROWSER || 'chrome'})
+  browser = await chromium.launch({channel:process.env.WITHLY_BROWSER === 'bundled' ? undefined : process.env.WITHLY_BROWSER || 'chrome'})
   const page = await browser.newPage(mobile ? {viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true} : {})
+  page.on("response",response=>inspect(response).catch(e=>errors.push(e.message)))
   page.setDefaultTimeout(7000)
   page.on('pageerror', e => {console.error(e.message);errors.push(e.message)})
   return page
@@ -72,6 +107,11 @@ async function run(){
     await room.getByText(roles[index],{exact:true}).waitFor()
   }
   console.log('shared',tag)
+  for(const resource of ['assets','environments']){
+    const response = await page.request.get(url+'/api/v1/'+resource)
+    const row = (await response.json()).find(item=>[asset,...rooms].includes(item.name))
+    await inspect(await page.request.get(url+'/api/v1/'+resource+'/'+row.id))
+  }
   await stop()
   await start()
   const mobile = await pageFor(true)
@@ -89,6 +129,7 @@ async function run(){
   await original.getByText(rooms[1]+' · '+roles[1]).waitFor()
   assert.equal(await original.getByText(rooms[0],{exact:false}).count(),0)
   assert.deepEqual(errors,[])
+  assert.equal(observed.size,8)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

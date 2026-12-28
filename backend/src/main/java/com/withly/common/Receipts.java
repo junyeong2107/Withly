@@ -1,7 +1,7 @@
 package com.withly.common;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,7 +43,7 @@ public class Receipts {
             sql.update("UPDATE request_receipt SET response_json=?" + MATCH,
                     json.writeValueAsString(result), scope.id(), action, key);
             return result;
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Receipt conversion failed", exception);
         }
     }

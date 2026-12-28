@@ -6,12 +6,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class WithlyApplication {
     @org.springframework.context.annotation.Bean
-    org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer strictStrings() {
-        return builder -> builder.postConfigurer(mapper -> {
-            var config = mapper.coercionConfigFor(String.class);
+    org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer strictStrings() {
+        return builder -> builder.withCoercionConfig(String.class, config -> {
             for (var shape : java.util.List.of("Integer","Boolean","Float")) {
-                config.setCoercion(com.fasterxml.jackson.databind.cfg.CoercionInputShape.valueOf(shape),
-                        com.fasterxml.jackson.databind.cfg.CoercionAction.Fail);
+                config.setCoercion(tools.jackson.databind.cfg.CoercionInputShape.valueOf(shape),
+                        tools.jackson.databind.cfg.CoercionAction.Fail);
             }
         });
     }

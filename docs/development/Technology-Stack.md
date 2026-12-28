@@ -12,3 +12,9 @@
 Windows와 VS Code + Codex 기준이다. 정확한 Spring Boot, Gradle, Node/npm, React 계열 및 호환 패키지 버전, JDBC·MySQL 세부 구성, 포트·프로필과 개발/시험 DB 분리, ERD·REST 계약, 모듈 구조는 **Phase 08에서 공식 지원 범위와 실제 로컬 실행을 대조해 확정**한다. `backend/`와 `frontend/`의 단일 프로젝트 구성은 후보 구조이며 실제 로컬 파일을 확인한 후 정한다.
 
 JSP/Servlet/JSTL 기반 별도 화면, HTMX·Redux 등 중복 체계와 Firebase·Oracle 대체 저장소, Redis·Kafka·Elasticsearch·Kubernetes·Neo4j·마이크로서비스·외부 AI 실행 프레임워크를 초기 기본 구성에 넣지 않는다. TypeScript, QueryDSL, Spring Security, Spring AI, LangChain4j, Docker, React Flow·Motion 라이브러리·시각화 도구는 실제 필요성과 유지비용을 평가한다. 공개·다중 사용자 환경에는 인증과 서버 측 소유권 검증이 선행돼야 한다. 유료 인프라·API·도메인·서비스는 사용자 승인 없이 생성·구매하지 않는다.
+
+## Phase 08 잠금
+
+[Spring Boot 4.0.10 지원표](https://docs.spring.io/spring-boot/4.0/system-requirements.html)에 따라 Java 21, Gradle 8.14.3을 유지한다. 초기 3.5.16에서 OSV에 남은 Spring 공지를 해소하기 위해 4.0.10으로 올리고 Jackson 3와 Flyway starter를 사용한다. Tomcat 코어와 EL, WebSocket을 11.0.30으로 맞췄다. Hibernate ORM 7.2.25.Final, Flyway 11.14.1, Connector/J 26.10.0, JUnit Jupiter 6.0.3. [Flyway MySQL](https://documentation.red-gate.com/flyway/reference/database-driver-reference/mysql) 모듈이 V1 관리, Hibernate는 validate만 수행한다.
+
+Node 24.15.0에서 React 19.3.1, [React Router](https://reactrouter.com/start/declarative/installation) 8.5.5, [Zustand](https://zustand.docs.pmnd.rs/) 5.1.1, [Motion](https://motion.dev/docs/react-installation) 15.0.3, [Tailwind](https://tailwindcss.com/docs/installation/using-vite) 4.3.5, [Vite](https://vite.dev/guide/) 8.4.6, Playwright 1.66.1을 사용한다. npm ci와 Gradle lock으로 전이 버전까지 재현한다.

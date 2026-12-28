@@ -1,0 +1,56 @@
+name: Phase 08 integration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4.10
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-ephemeral
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 127.0.0.1:33847:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      WITHLY_DB_USER: withly_ci
+      WITHLY_DB_PORT: 33847
+      WITHLY_BROWSER: bundled
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Create isolated schemas
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "WITHLY_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          MYSQL_PWD=ci-only-ephemeral mysql -h 127.0.0.1 -P 33847 -u root <<SQL
+          CREATE DATABASE withly_dev CHARACTER SET utf8mb4;
+          CREATE DATABASE withly_test CHARACTER SET utf8mb4;
+          CREATE USER 'withly_ci'@'%' IDENTIFIED BY '$password';
+          GRANT ALL ON withly_dev.* TO 'withly_ci'@'%';
+          GRANT ALL ON withly_test.* TO 'withly_ci'@'%';
+          SQL
+      - run: bash gradlew clean test bootJar
+        working-directory: backend
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx --no-install playwright install --with-deps chromium
+          npm run e2e
+      - run: node scripts/check-utf8.cjs
