@@ -1,0 +1,40 @@
+# B안 추적표 · /api/v1 기준
+
+[승인 명세 §1·5](../planning/Phase05-Features-and-Policies.md)의 U·R·S를 F·P·T로 연결한다. 각 행은 화면 과제 → 공개 Service → [동명 업무 데이터](../database/Data-Dictionary.md) → 결과의 후보 경로다. 07에 화면별로 대조한다.
+
+기능·정책·검수·서비스 | 경로 | 행동 | 입력 | 출력(* 목록) | 성공
+---|---|---|---|---|---
+F03 P10 T03 catalog | GET /catalog/items | 표본검색 | - | *Item | 200
+F03 P10 T03 catalog | GET /catalog/items/{itemId} | 표본근거 | - | Item | 200
+F03 P10 T03 catalog | GET /catalog/categories | 유형조회 | - | *Category | 200
+F02·10 P01·09 T02·07·09 asset | GET /assets | 보유목록 | - | *Asset | 200
+F02·10 P01·09 T02·07·09 asset | POST /assets | 개별등록 | AssetInput | Asset | 201
+F02·10 P02 T02·09 asset | GET /assets/{assetId} | 보유상세 | - | Asset | 200
+F02·10 P02 T02·09 asset | PATCH /assets/{assetId} | 입력정정 | AssetInput | Asset | 200
+F02·10 P02 T02·09 asset | DELETE /assets/{assetId} | 보관 | - | - | 204
+F01 P01 T01·02 environment | GET /environments | 목적별조회 | - | *Environment | 200
+F01 P01 T01·02 environment | POST /environments | 환경시작 | Setup | Environment | 201
+F01·07 P02·08 T01·06 environment | GET /environments/{environmentId} | 현재구성 | - | Environment | 200
+F01·07 P02·08 T01·06 environment | PATCH /environments/{environmentId} | 작업과관계수정 | Setup | Environment | 200
+F02 P01 T02 environment | POST /environments/{environmentId}/assets | 역할연결 | Link | Environment | 201
+F02 P01 T02 environment | DELETE /environments/{environmentId}/assets/{assetId} | 환경에서분리 | - | - | 204
+F04 P03 T04 changeplan | GET /environments/{environmentId}/plans | 계획목록 | - | *Plan | 200
+F04 P03 T04 changeplan | POST /environments/{environmentId}/plans | 가상변경 | Draft | Plan | 201
+F04 P03 T04 changeplan | GET /plans/{planId} | 기준과차이 | - | Plan | 200
+F04 P03 T04 changeplan | PATCH /plans/{planId} | 계획편집 | Draft | Plan | 200
+F04 P03 T04 changeplan | DELETE /plans/{planId} | 미참조초안삭제 | - | - | 204
+F04 P03 T04 changeplan | POST /plans/{planId}/decisions | 유지보류재개취소 | Decision | Plan | 200
+F05~07 P05~08 T01·05·09 changeplan→analysis | POST /plans/{planId}/analysis | 유지안과변경안비교 | Period | Comparison | 201
+F08 P03 T08 changeplan→lifecycle | POST /plans/{planId}/apply | 실제적용기록 | Apply | Event | 201
+F05~07 P05~08 T01·05 environment→analysis | GET /environments/{environmentId}/compatibility | 현재판정compatibility | - | *Finding | 200
+F05~07 P05~08 T01·05 environment→analysis | GET /environments/{environmentId}/costs | 현재판정costs | Period | Cost | 200
+F05~07 P05~08 T01·05 environment→analysis | GET /environments/{environmentId}/fulfillment | 현재판정fulfillment | - | *Finding | 200
+F08 P04 T06 changeplan→lifecycle | POST /events | 예정또는외부사실 | Fact | Event | 201
+F08·09 P04 T06 lifecycle | POST /events/{eventId}/results | 사후관측과정정 | Result | Event | 201
+F08 P04 T06 lifecycle | GET /assets/{assetId}/lifecycle | 사건조회 | - | *Event | 200
+F09 P04 T06 lifecycle | GET /environments/{environmentId}/history | 변경이유와결과 | - | *Event | 200
+F09 P04 T06 lifecycle | GET /environments/{environmentId}/versions | 버전목록 | - | *Version | 200
+F09 P04 T06 lifecycle | GET /environments/{environmentId}/versions/{versionId} | 당시구성 | - | Version | 200
+F09 P04 T06 changeplan | GET /plans/{planId}/analysis/{analysisId} | 당시판단 | - | Comparison | 200
+
+개인 직접 입력은 AssetInput으로 받는다. 공용 표본 쓰기와 환경 전체 삭제는 보류한다. F11은 공개 예시만 검토하고 F12·13은 후속으로 둔다.

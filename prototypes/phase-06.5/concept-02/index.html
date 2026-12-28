@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withly · 작업실</title>
+<link rel="stylesheet" href="src/style.css">
+<script defer src="src/main.js"></script>
+</head>
+<body>
+<header>
+  <b><i></i>Withly</b>
+  <nav aria-label="환경 관리"><button id="tools">보유품 연결 <span>↘</span></button><button id="all">전체 보기</button></nav>
+  <button id="new">환경 만들기 ＋</button>
+</header>
+<main>
+  <h1>내 도구, 어디에 쓰고 있지?</h1>
+  <p>활동을 골라 함께 쓰는 장비와 구독을 확인하고, 다른 환경에도 연결해 보세요.</p>
+  <div class="categories" aria-label="활동별 보기"><span></span></div>
+  <section id="bench" aria-label="보유 자산">
+    <img src="src/studio.webp" alt="헤드폰, 카메라, 저장 장치, 노트북과 스피커">
+    <div id="list"></div>
+  </section>
+  <div class="totals" aria-live="polite"></div>
+  <aside hidden role="dialog" aria-label="작업 편집"><h2>보유품 연결</h2><div></div><button class="exit" aria-label="닫기">×</button></aside>
+  <output role="status"></output>
+  <footer>Withly Studio　 /　 체험용 데이터</footer>
+</main>
+</body>
+</html>

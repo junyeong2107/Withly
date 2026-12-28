@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Withly · 생활 공간</title>
+<link rel="stylesheet" href="src/style.css">
+<script defer src="src/main.js"></script>
+</head>
+<body>
+<header>
+  <strong><i aria-hidden="true"></i>Withly</strong>
+  <nav aria-label="공간 이동"><button id="spaces" aria-expanded="false">공간 선택 ⌄</button><button id="saved">내 결정</button></nav>
+  <small>예시 환경</small>
+</header>
+<main>
+  <div class="scenes" hidden></div>
+  <div class="title" aria-live="polite"><div class="symbol" aria-hidden="true"></div><h1></h1></div>
+  <div class="foot">
+    <div class="step"><button id="prev" aria-label="이전 공간">←</button><output></output><button id="next" aria-label="다음 공간">→</button></div>
+    <section aria-live="polite"><p></p><button id="inspect"></button></section>
+    <span id="place"></span>
+  </div>
+</main>
+<dialog aria-labelledby="heading">
+  <form method="dialog"><button aria-label="닫기">×</button></form>
+  <small>Withly　 /　 가상 비교</small>
+  <h2 id="heading"></h2>
+  <div id="body"></div>
+  <div id="actions"></div>
+</dialog>
+</body>
+</html>
