@@ -45,3 +45,7 @@ ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계�
 프로토타입은 Chrome에서 파일을 직접 열어 실행할 수 있다. 새로고침하면 가상 자료가 사라진다. 자동 시험은 prototypes/phase-07에서 npm ci --ignore-scripts 후 npm test로 재현한다. 의존성 설치가 필요한 대상은 검수용 코드다.
 
 [실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)
+
+## Phase 07 종료 · Phase 08 진입 승인
+
+사용자가 통합 흐름과 상세 화면 기준을 승인했다. 숲과 책 제목, 레트로 픽셀 표현은 개발 기준이며 이후 요청에 따라 고칠 수 있다. 07은 독립 예시로 보존한다. 08은 보유 자산과 두 환경의 역할 연결·해제·보존을 실제 저장소에서 검증한다. 09는 별도 승인 대상이다. 이번 작업의 원격 푸시·병합은 제외한다. [검증과 재개점](docs/reports/Phase-08.md)
