@@ -28,3 +28,7 @@ playwright-report/
 *.cnf
 *.classlist
 *.hprof
+
+dist/
+
+/e2e.log

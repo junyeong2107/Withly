@@ -7,3 +7,7 @@
 08.1~2 · 직전 ccd2dc5. Java 21.0.9, Gradle 8.14.3, Node 24.15.0, npm 11.12.1, Git 2.53.0. 로컬에서 MySQL 프로그램과 서비스를 찾지 못해 공식 8.4.10 LTS Windows ZIP을 프로젝트 .tmp 아래에서만 풀었다. 공급자 MD5 150f12262df6ac88d43862a0e683eb81 대조 후 mysqld 버전 확인. 다음은 계약 대조와 모듈 구현이다.
 
 08.3~5 · Gradle Wrapper와 bootJar, Flyway V1 최초 적용 및 실제 개발 DB 두 목록 200 확인. Controller → Service → 같은 모듈 Repository로 호출한다. EnvironmentService가 AssetService.get을 사용한다. Receipts.once와 환경 행 잠금으로 재시도와 변경을 제어한다. 테스트 DB에서 잘못된 JSON과 목록 조건의 예외 매핑을 보완했다. 다음은 React 연동이다.
+
+08.6 · 73ab746 이후 Vite 빌드 통과. 기존 scene2와 승인 토큰을 독립 번들에 넣었다. 08.7은 두 환경의 역할 보존과 연결 해제를 브라우저에서 확인한다.
+
+08.7 · Chrome 1798467989340 실행에서 네트워크 요청 차단 후 재조회, Enter 등록, 두 환경에 독립 역할 지정, JVM과 Chrome을 모두 재기동한 뒤 390×844 모션 감소 화면에서 한 연결만 해제했다. 남은 역할과 원본 조회 성공. 다음은 잠금 재현과 복원이다.

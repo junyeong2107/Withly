@@ -13,3 +13,7 @@
 외부 모듈은 공개 서비스와 값 DTO로만 연결한다. 공용 자산 변경 시 버전 벡터 차이를 읽기·적용 시 판정해 asset에서 계획으로 역호출할 필요가 없다. 순환 허용과 @Lazy 우회를 금지한다.
 
 frontend/src/app(App.jsx, router, providers, styles) → pages(Home, Explore, Environment, Asset, ChangePlan, Lifecycle 각각 Page) → features(위 업무명별 index.js) → shared(api, components, hooks, utilities, constants, styles). 페이지가 여러 공개 진입점을 조합한다. 기능별 api는 shared/api의 Fetch 오류·취소 처리를 사용한다. 입력 초안은 React 지역, 페이지 간 선택·작업 ID만 Zustand, 검색·필터는 URL에 둔다. 서버 응답은 기능별 단일 원본을 유지하고 현재 버전과 가상 변경을 별도 식별한다. 로딩·빈 결과·오류·재시도·중복 제출 차단을 해당 기능에서 처리한다.
+
+## 08 실행 방향
+
+app/main → pages/Library → features/Forms → features/library → shared/api. useLibrary.save가 요청 키와 수정 기준을 보내고 refresh가 두 목록을 재조회한다. 서버 환경 모듈은 자산의 공개 AssetService.get만 호출한다. common은 역호출이 없다. frontend/tests/boundaries.test.js가 소스 import 방향과 화면 순환을 검사한다.
