@@ -1,8 +1,12 @@
 # Phase 08 · 실행 기록
 
-## 종료 검증 · 현재 기준
+## 최종 원격 검증 · 종료
 
-GitHub main [c974a2a](https://github.com/junyeong2107/Withly/commit/c974a2aa80938e65d2b1a688e0900fe90ac76ad4)의 [Phase 08 integration](https://github.com/junyeong2107/Withly/actions/runs/52319521311)은 push 이벤트에서 2분 27초 만에 성공했다. MySQL 초기화, Gradle 시험·패키징, Node 검사 3개, Vite 빌드, Chromium 재기동·공유·분리, UTF-8 106개가 통과했다. 당시 JVM 두 번의 시작에서 MySQL 8.4가 검증 상한 8.1보다 높다는 Flyway 경고가 있었다. 아래 과거의 원격 미검증 표기는 푸시 전 상태다. 이후 로컬 보완분의 원격 CI는 미실행이다. MySQL 컨테이너의 초기화 중 빈 암호·자체 서명 인증서·PID 경로 경고는 별도 항목으로 남는다.
+[31b9f1f](https://github.com/junyeong2107/Withly/commit/31b9f1f5ea77c382b57a956182a595dea839916b) · [실행 52327114410](https://github.com/junyeong2107/Withly/actions/runs/52327114410) 성공. 4개 보완 커밋과 19개 파일 대조 완료. MySQL 8.4.10에서 V1 최초 1건 및 재시작 0건, Flyway 검증 버전 경고 2→0회, 서버 시험 7개·Node 4개·브라우저 8작업과 공유 원본·잔여 연결 보존·UTF-8 108개 통과. MySQL 초기화 경고는 잔여 사항이다. 사용자 승인에 따라 Phase 08 종료, [09.1](Phase-09.1.md) 진입.
+
+## 08 보완 당시 기록 · 최종 푸시 전
+
+GitHub main [c974a2a](https://github.com/junyeong2107/Withly/commit/31b9f1f5ea77c382b57a956182a595dea839916b)의 [Phase 08 integration](https://github.com/junyeong2107/Withly/actions/runs/52319521311)은 push 이벤트에서 2분 27초 만에 성공했다. MySQL 초기화, Gradle 시험·패키징, Node 검사 3개, Vite 빌드, Chromium 재기동·공유·분리, UTF-8 106개가 통과했다. 당시 JVM 두 번의 시작에서 MySQL 8.4가 검증 상한 8.1보다 높다는 Flyway 경고가 있었다. 아래 과거의 원격 미검증 표기는 푸시 전 상태다. 이후 로컬 보완분의 원격 CI는 미실행이다. MySQL 컨테이너의 초기화 중 빈 암호·자체 서명 인증서·PID 경로 경고는 별도 항목으로 남는다.
 
 ### 재현과 조치
 
