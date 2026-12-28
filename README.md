@@ -39,3 +39,9 @@ ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계�
 ## 현재 기준 · Phase 06.5 종료와 07 진입 승인
 
 숲이 보이는 독서 공간과 ‘책을 읽는 시간’을 유지하는 01 레트로 픽셀 방향이 승인되어 Phase 06.5를 종료하고 Phase 07 통합 프로토타입 제작과 검증에 진입한다. 출시 디자인은 향후 사용자 요청에 따라 수정한다. 02의 자산 재사용과 03의 조건 비교 동작만 검토한다. 06~06.4는 계속 제외한다. 비공개 GitHub main의 인계 기준은 52b97f9다. React·Spring Boot 정식 앱, REST 실행과 MySQL 연동은 아직 없으며 실기기와 실사용자 검증은 남았다. 기존 기록과 충돌할 때 이 승인 내역을 우선한다.
+
+## Phase 07 · 검토 요청
+
+프로토타입은 Chrome에서 파일을 직접 열어 실행할 수 있다. 새로고침하면 가상 자료가 사라진다. 자동 시험은 prototypes/phase-07에서 npm ci --ignore-scripts 후 npm test로 재현한다. 의존성 설치가 필요한 대상은 검수용 코드다.
+
+[실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)

@@ -48,3 +48,9 @@ Godly와 SiteInspire에 **동등한 최상위** 지위를 적용한다. Refero�
 
 
 모든 텍스트는 UTF-8로 읽고 쓴다. Windows 기본 파이프에 한글 원문을 넘기지 않는다. 저장 후 node scripts/check-utf8.cjs 및 --staged 검사를 한다. 유료 가능 서비스 사용, 원격 푸시와 병합은 해당 작업의 명시적 지시가 필요하다. 기존 4개 최상위 출처의 조사는 승인된 범위에서 재사용한다. 07의 결과 검증 및 승인 조건을 충족한 뒤 08에 진입한다.
+
+## Phase 07 · 검토 요청
+
+기존 로컬 커밋과 파일을 보존한다. 통합 시안은 prototypes/phase-07 안에서 독립적으로 실행하고 검수 시 프로젝트가 선언한 lock 파일을 쓴다. 이 단계의 가상 소유·비용·복제본 검증을 실서버 동작으로 설명하지 않는다. Phase 08 진입은 흐름 검증표와 세부 화면 기준의 사용자 승인 후다.
+
+[실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)

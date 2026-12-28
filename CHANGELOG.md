@@ -30,3 +30,9 @@
 
 
 52b97f9 시점의 AGENTS·README·ROADMAP·CHANGELOG·Phase-06.5 보고서 끝 제목과 문단은 6780a18에도 물음표로 저장됐다. 이 다섯 곳은 선택 대화에 근거해 재작성했다. UTF-8 재저장만으로 원문을 복원할 수 없었다. Windows에서는 파일에 직접 UTF-8을 지정하고 바이트를 다시 검사한다.
+
+## Phase 07 · 검토 요청
+
+인코딩 복구·승인 문서 직후 중단됐던 Phase 07을 이어서 세 진입점과 공유 비용, 판정, 계획 결정, 명시 적용, 보류와 실패 복구, 개인 결과 및 공개 복제 사례를 검증했다. Playwright 시험 의존성과 잠금 파일, 녹화와 비교 증거를 추가했다.
+
+[실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)
