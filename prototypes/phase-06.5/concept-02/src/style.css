@@ -6,14 +6,14 @@ button{background:none;border:0;padding:12px 15px}
 button:hover,button:focus-visible{background:#eff0e9}
 header,nav,b,.totals,.categories{display:flex;align-items:center}
 header{position:sticky;top:0;z-index:3;justify-content:space-between;padding:14px 5%;background:#fffcf6;border-bottom:1px solid #1c211833}
-header b{font-size:30px;letter-spacing:-1.6px}
+header b{font-size:26px;letter-spacing:-1.6px}
 i{margin-right:8px}
-nav{font-size:15px}
+nav{font-size:14px}
 #new,aside button:not(.exit),#connect{background:#192019;color:#fff;border-radius:7px;padding:13px 20px}
 #new:hover,#connect:hover,aside button:hover{background:#384e3e}
 main{width:min(90%,1440px);margin:0 auto;padding:clamp(40px,7vh,96px) 0 32px}
-h1{font-size:clamp(36px,4.6vw,74px);letter-spacing:-.07em;line-height:1.15;margin:0;text-wrap:balance;word-break:keep-all}
-p{color:#4f5149;line-height:1.65;margin:14px 0 28px;word-break:keep-all;font-size:17px}
+h1{font-size:clamp(31px,3.86vw,63px);letter-spacing:-.07em;line-height:1.15;margin:0;text-wrap:balance;word-break:keep-all}
+p{color:#4f5149;line-height:1.65;margin:14px 0 28px;word-break:keep-all;font-size:16px}
 .categories{position:relative;width:max-content;max-width:100%;overflow:auto;gap:16px}
 .categories button{padding:12px 4px;font-weight:bold;white-space:nowrap}
 .categories span{position:absolute;bottom:0;background:#f05b26;height:4px;transition:transform .38s cubic-bezier(.18,.8,.25,1),width .25s}
@@ -21,33 +21,33 @@ p{color:#4f5149;line-height:1.65;margin:14px 0 28px;word-break:keep-all;font-siz
 #bench:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#a5957050 1px,transparent 1px) 0 0 / 16px 16px}
 #bench img{width:100%;height:clamp(165px,22.8vw,400px);object-fit:cover;mix-blend-mode:multiply;pointer-events:none}
 #list{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 16px 23px}
-#list button{font-size:15px;border:1px solid #21221e;background:#fffdf3;border-radius:6px;padding:10px 14px;min-height:44px}
+#list button{font-size:14px;border:1px solid #21221e;background:#fffdf3;border-radius:6px;padding:10px 14px;min-height:44px}
 #list button:hover,#list [aria-pressed=true]{background:#fe997e;box-shadow:2px 3px 0 #191913;transform:translateY(-2px)}
 .totals{gap:5vw;justify-content:flex-end;padding:25px 0;border-bottom:1px solid}
-.totals div{display:grid;gap:6px;font-size:14px}
-.totals strong{font:500 28px/1.2 monospace}
+.totals div{display:grid;gap:6px;font-size:13px}
+.totals strong{font:500 26px/1.2 monospace}
 #connect{margin-right:auto;background:#c6f386;color:#172716;font-weight:bold;border:1px solid}
 #connect:hover{background:#abdf5e}
 aside{position:fixed;top:75px;left:5%;background:white;border:1px solid;padding:24px;max-height:78vh;overflow:auto;width:min(480px,90vw);box-shadow:5px 6px #222;z-index:4}
 aside h2{margin:0 0 16px}
-.exit{position:absolute;right:8px;top:6px;font-size:24px}
+.exit{position:absolute;right:8px;top:6px;font-size:22px}
 label{display:grid;gap:7px;margin:12px 0}
 select,input{padding:11px;width:100%;background:white;border:1px solid;border-radius:4px}
 output{display:block;margin-top:14px;line-height:1.6}
-footer{font-size:13px;margin-top:25px}
+footer{font-size:12px;margin-top:25px}
 @media(max-width:700px){
-header b{font-size:23px}
+header b{font-size:21px}
 nav{display:none}
-#new{font-size:14px;padding:11px}
+#new{font-size:13px;padding:11px}
 main{padding-top:36px}
 h1{max-width:9em}
-p{font-size:15px}
-.categories{gap:13px;font-size:14px}
+p{font-size:14px}
+.categories{gap:13px;font-size:13px}
 #bench img{height:31vw}
 #list{padding:8px 8px 16px;gap:6px}
-#list button{font-size:14px;padding:7px}
+#list button{font-size:13px;padding:7px}
 .totals{gap:16px;flex-wrap:wrap;justify-content:space-between}
-.totals strong{font-size:21px}
+.totals strong{font-size:20px}
 #connect{width:100%;order:4}
 }
 @media(prefers-reduced-motion:reduce){.categories span{transition:none}}
@@ -74,4 +74,4 @@ header b i{height:28px;width:28px;transform:none;background:#192019;clip-path:po
 .tool6{background:#fd7749;clip-path:polygon(45% 5%,55% 5%,55% 25%,65% 25%,65% 35%,75% 35%,75% 45%,95% 45%,95% 55%,75% 55%,75% 65%,65% 65%,65% 75%,55% 75%,55% 95%,45% 95%,45% 75%,35% 75%,35% 65%,25% 65%,25% 55%,5% 55%,5% 45%,25% 45%,25% 35%,35% 35%,35% 25%,45% 25%)}
 .tool7{background:#ab74e3;clip-path:polygon(18% 14%,80% 14%,80% 24%,89% 24%,89% 82%,79% 82%,79% 90%,18% 90%,18% 80%,71% 80%,71% 70%,18% 70%)}
 @media(max-width:700px){#bench:has(img[hidden]) button{width:44%;padding:6px}.sprite{width:100px;height:100px}.categories{gap:10px}.categories button{min-height:44px}}
-@media(max-width:360px){.categories{gap:6px;font-size:13px}}
+@media(max-width:360px){.categories{gap:6px;font-size:12px}}

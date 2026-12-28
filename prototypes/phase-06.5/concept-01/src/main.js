@@ -1,5 +1,5 @@
 const scenes = [
-  {art:2,name:[],place:'독서 의자',question:'전자책 이용권을 바꿔도 메모가 남을까요?',target:'전자책 이용권',task:'독서 메모 내보내기',monthly:7500,alternative:4500},
+  {art:2,name:['책을','읽는 시간'],place:'독서 의자',question:'전자책 이용권을 바꿔도 메모가 남을까요?',target:'전자책 이용권',task:'독서 메모 내보내기',monthly:7500,alternative:4500},
   {art:0,name:['음악이','있는 집'], place:'거실', question:'음악 구독 갱신까지 3일, 지금 바꿔도 될까요?', target:'음악 구독', task:'저장한 곡의 오프라인 재생', monthly:9900, alternative:5900},
   {art:1,name:['사진을','고르는 밤'],place:'작업대',question:'사진 보관함을 옮기면 원본을 내려받을 수 있을까요?',target:'사진 보관함',task:'원본 파일 일괄 내보내기',monthly:11000,alternative:8000},
 ]
