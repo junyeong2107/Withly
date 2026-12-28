@@ -38,3 +38,7 @@ F09 P04 T06 lifecycle | GET /environments/{environmentId}/versions/{versionId} |
 F09 P04 T06 changeplan | GET /plans/{planId}/analysis/{analysisId} | 당시판단 | - | Comparison | 200
 
 개인 직접 입력은 AssetInput으로 받는다. 공용 표본 쓰기와 환경 전체 삭제는 보류한다. F11은 공개 예시만 검토하고 F12·13은 후속으로 둔다.
+
+## 08 실행 경계
+
+openapi.yaml의 x-phase 08은 자산·환경 목록과 개별 조회, 각각 등록, 연결 및 해제다. 07 보유 등록과 공유 해제에 대응한다. 나머지 24개 작업은 09 대기다. 입력 전용 스키마 2개를 추가했다.

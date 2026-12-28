@@ -1,0 +1,22 @@
+server:
+  address: 127.0.0.1
+  port: ${WITHLY_PORT:18080}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:${WITHLY_DB_PORT:33847}/withly_dev?characterEncoding=UTF-8&connectionTimeZone=UTC
+    username: ${WITHLY_DB_USER}
+    password: ${WITHLY_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    mapper:
+      allow-coercion-of-scalars: false
+withly:
+  workspace: local

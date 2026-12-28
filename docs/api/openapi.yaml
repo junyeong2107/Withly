@@ -94,7 +94,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/catalog/items/{itemId}": {
@@ -133,7 +134,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/catalog/categories": {
@@ -207,7 +209,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/assets": {
@@ -221,7 +224,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "maxLength": 100
             }
           },
           {
@@ -229,7 +232,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -238,7 +241,8 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 100,
+              "default": 20
             }
           },
           {
@@ -246,7 +250,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ],
+              "default": "id"
             }
           }
         ],
@@ -281,7 +289,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "08"
       },
       "post": {
         "operationId": "register",
@@ -294,7 +303,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
             "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
           }
@@ -336,11 +345,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssetInput"
+                "$ref": "#/components/schemas/AssetRegistration"
               }
             }
           }
-        }
+        },
+        "x-phase": "08"
       }
     },
     "/assets/{assetId}": {
@@ -355,7 +365,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           }
         ],
@@ -387,7 +397,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "08"
       },
       "patch": {
         "operationId": "editAsset",
@@ -454,7 +465,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       },
       "delete": {
         "operationId": "archive",
@@ -496,7 +508,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments": {
@@ -510,7 +523,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "maxLength": 100
             }
           },
           {
@@ -518,7 +531,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -527,7 +540,8 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 100,
+              "default": 20
             }
           },
           {
@@ -535,7 +549,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ],
+              "default": "id"
             }
           }
         ],
@@ -570,7 +588,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "08"
       },
       "post": {
         "operationId": "create",
@@ -583,7 +602,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
             "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
           }
@@ -625,11 +644,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Setup"
+                "$ref": "#/components/schemas/EnvironmentCreation"
               }
             }
           }
-        }
+        },
+        "x-phase": "08"
       }
     },
     "/environments/{environmentId}": {
@@ -644,7 +664,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           }
         ],
@@ -676,7 +696,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "08"
       },
       "patch": {
         "operationId": "configure",
@@ -743,7 +764,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/assets": {
@@ -758,7 +780,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -767,7 +789,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
             "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
           },
@@ -777,7 +799,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^\"[0-9]{1,18}\"$"
             }
           }
         ],
@@ -822,7 +844,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "08"
       }
     },
     "/environments/{environmentId}/assets/{assetId}": {
@@ -837,7 +860,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -846,7 +869,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -855,7 +878,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^\"[0-9]{1,18}\"$"
             }
           }
         ],
@@ -875,7 +898,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "08"
       }
     },
     "/environments/{environmentId}/plans": {
@@ -958,7 +982,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       },
       "post": {
         "operationId": "plan",
@@ -1026,7 +1051,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/plans/{planId}": {
@@ -1073,7 +1099,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       },
       "patch": {
         "operationId": "revise",
@@ -1140,7 +1167,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       },
       "delete": {
         "operationId": "discard",
@@ -1182,7 +1210,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/plans/{planId}/decisions": {
@@ -1261,7 +1290,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/plans/{planId}/analysis": {
@@ -1332,7 +1362,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/plans/{planId}/apply": {
@@ -1403,7 +1434,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/compatibility": {
@@ -1486,7 +1518,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/costs": {
@@ -1543,7 +1576,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/fulfillment": {
@@ -1626,7 +1660,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/events": {
@@ -1679,7 +1714,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/events/{eventId}/results": {
@@ -1741,7 +1777,8 @@
               }
             }
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/assets/{assetId}/lifecycle": {
@@ -1824,7 +1861,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/history": {
@@ -1907,7 +1945,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/versions": {
@@ -1990,7 +2029,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/environments/{environmentId}/versions/{versionId}": {
@@ -2038,7 +2078,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     },
     "/plans/{planId}/analysis/{analysisId}": {
@@ -2086,7 +2127,8 @@
           "500": {
             "$ref": "#/components/responses/Error500"
           }
-        }
+        },
+        "x-phase": "09"
       }
     }
   },
@@ -2372,11 +2414,13 @@
         "properties": {
           "assetId": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "format": "uuid"
           },
           "role": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 80
           }
         }
       },
@@ -3091,6 +3135,50 @@
           "currentRevision": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "AssetRegistration": {
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "software",
+              "ai",
+              "service"
+            ]
+          }
+        }
+      },
+      "EnvironmentCreation": {
+        "type": "object",
+        "required": [
+          "purpose",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 120
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
           }
         }
       }
