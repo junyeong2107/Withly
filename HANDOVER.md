@@ -52,3 +52,7 @@ Godly와 SiteInspire에 **동등한 최상위** 지위를 적용한다. Refero�
 d7ae7d3에서 이어받은 Phase 07은 브라우저 로컬 예시 흐름을 검증했다. 승인된 첫 장면과 06.5 원본을 보존했다. 사용자가 07 흐름과 세부 시각 기준을 확인한 뒤 08의 기존 설계 대조부터 진행한다. 원격 반영은 별도 지시가 필요하다.
 
 [실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)
+
+## Phase 08 · 사용자 검토 대기
+
+07 종료 승인과 08 대표 흐름의 실제 MySQL·브라우저 검증을 반영했다. [실행 기록](docs/reports/Phase-08.md)을 현재 기준으로 사용한다. 09는 별도 승인 후 진입한다. 비공개 로컬 개발 기준을 유지한다.

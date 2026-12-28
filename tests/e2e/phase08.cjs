@@ -91,7 +91,19 @@ async function run(){
 
   await page.getByText('보유 자산부터').click()
   await page.getByRole('alert').waitFor()
+  let unblock
+  const gate = new Promise(resolve=>{unblock=resolve})
+  await page.route('**/api/v1/assets?*', async route=>{
+    await gate
+    await route.continue()
+  }, {times:1})
   await page.getByText('다시 조회').click()
+  try {
+    await page.getByRole('status').waitFor()
+  } finally {
+    unblock()
+  }
+  if(process.env.WITHLY_EXPECT_EMPTY==='1') await page.getByText('등록한 자산이 없습니다.').waitFor()
   await page.getByLabel('자산 이름').fill(asset)
   await page.keyboard.press('Enter')
   await page.getByText(asset,{exact:true}).waitFor()

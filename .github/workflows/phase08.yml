@@ -20,6 +20,7 @@ jobs:
     env:
       WITHLY_DB_USER: withly_ci
       WITHLY_DB_PORT: 33847
+      WITHLY_EXPECT_EMPTY: '1'
       WITHLY_BROWSER: bundled
     steps:
       - uses: actions/checkout@v5

@@ -49,3 +49,29 @@ ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계�
 ## Phase 07 종료 · Phase 08 진입 승인
 
 사용자가 통합 흐름과 상세 화면 기준을 승인했다. 숲과 책 제목, 레트로 픽셀 표현은 개발 기준이며 이후 요청에 따라 고칠 수 있다. 07은 독립 예시로 보존한다. 08은 보유 자산과 두 환경의 역할 연결·해제·보존을 실제 저장소에서 검증한다. 09는 별도 승인 대상이다. 이번 작업의 원격 푸시·병합은 제외한다. [검증과 재개점](docs/reports/Phase-08.md)
+
+## Phase 08 · 로컬 실행
+
+Java 21, Node 24, Chrome, MySQL 8.4가 필요하다. [버전](docs/development/Technology-Stack.md)과 [실행 증거](docs/reports/Phase-08.md)를 참고한다. 테스트 전용 데이터는 실행별로 누적된다.
+
+1. 전용 인스턴스에 withly_dev와 withly_test를 utf8mb4로 생성한다. 이 두 스키마에만 DDL·DML 권한이 있는 계정을 준비한다. 포트와 계정은 WITHLY_DB_PORT, WITHLY_DB_USER, WITHLY_DB_PASSWORD 환경 변수로 전달한다. Windows에서는 새 작업 폴더의 .tmp/phase08/mysql-8.4.10-winx64에 공식 압축판을 풀고 루트에서 scripts/phase08-db.ps1을 실행하면 33847 전용 인스턴스와 현재 셸 변수가 준비된다. 이미 실행 중이면 아래 PowerShell을 사용한다.
+
+~~~powershell
+$env:WITHLY_DB_PORT='33847'
+$env:WITHLY_DB_USER='withly_local'
+$env:WITHLY_DB_PASSWORD=(Get-Content -Encoding ascii .tmp/phase08/local.key).Trim()
+~~~
+
+2. 루트에서 아래 명령으로 검사한다. Windows는 bash gradlew 대신 .\gradlew.bat, npm 대신 npm.cmd를 사용한다. Flyway가 테스트 DB를 먼저 준비한다. 브라우저 시험은 포트 15187과 18187에 독립 서버를 띄우고 개발 DB에 시각별 샘플을 생성한다. 새 DB에서는 WITHLY_EXPECT_EMPTY=1을 지정해 빈 결과도 단언할 수 있다.
+
+~~~sh
+cd backend
+bash gradlew clean test bootJar
+cd ../frontend
+npm ci
+npm test
+npm run build
+npm run e2e
+~~~
+
+3. 일상 개발은 backend에서 Wrapper의 bootRun을 실행하고 별도 셸의 frontend에서 npm run dev를 실행한다. http://127.0.0.1:5173 에서 시작하며 API는 127.0.0.1:18080으로 프록시한다. 복원 시험은 전용 Windows 인스턴스에 한해 루트에서 node scripts/verify-restore.cjs로 실행한다. 덤프와 생성된 복원 DB는 로컬에 남는다.
