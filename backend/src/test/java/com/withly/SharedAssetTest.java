@@ -106,10 +106,54 @@ class SharedAssetTest {
     }
 
     @Test
+    void sameNameIndependentRequests() throws Exception {
+        String name=key();
+        int count=6;
+        var barrier=new CyclicBarrier(count);
+        var codes=new ArrayList<Integer>();
+        try(var pool=Executors.newFixedThreadPool(count)){
+            var responses=new ArrayList<Future<HttpResponse<String>>>();
+            for(int i=0;i<count;i++){
+                String input=json.writeValueAsString(new EnvironmentService.Setup(key(),name));
+                responses.add(pool.submit(()->{
+                    barrier.await(10,TimeUnit.SECONDS);
+                    return call("POST","/environments",input,key(),0);
+                }));
+            }
+            for(var future:responses){
+                var reply=future.get(30,TimeUnit.SECONDS);
+                codes.add(reply.statusCode());
+                if(reply.statusCode()==409){
+                    assertEquals("INVALID_STATE",json.readTree(reply.body()).path("code").asText());
+                    assertTrue(reply.headers().firstValue("X-Request-Id").isPresent());
+                }
+            }
+        }
+        assertEquals(1,sql.queryForObject("SELECT COUNT(*) FROM environment WHERE workspace_id='local' AND name=?",Integer.class,name));
+        assertEquals(1,Collections.frequency(codes,201),codes.toString());
+        assertEquals(count-1,Collections.frequency(codes,409),codes.toString());
+    }
+
+    @Test
     void ownerAndConstraints() throws Exception {
         String other=key(), space=createRoom(), asset=key();
         sql.update("INSERT INTO workspace(id) VALUES (?)",other);
         sql.update("INSERT INTO asset(id,workspace_id,name,kind) VALUES(?,?,?,?)",asset,other,"private","ai");
+        String goal=key(), foreign=key(), route="/environments/"+foreign;
+        sql.update("INSERT INTO purpose(id,workspace_id,name) VALUES(?,?,?)",goal,other,"hidden");
+        sql.update("INSERT INTO environment(id,workspace_id,purpose_id,name) VALUES(?,?,?,?)",foreign,other,goal,"hidden");
+        sql.update("INSERT INTO membership VALUES(UUID(),?,?,?,?)",other,foreign,asset,"hidden");
+        String link=json.writeValueAsString(new EnvironmentService.Link(createAsset(),"new"));
+        for(var reply:List.of(call("GET",route,"",key(),0),
+                call("GET","/environments?cursor="+foreign,"",key(),0),
+                call("POST",route+"/assets",link,key(),0),
+                call("DELETE",route+"/assets/"+asset,"",key(),0))){
+            assertEquals(404,reply.statusCode(),reply.body());
+            assertEquals("NOT_FOUND",json.readTree(reply.body()).path("code").asText());
+            assertFalse(reply.body().contains("hidden"));
+        }
+        assertEquals(0,sql.queryForObject("SELECT revision FROM environment WHERE id=?",Integer.class,foreign));
+        assertEquals("hidden",sql.queryForObject("SELECT role_name FROM membership WHERE environment_id=?",String.class,foreign));
         var result=call("GET","/assets/"+asset,"",key(),0);
         assertEquals(404,result.statusCode());
         assertFalse(result.body().contains("private"));
@@ -122,6 +166,26 @@ class SharedAssetTest {
         assertThrows(org.springframework.dao.DataAccessException.class,()->sql.update(
                 "INSERT INTO asset(id,workspace_id,name,kind) VALUES(UUID(),'local',NULL,'physical')"));
         assertEquals(0,spaces.get(space).revision());
+    }
+
+    @Test
+    void unreadableReceiptFailsClosed() throws Exception {
+        // This fixture belongs only to this test. A broken receipt cannot authorize a second write.
+        String token=key(), name=key();
+        String input=json.writeValueAsString(new AssetService.Input(name,"physical"));
+        sql.update("INSERT INTO request_receipt(workspace_id,action_name,request_key,payload,response_json) VALUES('local','register',?,?,'{')",
+                token,input);
+        try {
+            var error=call("POST","/assets",input,token,0);
+            assertEquals(500,error.statusCode(),error.body());
+            var body=json.readTree(error.body());
+            assertEquals("SAVE_FAILED",body.path("code").asText());
+            assertFalse(body.path("message").asText().isBlank());
+            UUID.fromString(error.headers().firstValue("X-Request-Id").orElseThrow());
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM asset WHERE name=?",Integer.class,name));
+        } finally {
+            sql.update("DELETE FROM request_receipt WHERE workspace_id='local' AND action_name='register' AND request_key=?",token);
+        }
     }
 
     @Test

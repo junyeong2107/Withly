@@ -2,6 +2,7 @@ package com.withly.environment;
 
 import com.withly.asset.AssetService;
 import com.withly.common.*;
+import org.springframework.dao.DataIntegrityViolationException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -39,11 +40,18 @@ public class EnvironmentService {
         String name=Checks.text(input.name(),100);
         return receipts.once("create",key,input,View.class,()->{
             purposes.ensure(scope.id(),purpose);
-            if(environments.existsByWorkspaceIdAndName(scope.id(),name)){
-                throw Problem.conflict("INVALID_STATE","다른 환경 이름을 입력하세요.",null);
-            }
             Purpose goal=purposes.findByWorkspaceIdAndName(scope.id(),purpose);
-            return view(environments.save(new Environment(scope.id(),name,goal)));
+            var created = environments.save(new Environment(scope.id(),name,goal));
+            try {
+                // Resolve the workspace/name race before recording the successful response.
+                environments.flush();
+            } catch (DataIntegrityViolationException failure) {
+                if (failure.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode()==1062) {
+                    throw Problem.conflict("INVALID_STATE","다른 환경 이름을 입력하세요.",null);
+                }
+                throw failure;
+            }
+            return view(created);
         });
     }
 

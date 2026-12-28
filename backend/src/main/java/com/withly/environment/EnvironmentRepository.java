@@ -9,7 +9,7 @@ import org.springframework.data.repository.Repository;
 
 interface EnvironmentRepository extends Repository<Environment,String> {
     Environment save(Environment entity);
-    boolean existsByWorkspaceIdAndName(String workspaceId,String name);
+    void flush();
     Optional<Environment> findByWorkspaceIdAndId(String workspaceId,String id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
