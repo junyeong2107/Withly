@@ -16,4 +16,4 @@ frontend/src/app(App.jsx, router, providers, styles) → pages(Home, Explore, En
 
 ## 08 실행 방향
 
-app/main → pages/Library → features/Forms → features/library → shared/api. useLibrary.save가 요청 키와 수정 기준을 보내고 refresh가 두 목록을 재조회한다. 서버 환경 모듈은 자산의 공개 AssetService.get만 호출한다. common은 역호출이 없다. frontend/tests/boundaries.test.js가 소스 import 방향과 화면 순환을 검사한다.
+app/main → pages/Library → features/Forms → features/library → features/libraryApi → shared/api. 양식 초안은 컴포넌트가 소유한다. Zustand는 두 화면이 공유하는 조회 결과와 busy·ready·error를 보관하고 refresh와 save로 화면 갱신을 조정한다. libraryApi가 커서 조회 조합, 수정 기준과 요청 키 수명을 맡는다. shared/api는 전송·HTTP 오류 상태와 페이지 순회만 처리한다. 서버 환경 모듈은 자산의 공개 AssetService.get만 호출한다. common은 역호출이 없다. frontend/tests/boundaries.test.js가 소스 import 방향과 화면 순환을 검사한다.

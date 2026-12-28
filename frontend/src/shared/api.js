@@ -2,7 +2,7 @@ export async function request(path, options = {}) {
   const response = await fetch('/api/v1/' + path, options)
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    throw new Error(error.message || '요청을 처리할 수 없습니다.')
+    throw Object.assign(new Error(error.message || '요청을 처리할 수 없습니다.'), {status:response.status})
   }
   return response.status === 204 ? null : response.json()
 }

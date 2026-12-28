@@ -23,10 +23,11 @@ function verify(value, schema){
     return value.forEach(item => verify(item,schema.items))
   }
   if(schema.type==='object'){
+    assert(value && typeof value==='object' && !Array.isArray(value))
     for(const key of schema.required || []) assert(Object.hasOwn(value,key),key)
     for(const [key,item] of Object.entries(value)){
-      assert(schema.properties[key] || schema.additionalProperties !== false,key)
-      if(schema.properties[key]) verify(item,schema.properties[key])
+      assert(Object.hasOwn(schema.properties,key) || schema.additionalProperties !== false,key)
+      if(Object.hasOwn(schema.properties,key)) verify(item,schema.properties[key])
     }
     return
   }
@@ -34,20 +35,129 @@ function verify(value, schema){
   if(schema.type==='string') assert.equal(typeof value,'string')
   if(schema.enum) assert(schema.enum.includes(value))
   if(schema.pattern) assert(new RegExp(schema.pattern).test(value))
+  if(schema.format==='uuid') assert.match(value,/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i)
+  if(schema.maxLength !== undefined) assert([...value].length<=schema.maxLength)
+  if(schema.minimum !== undefined) assert(value>=schema.minimum)
+  if(schema.maximum !== undefined) assert(value<=schema.maximum)
 }
-async function inspect(response){
-  const pathname = new URL(response.url()).pathname
-  if(!pathname.startsWith('/api/v1/') || !response.ok()) return
-  const method = response.request ? response.request().method().toLowerCase() : 'get'
+
+function checkInput(operation,template,url,headers,body){
+  const segments=url.pathname.slice(7).split('/')
+  const parts=template.split('/')
+  for(const param of operation.parameters){
+    let value
+    if(param.in==='header') value=headers[param.name.toLowerCase()]
+    if(param.in==='query') value=url.searchParams.get(param.name)
+    if(param.in==='path') value=segments[parts.indexOf('{'+param.name+'}')]
+    if(value==null){
+      assert(!param.required,param.name)
+      continue
+    }
+    verify(param.schema.type==='integer' ? Number(value) : value,param.schema)
+  }
+  if(operation.requestBody){
+    assert.match(headers['content-type'],/^application\/json/)
+    verify(body,operation.requestBody.content['application/json'].schema)
+  } else assert(body==null)
+}
+
+async function inspect(response, explicit){
+  const url = new URL(response.url())
+  if(!url.pathname.startsWith('/api/v1/')) return
+  const req = response.request?.()
+  const method = explicit?.method || req?.method().toLowerCase() || 'get'
   const template = Object.keys(contract.paths).find(route =>
-    new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(pathname.slice(7)))
+    new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
   assert.equal(operation['x-phase'],'08')
-  const result = operation.responses[response.status()]
-  assert(result,method+' '+template)
-  if(result.content) verify(await response.json(),result.content['application/json'].schema)
+  const status = response.status()
+  if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
+    explicit ? explicit.body : req?.postDataJSON())
+  let result = operation.responses[status]
+  assert(result,method+' '+template+' '+status)
+  if(result.$ref) result=contract.components.responses[result.$ref.split('/').pop()]
+  const headers=response.headers()
+  for(const [name,entry] of Object.entries(result.headers || {})){
+    const actual=headers[name.toLowerCase()]
+    if(entry.required || actual!==undefined) verify(actual,entry.schema)
+  }
+  if(status===204){
+    assert.equal((await response.body()).length,0)
+  } else {
+    assert.match(headers['content-type'],/^application\/json/)
+    const value = await response.json()
+    verify(value,result.content['application/json'].schema)
+    if(result.headers?.ETag) assert.equal(headers.etag,'"'+value.revision+'"')
+    if(headers['next-cursor']) assert.equal(headers['next-cursor'],value.at(-1).id)
+    if(response.ok()) observed.add(operation.operationId)
+    return value
+  }
   observed.add(operation.operationId)
 }
+async function probeContract(client,tag){
+  const uuid = require('node:crypto').randomUUID
+  const token = () => ({'idempotency-key':uuid()})
+  const match = rev => ({'if-match':'"'+rev+'"'})
+  async function send(method,route,status,headers={},body,code){
+    if(body) headers={...headers,'content-type':'application/json'}
+    const reply=await client.fetch(api+route,{method:method.toUpperCase(),headers,data:body})
+    assert.equal(reply.status(),status,method+' '+route+' '+await reply.text())
+    const value=await inspect(reply,{method,headers,body,invalid:status===400})
+    if(code) assert.equal(value.code,code)
+    return value
+  }
+  for(const collection of ['assets','environments']){
+    const firstPage=await client.get(api+collection+'?limit=1&sort=name')
+    assert.equal(firstPage.status(),200)
+    const page=await inspect(firstPage,{method:'get',headers:{}})
+    assert.equal(firstPage.headers()['next-cursor'],page[0].id)
+    assert.equal(page.length,1)
+    const rest=await send('get',collection+'?cursor='+page[0].id+'&sort=name&limit=100',200)
+    assert(rest.length && rest.every(item=>item.id!==page[0].id))
+    await send('get',collection+'?sort=unknown',400,{},undefined,'INVALID_INPUT')
+    await send('get',collection+'?q='+'a'.repeat(101),400,{},undefined,'INVALID_INPUT')
+    await send('get',collection+'?limit=101',400,{},undefined,'INVALID_INPUT')
+    await send('get',collection+'?cursor=1-2-3-4-5',400,{},undefined,'INVALID_INPUT')
+    await send('get',collection+'?cursor='+uuid(),404,{},undefined,'NOT_FOUND')
+    await send('get',collection+'/invalid',400,{},undefined,'INVALID_INPUT')
+    await send('get',collection+'/'+uuid(),404,{},undefined,'NOT_FOUND')
+  }
+  const input={name:'계약 '+tag,type:'physical'}
+  const setup={purpose:'읽기',name:input.name}
+  for(const [path,data] of [['assets',input],['environments',setup]]){
+    await send('post',path,400,{},data,'INVALID_INPUT')
+    await send('post',path,400,{'idempotency-key':'x'.repeat(81)},data,'INVALID_INPUT')
+    await send('post',path,400,token(),{...data,workspaceId:'other'},'INVALID_INPUT')
+  }
+  const key={'idempotency-key':tag.padStart(80,'x')}
+  const asset=await send('post','assets',201,key,input)
+  assert.deepEqual(await send('post','assets',201,key,input),asset)
+  await send('post','assets',409,key,{...input,name:tag},'KEY_REUSED')
+  const room=await send('post','environments',201,key,setup)
+  await send('post','environments',409,token(),setup,'INVALID_STATE')
+  const links='environments/'+room.id+'/assets'
+  const link={assetId:asset.id,role:'가'.repeat(80)}
+  const headers={...token(),...match(0)}
+  await send('post',links,400,token(),link,'INVALID_INPUT')
+  await send('post',links,400,match(0),link,'INVALID_INPUT')
+  await send('post',links,400,headers,{...link,role:link.role+'가'},'INVALID_INPUT')
+  await send('post',links,404,headers,{...link,assetId:uuid()},'NOT_FOUND')
+  await send('post','environments/'+uuid()+'/assets',404,headers,link,'NOT_FOUND')
+  await send('post',links,400,headers,{...link,assetId:'invalid'},'INVALID_INPUT')
+  const attached=await send('post',links,201,headers,link)
+  assert.deepEqual(await send('post',links,201,headers,link),attached)
+  await send('post',links,409,{...headers,...match(1)},link,'KEY_REUSED')
+  await send('post',links,409,{...token(),...match(1)},link,'INVALID_STATE')
+  const removal=links+'/'+asset.id
+  await send('delete',removal,400,{},undefined,'INVALID_INPUT')
+  await send('delete',removal,400,{'if-match':'1'},undefined,'INVALID_INPUT')
+  const stale=await send('delete',removal,409,match(0),undefined,'STALE_BASE')
+  assert.equal(stale.currentRevision,1)
+  await send('delete',removal,204,match(1))
+  await send('delete',removal,404,match(2),undefined,'NOT_FOUND')
+  console.log('PASS API contract failures, cursor, key scope, revision and replay')
+}
+
 async function start(){
   assert.equal(await fetch(api+'assets').then(()=>true,()=>false),false)
   server = spawn('java',['-jar',jar],{stdio:'inherit'})
@@ -104,8 +214,34 @@ async function run(){
     unblock()
   }
   if(process.env.WITHLY_EXPECT_EMPTY==='1') await page.getByText('등록한 자산이 없습니다.').waitFor()
-  await page.getByLabel('자산 이름').fill(asset)
-  await page.keyboard.press('Enter')
+  // Commit on the real server, then lose the response before React sees it.
+  const keys = []
+  const pathPattern = '**/api/v1/assets'
+  await page.route(pathPattern,async route=>{
+    keys.push(route.request().headers()['idempotency-key'])
+    if(keys.length===1){
+      const saved = await route.fetch({maxRetries:0})
+      assert.equal(saved.status(),201)
+      await route.abort()
+    } else await route.continue()
+  })
+  const nameInput = page.getByLabel('자산 이름')
+  async function submitAsset(name){
+    await nameInput.fill(name)
+    await page.keyboard.press('Enter')
+  }
+  await submitAsset(asset)
+  await page.getByRole('alert').waitFor()
+  assert.equal(await nameInput.inputValue(),asset)
+  const other = '별도 자산 '+tag
+  await submitAsset(other)
+  await page.getByText(other,{exact:true}).waitFor()
+  await submitAsset(asset)
+  await page.getByRole('status').waitFor({state:'hidden'})
+  await page.unroute(pathPattern)
+  const stored = await page.request.get(api+'assets?q='+encodeURIComponent(asset))
+  assert.equal((await stored.json()).length,1,'lost response created a duplicate')
+  assert(keys[0] && keys[0]===keys[2] && keys[1]!==keys[0])
   await page.getByText(asset,{exact:true}).waitFor()
   await page.getByText('내 환경',{exact:true}).click()
   for(const [index,name] of rooms.entries()){
@@ -140,6 +276,7 @@ async function run(){
   const original = mobile.getByRole('article').filter({hasText:asset})
   await original.getByText(rooms[1]+' · '+roles[1]).waitFor()
   assert.equal(await original.getByText(rooms[0],{exact:false}).count(),0)
+  await probeContract(mobile.request,tag)
   assert.deepEqual(errors,[])
   assert.equal(observed.size,8)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)

@@ -273,21 +273,22 @@
             },
             "headers": {
               "Next-Cursor": {
+                "description": "다음 행이 있을 때만 마지막 항목의 ID",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "format": "uuid"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "x-phase": "08"
@@ -305,7 +306,7 @@
               "type": "string",
               "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
-            "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
+            "description": "작업 공간·동작별 키. 연결은 대상 환경별로 구분한다. 같은 본문과 수정 기준으로 재전송하면 최초 성공 응답을 반환하고 다른 입력은 409 KEY_REUSED다."
           }
         ],
         "responses": {
@@ -320,24 +321,23 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "requestBody": {
@@ -381,21 +381,23 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "x-phase": "08"
@@ -572,21 +574,22 @@
             },
             "headers": {
               "Next-Cursor": {
+                "description": "다음 행이 있을 때만 마지막 항목의 ID",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "format": "uuid"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "x-phase": "08"
@@ -604,7 +607,7 @@
               "type": "string",
               "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
-            "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
+            "description": "작업 공간·동작별 키. 연결은 대상 환경별로 구분한다. 같은 본문과 수정 기준으로 재전송하면 최초 성공 응답을 반환하고 다른 입력은 409 KEY_REUSED다."
           }
         ],
         "responses": {
@@ -619,24 +622,23 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "requestBody": {
@@ -680,21 +682,23 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "x-phase": "08"
@@ -791,7 +795,7 @@
               "type": "string",
               "pattern": "^[a-zA-Z0-9_-]{1,80}$"
             },
-            "description": "개인 작업 공간에서 동일 요청의 재시도에 재사용"
+            "description": "작업 공간·동작별 키. 연결은 대상 환경별로 구분한다. 같은 본문과 수정 기준으로 재전송하면 최초 성공 응답을 반환하고 다른 입력은 409 KEY_REUSED다."
           },
           {
             "name": "If-Match",
@@ -815,24 +819,26 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "requestBody": {
@@ -887,16 +893,16 @@
             "description": "환경에서분리"
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "x-phase": "08"
@@ -3220,6 +3226,82 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Phase08Error400": {
+        "description": "입력·경로·목록 조건 또는 필수 헤더 오류 (INVALID_INPUT)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "Phase08Error404": {
+        "description": "작업 공간 안에서 대상·연결·커서 기준을 찾지 못함 (NOT_FOUND)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "Phase08Error500": {
+        "description": "예상하지 못한 처리 실패 (SAVE_FAILED). 같은 요청으로 재시도",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "Phase08Error409": {
+        "description": "이름·연결 중복(INVALID_STATE), 요청 키 재사용(KEY_REUSED), 수정 기준 충돌(STALE_BASE)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
