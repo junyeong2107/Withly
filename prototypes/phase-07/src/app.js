@@ -1,9 +1,21 @@
 let state=workspace()
-let screenName='홈'
 let active
+function show(name,message=''){
+  active=state.spaces.find(s=>localSpace(s)&&s.id===state.current)
+  const page=$('#page')
+  if(name==='홈')page.innerHTML=home()
+  else {
+    const links=nav.map(n=>button(n)).join('')
+    page.innerHTML='<nav aria-label="기능">'+links+'</nav><article><h1 tabindex="-1">'+name+'</h1><div role="status"></div>'+screens[name](state,active)+'</article>'
+    $('nav button[data-do="'+name+'"]').setAttribute('aria-current','page')
+    $('[role=status]').textContent=message
+  }
+  $('h1').tabIndex=-1
+  $('h1').focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+
 const dialog=$('dialog')
-const uses=id=>state.spaces.filter(localSpace).filter(s=>s.links.some(l=>l.id===id))
-const latest=()=>state.plans.find(p=>p.owner==='local'&&p.space===state.current&&['작성 중','비교 가능','보류'].includes(p.status))
 const now=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())
 const input=(title,key,value='',type='text',extra='')=>
   '<label>'+title+'<input name="'+key+'" value="'+escapeHTML(value)+'" type="'+type+'" '+extra+'></label>'
@@ -120,7 +132,7 @@ function register(){
 function planChange(initial,copy=false){
   if(!active)return createSpace()
   if(!active.links.length)throw Error('내 환경에서 기준 자산을 먼저 연결하세요.')
-  const plan=latest()
+  const plan=latest(state)
   if(copy&&plan)throw Error('기존 계획을 유지하거나 취소한 다음 별도 계획을 만드세요.')
   if(plan?.changes.length&&plan.base!==state.revision)throw Error('기준이 바뀌었습니다. 변경 계획에서 재검증하세요.')
   const rows=configuration(state,active)
@@ -131,6 +143,8 @@ function planChange(initial,copy=false){
     select('변경 유형','action',kinds)+'<div id="original">'+select('현재 대상','target',list)+'</div>'+
     '<div id="candidate">'+select('후보','pick',choices)+'<div id="values"></div></div>',
     '계획에 추가',d=>{
+      // FormData omits disabled selectors in a public example.
+      if(copy)d.action=action.value
       const target=d.action==='추가'?null:rows.find(a=>a.id===Number(d.target))
       if(copy&&!target)throw Error('내 환경에서 교체할 대상을 지정하세요.')
       const candidate=d.action==='제거'?null:readAsset(d)
@@ -162,20 +176,18 @@ function planChange(initial,copy=false){
     const original=action.value==='업데이트'?rows.find(r=>r.id===Number(targetSelect.value)):null
     const values=picker.value===''?original||{}:{...sample[picker.value],origin:'가상 표본 #'+picker.value+' · 검토용',checked:now()}
     $('#values').innerHTML=assetFields(values)
-    if(action.value==='제거')$('#values').querySelectorAll('input,select').forEach(el=>el.disabled=true)
   }
   targetSelect.onchange=()=>{if(action.value==='업데이트')picker.onchange()}
   action.onchange=()=>{
-    if(action.value==='업데이트')picker.onchange()
+    if(!$('#values').children.length||action.value==='업데이트')picker.onchange()
     $('#original').hidden=action.value==='추가'
     $('#candidate').hidden=action.value==='제거'
     $('#candidate').querySelectorAll('input,select').forEach(el=>el.disabled=$('#candidate').hidden)
   }
-  picker.onchange()
   action.onchange()
 }
 function compare(){
-  const plan=latest()
+  const plan=latest(state)
   if(!plan?.changes.length)throw Error('변경할 항목을 먼저 추가하세요.')
   form('비교 기간',input('시작 월','start',plan.report?.start||'2027-01','month','required min="2000-01" max="2100-12"')+
     input('개월 수','months',plan.report?.months||6,'number','required min="1" max="120"')+
@@ -188,18 +200,17 @@ function compare(){
     }
     if(!before.length)throw Error('기준 환경에 보유품을 먼저 연결하세요.')
     const after=project(before,plan.changes)
-    if(!/^(20\d\d|2100)-(0[1-9]|1[012])$/.test(d.start))throw Error('시작 월을 확인하세요.')
     const months=Number(d.months)
     plan.report={start:d.start,months,task:active.task,before,after,kept:cost(before,d.start,months),proposed:cost(after,d.start,months)}
     plan.report.directTasks=plan.changes.filter(c=>c.target&&c.kind==='업데이트').flatMap(c=>
-      uses(c.target).filter(s=>s!==active).map(s=>{
+      uses(state,c.target).filter(s=>s!==active).map(s=>{
         const updated=project(configuration(state,s),[c])
         return {name:s.name,task:s.task,outcome:review(updated,s.task)}
       }))
     plan.report.source=plan.source
     plan.report.revision=state.revision
     plan.report.checked=now()
-    plan.report.direct=plan.changes.flatMap(c=>c.target?uses(c.target).map(s=>({
+    plan.report.direct=plan.changes.flatMap(c=>c.target?uses(state,c.target).map(s=>({
       name:s.name,task:s.task,asset:c.targetName,role:s.links.find(l=>l.id===c.target).role,
       impact:s===active?'현재 비교 범위':c.kind==='업데이트'?'공유 업데이트 · 다른 작업 재확인':'공유 연결 유지'
     })):[])
@@ -210,7 +221,7 @@ function compare(){
   })
 }
 function decision(kind){
-  const plan=latest()
+  const plan=latest(state)
   if(kind!=='취소'&&plan.base!==state.revision)throw Error('기준 버전 충돌 · 재검증하세요.')
   if(kind!=='취소'&&plan.status!=='비교 가능')throw Error('먼저 재검증하세요.')
   form(kind+' 확인',input('판단 이유','reason')+(kind==='보류'?input('다음 확인 항목','check'):''),'결정 남기기',d=>{
@@ -225,7 +236,7 @@ function decision(kind){
 
 
 function commitChange(){
-  const plan=latest()
+  const plan=latest(state)
   if(plan.base!==state.revision)throw Error('기준 버전 충돌 · 재검증하세요.')
   if(plan.status!=='비교 가능')throw Error('재검증 후 진행하세요.')
   const blocked=plan.report.directTasks.find(t=>t.outcome!=='충족')
@@ -241,7 +252,7 @@ function commitChange(){
 }
 function eventEntry(id){
   const asset=member(state,id)
-  const affected=uses(id)
+  const affected=uses(state,id)
   const impact=affected.map(s=>s.name+' · '+s.task+' ('+s.links.find(l=>l.id===id).role+')').join(', ')
   form(asset.name+' 사건','<p>직접 연결 · '+escapeHTML(impact||'없음')+'</p>'+
     select('사건 종류','kind',['지원 종료','유지 관리','구매','갱신','외부 변경'])+
@@ -299,7 +310,7 @@ function action(name,id){
     case '삭제':
       return form('자산 삭제 확인','이 환경을 포함해 연결 중인 자산은 삭제할 수 없습니다.','삭제 확인',()=>{
         member(state,id)
-        if(uses(id).length)throw Error('자산이 사용 중입니다. 환경 연결부터 해제하세요.')
+        if(uses(state,id).length)throw Error('자산이 사용 중입니다. 환경 연결부터 해제하세요.')
         state.assets=state.assets.filter(a=>a.id!==id)
         show('내 자산','자산을 삭제했습니다.')
       })
@@ -316,7 +327,7 @@ function action(name,id){
     case '상세':{
       const a=sample[id]
       return form(a.name,'<p>'+escapeHTML(a.kind+' · '+rate(a))+'</p><p>'+escapeHTML(a.proof)+'</p>가상 표본 · 보유 전 후보 · 2027년 1월 1일 예시 기준',active?'계획 후보로 추가':'환경 먼저 만들기',()=>{
-        if(active&&latest()?.changes.length&&latest().base!==state.revision)throw Error('변경 계획에서 재검증하세요.')
+        if(active&&latest(state)?.changes.length&&latest(state).base!==state.revision)throw Error('변경 계획에서 재검증하세요.')
         return ()=>active?planChange(id):createSpace()
       })
     }
@@ -325,7 +336,7 @@ function action(name,id){
       if(!active?.links.length)throw Error('내 환경을 만들고 교체할 자산을 먼저 연결하세요.')
       return planChange(1,true)
     case '보강':{
-      const plan=latest()
+      const plan=latest(state)
       const candidate=plan.changes[id].candidate
       return form('후보 근거 보강',assetFields(candidate),'후보 수정',data=>{
         const replacement=readAsset(data)
@@ -337,7 +348,7 @@ function action(name,id){
       })
     }
     case '빼기':{
-      const p=latest()
+      const p=latest(state)
       p.changes.splice(id,1)
       if(!p.changes.length)p.base=state.revision
       p.report=null

@@ -11,6 +11,9 @@ function workspace(){
   return {assets:[],spaces:[],plans:[],events:[],current:null,serial:0,revision:0}
 }
 function localSpace(s){return s.owner==='local'}
+const uses=(state,id)=>state.spaces.filter(localSpace).filter(s=>s.links.some(l=>l.id===id))
+const latest=state=>state.plans.find(p=>p.owner==='local'&&p.space===state.current&&['작성 중','비교 가능','보류'].includes(p.status))
+
 function member(state,id){
   const row=state.assets.find(a=>a.id===id && a.owner==='local')
   if(!row)throw Error('접근할 수 없는 자산입니다.')
@@ -51,9 +54,16 @@ function project(base,changes){
   }
   return result
 }
+function billingDate(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error('결제일을 확인하세요.')
+  const date=new Date(value+'T00:00:00Z')
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)throw Error('결제일을 확인하세요.')
+  return date
+}
 function cost(rows,start,months){
+  if(!/^(20\d\d|2100)-(0[1-9]|1[012])$/.test(start))throw Error('기간을 확인하세요.')
   const [year,month]=start.split('-').map(Number)
-  if(!Number.isInteger(months)||months<1||months>120||!Number.isInteger(year)||!Number.isInteger(month)||month<1||month>12)throw Error('기간을 확인하세요.')
+  if(!Number.isInteger(months)||months<1||months>120)throw Error('기간을 확인하세요.')
   const end=Date.UTC(year,month-1+months,1)
   const missing=[],seen=new Set(),charges=[]
   let amount=0
@@ -64,14 +74,16 @@ function cost(rows,start,months){
       missing.push(asset.name)
       continue
     }
-    const [y,m,d]=asset.date.split('-').map(Number)
-    if(!Number.isFinite(Date.UTC(y,m-1,d))||y<1||m<1||m>12||d<1||d>31)throw Error('결제일을 확인하세요.')
+    const first=billingDate(asset.date)
+    const until=asset.until?billingDate(asset.until).getTime():end
+    if(until<=first.getTime()&&asset.until)throw Error('종료일을 확인하세요.')
+    const y=first.getUTCFullYear(),m=first.getUTCMonth()+1,d=first.getUTCDate()
     const step={'월':1,'연':12,'일회':0}[asset.cycle]
     if(!Number.isInteger(step))throw Error('결제 주기를 확인하세요.')
     for(let delta=0; ;delta+=step){
       const last=new Date(Date.UTC(y,m+delta,0)).getUTCDate()
       const due=Date.UTC(y,m+delta-1,Math.min(d,last))
-      if(due>=end || (asset.until && due>=Date.parse(asset.until)))break
+      if(due>=end || due>=until)break
       if(asset.fee==null && due>=Date.UTC(year,month-1,1)){missing.push(asset.name);break}
       if(due>=Date.UTC(year,month-1,1)){
         amount+=asset.fee

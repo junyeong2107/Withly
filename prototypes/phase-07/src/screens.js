@@ -28,19 +28,19 @@ function inventoryActions(a){
   if(a.archived)return button('보관 해제','복원',a.id)
   return button('환경 연결','연결',a.id)+button('사건 기록','사건',a.id)+button('보관','보관',a.id)+button('삭제','삭제',a.id)
 }
-function inventory(){
+function inventory(state){
   return '<div class="row">'+button('자산 등록','자산 등록','',true)+button('예시 살펴보기','탐색')+'</div>'+
-    (state.assets.filter(a=>a.owner==='local').map(a=>line(a.name+' #'+a.id+(a.archived?' · 보관 중':''),a.kind+' · '+(a.support||'지원 별도 확인')+' · '+rate(a)+' · '+uses(a.id).map(s=>s.name).join(', '),
+    (state.assets.filter(a=>a.owner==='local').map(a=>line(a.name+' #'+a.id+(a.archived?' · 보관 중':''),a.kind+' · '+(a.support||'지원 별도 확인')+' · '+rate(a)+' · '+uses(state,a.id).map(s=>s.name).join(', '),
       inventoryActions(a))).join('')||'<p>등록한 자산이 없습니다. 제품이나 이용 중인 서비스 이름으로 시작하세요.</p>')
 }
-function switchSpace(){
+function switchSpace(state){
   return '<div class="row">'+state.spaces.filter(localSpace).map(s=>button(s.name,'선택',s.id,false,s.id===state.current)).join('')+button('환경 만들기')+'</div>'
 }
-function environment(){
-  if(!active)return switchSpace()+'<p>목적을 정해 첫 환경을 만들어 보세요.</p>'
+function environment(state,active){
+  if(!active)return switchSpace(state)+'<p>목적을 정해 첫 환경을 만들어 보세요.</p>'
   const rows=configuration(state,active)
   const costNow=cost(rows,'2027-01',6)
-  return switchSpace()+'<h2>'+escapeHTML(active.name)+'</h2><p>'+escapeHTML(active.purpose+' · 필수 작업 '+active.task)+' · 기준 v'+state.revision+'</p>'+
+  return switchSpace(state)+'<h2>'+escapeHTML(active.name)+'</h2><p>'+escapeHTML(active.purpose+' · 필수 작업 '+active.task)+' · 기준 v'+state.revision+'</p>'+
     '<div class="row">'+button('보유품 연결','보유품 연결','',true)+button('자산 등록')+button('변경 계획')+button('이력')+'</div>'+
     (rows.map(a=>line(a.name+' #'+a.id,a.role+' · '+rate(a)+' · '+(a.support||'지원 상태 별도 확인')+' · '+a.proof,button('사건 기록','사건',a.id)+button('연결 해제','해제',a.id))).join('')||'<p>연결된 자산이 없습니다. 내 자산에서 등록한 도구를 연결하세요.</p>')+
     '<p>2027년 상반기 · '+subtotal(costNow)+'</p>'+button('전체 환경 합계')
@@ -79,11 +79,11 @@ function comparison(plan){
     '<p>직접 연결만 검토합니다. 다단계 영향은 미평가입니다. 지원 종료만으로 실행 실패를 판단하지 않습니다.</p>'+
     '<details><summary>현재 구성과 근거</summary>'+reviewBlock(before)+'</details><h3>변경 후 예상</h3>'+reviewBlock(after)
 }
-function planning(){
-  if(!active)return '<p>어떤 목적으로 무엇을 바꾸시나요? 기존 환경을 만들고 변경할 도구를 연결하세요.</p>'+switchSpace()+button('내 자산')
+function planning(state,active){
+  if(!active)return '<p>어떤 목적으로 무엇을 바꾸시나요? 기존 환경을 만들고 변경할 도구를 연결하세요.</p>'+switchSpace(state)+button('내 자산')
   const entry='<div class="row">'+button('변경안 작성','변경안 작성','',true)+button('후보 탐색','탐색')+button('직접 입력','직접 입력')+'</div>'
   const scope='<p>대상 환경 · '+escapeHTML(active.name)+' · 필수 작업 '+escapeHTML(active.task)+'</p>'
-  const plan=latest()
+  const plan=latest(state)
   if(!active.links.length&&!plan)return '<p>변경 전 구성을 먼저 채우세요.</p>'+button('보유품 연결')+button('자산 등록')
   if(!plan)return scope+entry+'<p>현재 '+escapeHTML(active.name)+' 환경에 변경안이 없습니다.</p>'
   const stale=plan.base!==state.revision
@@ -94,7 +94,7 @@ function planning(){
     entry+(plan.reason?'<p>최근 판단 · '+escapeHTML(plan.reason)+'</p>':'')+(stale?'<h3>만료된 비교 · 적용 불가</h3>':'')+comparison(plan)+'<div class="row">'+button('재검증','재검증','',true)+button('유지')+button('보류')+button('취소')+'</div>'+
     (plan.report&&!stale?button('실제 변경 기록','적용','',true):'')
 }
-function historyView(){
+function historyView(state){
   return state.events.filter(e=>e.owner==='local').slice().reverse().map(e=>{
     const changes=e.before?'<details><summary>이전 환경과 변경 후 구성</summary>'+[e.before,e.after].map((list,i)=>'<h3>'+(i?'변경 후':'변경 전')+'</h3>'+list.map(s=>'<b>'+escapeHTML(s.name)+'</b>'+reviewBlock(s.rows)).join('')).join('')+'</details>':''
     const report=e.comparison?'<details><summary>당시 비교</summary>'+comparison({report:e.comparison})+'</details>':''
@@ -107,18 +107,3 @@ function sharing(){
   line('무료 편집기','활동비를 줄이기 위한 전환안입니다. 기존 문서 형식은 확인이 필요합니다.',button('별도 계획으로 복제','복제'))
 }
 const screens={'내 환경':environment,'내 자산':inventory,'탐색':candidates,'변경 계획':planning,'이력':historyView,'공유 예시':sharing}
-function show(name,message=''){
-  screenName=name
-  active=state.spaces.find(s=>localSpace(s)&&s.id===state.current)
-  const page=$('#page')
-  if(name==='홈')page.innerHTML=home()
-  else {
-    const links=nav.map(n=>button(n)).join('')
-    page.innerHTML='<nav aria-label="기능">'+links+'</nav><article><h1 tabindex="-1">'+name+'</h1><div role="status"></div>'+screens[name]()+'</article>'
-    $('nav button[data-do="'+name+'"]').setAttribute('aria-current','page')
-    $('[role=status]').textContent=message
-  }
-  $('h1').tabIndex=-1
-  $('h1').focus({preventScroll:true})
-  window.scrollTo(0,0)
-}

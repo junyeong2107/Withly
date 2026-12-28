@@ -7,6 +7,25 @@ const {workspace,member,own,attach,cost,applyPlan,review}=require('./src/model.j
 const output=path.resolve(__dirname,'../../docs/design/reviews/phase-07')
 const url=pathToFileURL(path.resolve(__dirname,'index.html')).href
 
+const focused=process.argv.includes('--changes')
+function additionalChecks(){
+  const subscription={id:11,cycle:'월',date:'2028-01-31',fee:7500}
+  const month=values=>cost([{...subscription,...values}],'2028-01',3)
+  for(const date of ['2027-02-29','2028-02-30','2028-04-31','2028-01','0000-00-00']){
+    assert.throws(()=>month({date}),/결제일/)
+    assert.throws(()=>month({until:date}),/결제일/)
+  }
+  for(const start of ['2028-01-01','0000-01','2028-00','2028-13','2028-1']){
+    assert.throws(()=>cost([subscription],start,1),/기간/)
+  }
+  assert.deepEqual(month({}).charges.map(c=>c.date),['2028-01-31','2028-02-29','2028-03-31'])
+  assert.equal(month({until:'2028-03-31'}).amount,15000)
+  assert.equal(cost([subscription],'2028-01',120).charges.length,120)
+  assert.equal(month({fee:null,date:'2028-04-01'}).missing.length,0)
+  assert.throws(()=>month({cycle:'무효'}))
+  assert.throws(()=>month({until:subscription.date}))
+  console.log('T05 date validation, interval limits and monthly anchor PASS')
+}
 function boundaryTests(){
   const base={id:1,cycle:'월',fee:10000,date:'2028-01-31'}
   const sum=(args)=>cost([{...base,...args}],'2028-01',3)
@@ -122,6 +141,36 @@ async function flow(browser,name,width,height){
   }
   try{
     await p.goto(url)
+    if(focused){
+      await space('복제 시험')
+      const initial=await p.evaluate(()=>structuredClone(state.assets))
+      await go('공유 예시')
+      await go('복제')
+      await field('target').selectOption({index:1})
+      await submit()
+      await expect('공개 예시')
+      const draft=await p.evaluate(()=>latest(state).changes[0])
+      assert.equal(draft.kind,'교체')
+      assert.equal(draft.target,initial[1].id)
+      assert.equal(draft.candidate.name,'무료 편집기')
+      assert(draft.candidate.id<0)
+      await compare()
+      assert.deepEqual(await p.evaluate(()=>latest(state).report.after.map(a=>a.name)),[initial[0].name,draft.candidate.name])
+      assert.deepEqual(await p.evaluate(()=>state.assets),initial)
+      await decision('취소')
+      await go('변경 계획')
+      await go('변경안 작성')
+      await fill({action:'제거',target:await field('target').locator('option').first().innerText()})
+      assert(await field('name').isDisabled())
+      await fill({action:'교체',pick:'무료 편집기'})
+      assert(await field('name').isEnabled())
+      await submit()
+      await compare()
+      await expect('90,000원')
+      assert.deepEqual(errors,[])
+      console.log(name,'T10 selected target and T03 type switching PASS')
+      return
+    }
     assert(await p.evaluate(()=>getComputedStyle(document.querySelector('.forest')).backgroundImage.includes('scene2.webp')))
     if(reduced)assert.equal(await p.evaluate(()=>document.getAnimations().length),0)
     await go('환경 만들기')
@@ -220,7 +269,7 @@ async function flow(browser,name,width,height){
     await go('복제')
     await submit()
     await expect('공개 예시')
-    assert(await p.evaluate(()=>latest().changes[0].target===active.links[0].id))
+    assert(await p.evaluate(()=>latest(state).changes[0].target===active.links[0].id&&latest(state).changes[0].kind==='교체'))
     assert(!original.includes('120,000원'))
     assert(!original.includes('문서실'))
     await capture('copy')
@@ -445,7 +494,8 @@ async function flow(browser,name,width,height){
   }
 }
 async function main(){
-  boundaryTests()
+  additionalChecks()
+  if(!focused)boundaryTests()
   fs.mkdirSync(output,{recursive:true})
   const browser=await chromium.launch({channel:process.env.WITHLY_BROWSER||'chrome'})
   try{
