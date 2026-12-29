@@ -44,3 +44,20 @@ S3 [Lost Memories](https://www.siteinspire.com/website/13694-lost-memories) [작
 ## 구현 후 대조
 
 [시안별 구조와 수정 이유](../reviews/REVIEW.md) · [원본과 전후 화면·영상 보기](../reviews/index.html). 비교·시연에서 사용한 도구는 디자인 출처와 분리했다. 시안별 데이터는 독립 초기값이다.
+
+
+## 09.1 이후 개편 · 구현 전 관찰과 적용 결정
+
+로컬 evidence의 Chrome 1440×900, 390×844 기록 기준. 아래 각 행의 첫 링크는 개별 작품, 다음은 직접 조작한 원본이다. 전환 시간은 관찰된 속성으로 실제 프레임 소요 시간과 구별한다. Godly와 SiteInspire는 동등한 시각 기준, Refero는 탐색, Motion은 동작의 최상위 기준이다.
+
+- [Godly Cofounder](https://godly.design/website/cofounder/) [원본](https://cofounder.co/) 풍경 위 왼쪽 제목과 우측 활동 영역. 데스크톱 Learn 호버 시 200ms 투명도, 모바일 메뉴는 장면 위 세로 선택지. Library.Home에서 기존 숲의 밝은 창을 살리고 왼쪽에 목적과 행동을 모은다.
+- [Godly LocalCan](https://godly.design/website/localcan/) [원본](https://www.localcan.com/) Publish a Snapshot에서 Set a password로 바꾸면 옆 시연만 교체된다. 색 150ms, 모바일 투명도 700ms. Library.Environments에서 목적 선택을 유지하고 작업 영역만 교체한다.
+- [SiteInspire Studio Hagen Hall](https://www.siteinspire.com/website/13734-studio-hagen-hall) [원본](https://www.studiohagenhall.com/) Projects 폭 500ms, Pine Heath 상세 옆에 목록 잔존, 다음 사진 투명도 500ms. 모바일 Menu → Projects → 작품. 환경 4개에서 모바일 2189px와 양식 5개가 누적되므로 데스크톱 목록과 모바일 단일 선택으로 Forms.Room 하나를 연다.
+- [SiteInspire Ligne](https://www.siteinspire.com/website/13731-ligne) [원본](https://www.magazineligne.ca/) 큰 제호 아래 분류, Design 이동 350ms, 검색은 /recherche, 모바일 메뉴 이동과 불투명도 500/225ms. Catalog.Search에서 제목 아래 유형과 검색을 묶는다.
+- [SiteInspire Clara Kirkpatrick](https://www.siteinspire.com/website/13733-clara-kirkpatrick) [원본](https://clarakirkpatrick.com/) 오른쪽 이동으로 /2/ 및 이전 조작, 이미지 투명도 500ms와 소형 이동 470ms. Results의 방향 링크와 복귀 초점에 적용한다.
+- [Refero Dub 정적 화면](https://refero.design/pages/43d15b60-a50a-4bc8-a904-524fd0b65e27) [원본](https://dub.co/compare/short) 메뉴 200ms 등장과 인용문 1→2 교체, 선택 점 유지. main의 현재 위치와 환경 선택에 문자와 표시를 함께 둔다.
+- [Refero Apollo 영상](https://refero.design/videos/8d842a83-038f-4427-a40b-9bcff458f441) [원본](https://www.apollo.io/pricing) 데스크톱 영상 정지, 모바일 자동 재생 관찰. 원본 결제 주기 전환 65→49, Compare Features 이동, 배경과 그림자 150ms. Details에서 확인 조건과 근거를 정렬하고 선택 맥락을 보존한다.
+- [Refero Koto 영상](https://refero.design/videos/f91b797e-5169-492a-adcd-c7c27cb7d76e) [원본](https://koto.com/) 영상 프레임 관찰, 원본 스크롤로 색인과 미리보기 전환, 위젯 퇴장 약 383ms. 모바일 Show widgets로 시간 정보 열림. Forms.Entry는 요청할 때만 열어 목적을 가리지 않는다.
+- Motion [레이아웃](https://motion.dev/examples/react-layout-animation) [시연](https://examples.motion.dev/react/layout-animation) 양쪽 끝으로 이동하는 손잡이를 선택 표시에 응용한다. [공유 레이아웃](https://motion.dev/examples/react-shared-layout-animation) [시연](https://examples.motion.dev/react/shared-layout-animation) 두 번째와 세 번째 탭을 누르면 표식과 본문이 이동한다. 메뉴 표식과 본문 등장에 적용한다. [아코디언](https://motion.dev/examples/react-accordion) [시연](https://examples.motion.dev/react/accordion) 질문을 열고 닫을 때 높이 300ms. 세부 입력은 더 짧게 열고 모션 감소에서는 즉시 표시한다.
+
+접근 제한된 Yinka와 일부 시연은 제외했다. 위 원본의 이미지·코드를 반입하지 않는다. 승인한 01 방향 안에서 자산 중심 색인, 목적 중심 구성, 변경 전 관계 확인을 같은 데이터에 연결한다. 변경 판단은 현재 연결 확인까지다.

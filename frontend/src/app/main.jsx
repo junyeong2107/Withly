@@ -1,7 +1,8 @@
 import React, {useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BrowserRouter, Routes, Route, NavLink, Link, Navigate, useMatch} from 'react-router'
-import {MotionConfig} from 'motion/react'
+import {Pixel} from '../shared/Pixel'
+import {MotionConfig,motion,useReducedMotion} from 'motion/react'
 import {Home, Assets, Environments} from '../pages/Library'
 import {Catalog} from '../pages/Catalog'
 import {useLibrary} from '../features/library'
@@ -13,10 +14,17 @@ function App(){
   useEffect(() => {
     if (!inCatalog) refresh()
   }, [inCatalog,refresh])
+  const reduce = useReducedMotion()
   return <MotionConfig reducedMotion="user">
     <header>
-      <Link id="home" to="/"><i/>Withly</Link>
-      <nav><NavLink to="/catalog">카탈로그</NavLink><NavLink to="/assets">내 자산</NavLink><NavLink to="/environments">내 환경</NavLink></nav>
+      <Link id="home" to="/"><Pixel name="leaf"/>Withly</Link>
+      <nav aria-label="주 메뉴">
+        {Object.entries({home:'홈',catalog:'카탈로그',assets:'내 자산',environments:'내 환경'}).map(([key,label])=>
+          <NavLink key={key} to={key==='home'?'/':'/'+key}>
+            {({isActive})=><><Pixel name={key}/>{label}
+              {isActive && <motion.i layoutId={reduce ? undefined : 'current'} transition={{duration:0.18}}/>}</>}
+          </NavLink>)}
+      </nav>
     </header>
     <Routes>
       <Route path="/" element={<Home/>}/>

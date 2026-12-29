@@ -259,9 +259,12 @@ async function catalogChecks(page,url){
     }
   }
   await page.getByLabel('유형',{exact:true}).selectOption('physical')
+  await page.waitForURL(url=>url.searchParams.get('type')==='physical')
   await search.fill('SL-3')
   await search.press('Enter')
+  await page.waitForURL(url=>url.searchParams.get('q')==='SL-3')
   await page.getByText('SL-3',{exact:true}).waitFor()
+  await page.locator('article').nth(1).waitFor({state:'detached',timeout:4000})
   assert.equal(await articles.count(),1)
   await page.getByLabel('정렬',{exact:true}).selectOption('id')
   await page.getByText('SL-3',{exact:true}).waitFor()
@@ -312,7 +315,7 @@ async function run(){
   await page.goto(url)
   await page.locator('.forest h1').waitFor()
 
-  await page.getByText('보유 자산부터').click()
+  await page.locator('main a[href="/assets"]').click()
   await page.getByRole('alert').waitFor()
   let unblock
   const gate = new Promise(resolve=>{unblock=resolve})
@@ -340,6 +343,7 @@ async function run(){
   })
   const nameInput = page.getByLabel('자산 이름')
   async function submitAsset(name){
+    if(!await nameInput.isVisible()) await page.getByText('자산 등록',{exact:true}).click()
     await nameInput.fill(name)
     await page.keyboard.press('Enter')
   }
@@ -358,13 +362,16 @@ async function run(){
   await page.getByText(asset,{exact:true}).waitFor()
   await page.getByText('내 환경',{exact:true}).click()
   for(const [index,name] of rooms.entries()){
+    await page.getByText('환경 만들기',{exact:true}).click()
     await page.getByLabel('목적',{exact:true}).fill('독서')
     await page.getByLabel('환경 이름').fill(name)
-    await page.getByText('환경 만들기',{exact:true}).click()
+    await page.getByText('저장',{exact:true}).click()
+    await page.locator('.rail button').filter({hasText:name}).click()
     const room = page.getByRole('article',{name,exact:true})
+    await room.getByText('자산 연결',{exact:true}).click()
     await room.locator('select').selectOption(await room.locator('option').filter({hasText:asset}).getAttribute('value'))
     await room.getByLabel('역할').fill(roles[index])
-    await room.getByText('자산 연결').click()
+    await room.getByText('저장').click()
     await room.getByText(roles[index],{exact:true}).waitFor()
   }
   console.log('shared',tag)
@@ -378,12 +385,16 @@ async function run(){
   const mobile = await pageFor(true)
   await mobile.goto(url+'/environments')
   const [first,second] = rooms.map(name => mobile.getByRole('article',{name,exact:true}))
+  await mobile.getByLabel('환경 선택').selectOption({label:rooms[0]+' (1)'})
   await first.getByText(roles[0]).waitFor()
+  await mobile.getByLabel('환경 선택').selectOption({label:rooms[1]+' (1)'})
   await second.getByText(roles[1]).waitFor()
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth && matchMedia('(prefers-reduced-motion: reduce)').matches),true)
   mobile.once('dialog',dialog => dialog.accept())
+  await mobile.getByLabel('환경 선택').selectOption({label:rooms[0]+' (1)'})
   await first.getByText('연결 해제').click()
   await first.getByText('연결한 자산이 없습니다.').waitFor()
+  await mobile.getByLabel('환경 선택').selectOption({label:rooms[1]+' (1)'})
   await second.getByText(roles[1]).waitFor()
   await mobile.getByText('내 자산',{exact:true}).click()
   const original = mobile.getByRole('article').filter({hasText:asset})

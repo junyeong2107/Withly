@@ -1,6 +1,7 @@
-import React, {useEffect, useRef} from 'react'
+﻿import React, {useEffect, useRef} from 'react'
 import {Link, useLocation, useParams, useSearchParams} from 'react-router'
 import {motion, useReducedMotion} from 'motion/react'
+import {Pixel} from '../shared/Pixel'
 import {useCatalog} from '../features/catalog'
 
 function Search({params,types,onSearch}){
@@ -12,7 +13,7 @@ function Search({params,types,onSearch}){
     }
     onSearch(next)
   }
-  return <form className="row" role="search" onSubmit={submit}>
+  return <form className="filters" role="search" onSubmit={submit}>
     <label>제품명 또는 모델·버전
       <input type="search" name="q" maxLength={100} defaultValue={params.get('q') || ''}/>
     </label>
@@ -27,7 +28,7 @@ function Search({params,types,onSearch}){
         <option value="name">이름순</option><option value="id">ID순</option>
       </select>
     </label>
-    <button className="primary">검색</button>
+    <button className="primary"><Pixel name="catalog"/>검색</button>
     <Link className="underline p-3" to="/catalog" onClick={event=>event.currentTarget.closest('form').reset()}>초기화</Link>
   </form>
 }
@@ -37,13 +38,13 @@ function Details({item,types}){
   const cutoff = new Date()
   cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1)
   const old = source.checkedOn && source.checkedOn < cutoff.toISOString().slice(0,10)
-  return <article>
-    <p>{types.find(t=>t.id===item.type)?.name} · {item.version || '모델·버전 미확인'}</p>
+  return <article className="detail">
+    <section><Pixel name={item.type}/><p>{types.find(t=>t.id===item.type)?.name} · {item.version || '모델·버전 미확인'}</p>
     <h2 className="mt-5">확인된 조건</h2>
     {conditions.length ? <ul className="list-disc pl-5">
       {conditions.map(condition=><li key={condition}>{condition}</li>)}
     </ul> : <p>조건 미확인</p>}
-    <h2 className="mt-5">정보 출처</h2>
+    </section><section><h2>정보 출처</h2>
     <dl className="evidence">
       <dt>근거</dt><dd>{source.kind==='fixture' ? 'Withly 가상 검수 자료' : '미확인'}</dd>
       <dt>확인 날짜</dt><dd>{source.checkedOn || '미확인'}</dd>
@@ -52,7 +53,7 @@ function Details({item,types}){
       <dt>이용 범위</dt><dd>{source.rights}</dd>
     </dl>
     {old && <p className="mt-3 font-bold">확인 후 1년이 지난 자료입니다. 현재 조건은 다시 확인하세요.</p>}
-  </article>
+  </section></article>
 }
 
 function Results({data,types,params,search}){
@@ -65,8 +66,8 @@ function Results({data,types,params,search}){
   const next=new URLSearchParams(params)
   if(data.next) next.set('cursor',data.next)
   return <>
-    {data.rows.map(row=><article key={row.id} className="row justify-between">
-      <div><p>{types.find(t=>t.id===row.type)?.name}</p><h2>{row.name}</h2>
+    {data.rows.map(row=><article key={row.id} className="edge">
+      <Pixel name={row.type}/><div><p>{types.find(t=>t.id===row.type)?.name}</p><h2>{row.name}</h2>
         <p>{row.version || '모델·버전 미확인'}</p>
       </div>
       <Link ref={selected===row.id ? focus : null} className="catalog-link"
@@ -100,7 +101,7 @@ export function Catalog(){
   const reduce=useReducedMotion()
   const title=useRef(null)
   useEffect(()=>{title.current?.focus()},[itemId,search])
-  return <motion.main className="catalog" initial={reduce ? false : {opacity:0}} animate={{opacity:1}} transition={{duration:0.26}}>
+  return <motion.main className="wrap panel catalog" initial={reduce ? false : {opacity:0}} animate={{opacity:1}} transition={{duration:0.26}}>
     {itemId && <Link className="catalog-link mb-4" to={'/catalog'+search}
       state={{selected:itemId,previous:state?.previous}}>← 목록으로</Link>}
     <h1 ref={title} tabIndex={-1}>{itemId && data ? data.name : '카탈로그'}</h1>
@@ -109,6 +110,6 @@ export function Catalog(){
     {error && <p role="alert">{error} <button onClick={retry}>다시 조회</button></p>}
     {!data && !error && <p role="status">불러오는 중…</p>}
     {data && (itemId ? <Details item={data} types={types}/> :
-      <Results data={data} types={types} params={query} search={search}/>)}
+      <Results key={"results"+search} data={data} types={types} params={query} search={search}/>)}
   </motion.main>
 }

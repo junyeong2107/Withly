@@ -1,63 +1,106 @@
-import React from 'react'
-import {Link} from 'react-router'
-import {motion, useReducedMotion} from 'motion/react'
+import React, {useState} from 'react'
+import {Link, useSearchParams} from 'react-router'
 import {useLibrary} from '../features/library'
-import {Entry, Room} from '../features/Forms'
+import {Entry, Room, types} from '../features/Forms'
+import {Pixel} from '../shared/Pixel'
 
 export function Home(){
   return <main className="forest">
-    <h1><span>책을</span><i aria-hidden="true"/><span>읽는 시간</span></h1>
-    <section><p>보유한 도구와 구독을 어디서부터 살펴볼까요?</p>
-      <div className="row justify-center mt-4">
-        <Link to="/assets">보유 자산부터</Link><Link to="/environments">목적 정하기</Link>
-        <button disabled>변경 검토 · 예정</button>
+    <section className="hero">
+      <div className="wrap">
+        <h1>흩어진 도구를 모아<br/><em>나만의 환경으로</em></h1>
+        <p>기기와 소프트웨어, AI 도구와 디지털 서비스를<br/>내가 하려는 일에 맞춰 함께 구성해요.</p>
+        <Link className="primary" to="/catalog"><Pixel name="catalog"/>카탈로그 둘러보기 →</Link>
       </div>
+    </section>
+    <section className="wrap paths" aria-label="시작 방법">
+      <Link to="/assets"><Pixel name="assets"/><div><strong>보유 자산부터</strong><p>쓰고 있는 도구와 역할 보기</p></div>→</Link>
+      <Link to="/environments?new=1"><Pixel name="leaf"/><div><strong>목적 정하기</strong><p>하고 싶은 일로 환경 만들기</p></div>→</Link>
+      <Link to="/environments?review=1"><Pixel name="review"/><div><strong>변경 검토</strong><p>바꾸기 전 공유 관계 살펴보기</p></div>→</Link>
     </section>
   </main>
 }
 
 function Collection({title,children}){
   const {busy,error,ready,refresh} = useLibrary()
-  const reduce = useReducedMotion()
-  return <motion.main initial={reduce ? false : {opacity:0}} animate={{opacity:1}} transition={{duration:0.26}}>
-    <div className="row justify-between"><h1>{title}</h1><button disabled={busy} onClick={refresh}>새로고침</button></div>
+  return <main className="wrap panel">
+    <div className="bar"><h1>{title}</h1><button disabled={busy} onClick={refresh}>새로고침</button></div>
     {busy && <p role="status">처리 중…</p>}
-    {error && <p role="alert">{error} <button onClick={refresh}>다시 조회</button></p>}
-    {ready && <fieldset disabled={busy}>{children}</fieldset>}
-  </motion.main>
+    {error && <p role="alert">{error} <button disabled={busy} onClick={refresh}>다시 조회</button></p>}
+    {ready && children}
+  </main>
 }
-
-const types = {physical:'실물',software:'소프트웨어',service:'서비스',ai:'AI'}
 
 export function Assets(){
   const {assets,environments} = useLibrary()
+  const [filter,setFilter] = useState('')
+  const [query,setQuery] = useState('')
+  const rows=assets.filter(a=>(!filter || a.type===filter) && a.name.toLowerCase().includes(query.trim().toLowerCase()))
   return <Collection title="내 자산">
-    <Entry path="assets" action="자산 등록">
-      <label>자산 이름<input required name="name" maxLength={100}/></label>
-      <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
-        <option key={value} value={value}>{text}</option>)}</select></label>
-    </Entry>
-    {!assets.length && <p>등록한 자산이 없습니다.</p>}
-    {assets.map(asset => <article key={asset.id}>
-      <h2>{asset.name}</h2><p>{types[asset.type]} · 보유</p>
-      {environments.map(room => {
-        const link = room.assets.find(row => row.assetId === asset.id)
-        return link && <p key={room.id}>{room.name} · {link.role}</p>
-      })}
-    </article>)}
-    <Link className="underline" to="/environments">환경 만들기 →</Link>
+    <div className="split">
+      <section>
+        <Entry path="assets" action="자산 등록" onClose={()=>{setFilter('');setQuery('')}}>
+          <label>자산 이름<input autoFocus required name="name" maxLength={100}/></label>
+          <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
+            <option key={value} value={value}>{text}</option>)}</select></label>
+        </Entry>
+        <p><Link to="/catalog">카탈로그에서 찾아보기 ↗</Link></p>
+      </section>
+      <section>
+        <div className="filters">
+          <input type="search" aria-label="자산 검색" placeholder="자산 이름 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
+          <select aria-label="보유 유형" value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="">전체 유형</option>
+            {Object.entries(types).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+          </select>
+        </div>
+        {!assets.length ? <p>등록한 자산이 없습니다.</p> : !rows.length && <p>일치하는 자산이 없습니다.</p>}
+        {rows.map(asset => {
+          const links=environments.flatMap(room=>room.assets.filter(link=>link.assetId===asset.id).map(link=>({room,role:link.role})))
+          return <article className="edge" key={asset.id}>
+            <Pixel name={asset.type}/>
+            <div><small>{types[asset.type]} · {links.length>1?'공유 중 · ':''}환경 {links.length}개</small>
+              <h2>{asset.name}</h2>
+              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role}</Link>)}
+              {!links.length && <Link to="/environments">연결할 환경 선택 →</Link>}
+            </div>
+          </article>
+        })}
+      </section>
+    </div>
   </Collection>
 }
 
 export function Environments(){
   const {environments,assets} = useLibrary()
+  const [params,setParams] = useSearchParams()
+  const active=environments.find(room=>room.id===params.get('room')) || environments[0]
+  const review=params.has('review')
+  function select(id){
+    setParams(review ? {room:id,review:'1'} : {room:id})
+  }
   return <Collection title="내 환경">
-    <Entry path="environments" action="환경 만들기">
-      <label>목적<input name="purpose" required maxLength={120}/></label>
-      <label>환경 이름<input name="name" required maxLength={100}/></label>
-    </Entry>
-    {!environments.length && <p>생성한 환경이 없습니다.</p>}
-    {environments.map(room => <Room key={room.id} room={room} assets={assets}/>)}
-    <Link className="underline" to="/assets">내 자산 보기 →</Link>
+    <div className="split">
+      <section>
+        <Entry path="environments" action="환경 만들기" open={params.has('new')}
+          onClose={()=>{if(params.has('new')) setParams({},{replace:true})}}>
+          <label>목적<input autoFocus name="purpose" placeholder="예) 집에서 영상 편집하기" required maxLength={120}/></label>
+          <label>환경 이름<input name="name" required maxLength={100}/></label>
+        </Entry>
+        {active && <>
+          <div className="rail">{environments.map(room=>
+            <button key={room.id} aria-pressed={active.id===room.id} onClick={()=>select(room.id)}>
+              <Pixel name="leaf"/>{room.name}<span>{room.assets.length}</span>
+            </button>)}</div>
+          <label className="picker">환경 선택<select value={active.id} onChange={e=>select(e.target.value)}>
+            {environments.map(room=><option key={room.id} value={room.id}>{room.name} ({room.assets.length})</option>)}
+          </select></label>
+        </>}
+      </section>
+      {active ? <section>
+        <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'← 구성으로':'변경 전 연결 검토 →'}</Link>
+        <Room key={active.id} room={active} rooms={environments} assets={assets} review={review}/>
+      </section> : <section className="scene"><h2>생성한 환경이 없습니다.</h2><p>환경 만들기에서 도구를 함께 쓸 목적을 적어 보세요.</p></section>}
+    </div>
   </Collection>
 }

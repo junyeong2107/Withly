@@ -1,19 +1,48 @@
-import React from 'react'
+import React, {useRef, useState} from 'react'
+import {Link} from 'react-router'
 import {useLibrary} from './library'
+import {Pixel} from '../shared/Pixel'
 
-export function Entry({path,action,revision,children}){
-  const save = useLibrary(state => state.save)
+export const types = {physical:'실물',software:'소프트웨어',service:'디지털 서비스',ai:'AI 도구'}
+
+export function Entry({path,action,revision,children,open=false,onClose}){
+  const {save,busy,error} = useLibrary()
+  const [visible,setVisible] = useState(open)
+  const [notice,setNotice] = useState('')
+  const trigger = useRef(null)
+  function close(){
+    setVisible(false)
+    onClose?.()
+    trigger.current?.focus()
+  }
   async function submit(event){
     event.preventDefault()
-    const form = event.currentTarget
-    const data = Object.fromEntries(new FormData(form))
-    if (await save(path,data,revision)) form.reset()
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    setNotice('')
+    if (await save(path,data,revision)) {
+      close()
+      setNotice(action+' 완료')
+    }
   }
-  return <form className="row" onSubmit={submit}>{children}<button className="primary">{action}</button></form>
+  return <>
+    <button ref={trigger} className="primary" aria-expanded={visible} disabled={busy}
+      onClick={()=>visible ? close() : setVisible(true)}><Pixel name="plus"/>{action}</button>
+    {!visible && notice && <p aria-live="polite">{notice}</p>}
+    {visible && <form className="entry" onSubmit={submit} onKeyDown={event=>{
+      if(event.key==='Escape' && !busy) close()
+    }}>
+      <fieldset disabled={busy}>
+        {children}
+        <div className="actions"><button className="primary">저장</button>
+          <button type="button" onClick={close}>취소</button></div>
+      </fieldset>
+      {error && <p>입력 내용을 확인한 뒤 저장을 다시 시도하세요.</p>}
+    </form>}
+  </>
 }
 
-export function Room({room,assets}){
-  const save = useLibrary(state => state.save)
+export function Room({room,assets,rooms,review}){
+  const {save,busy} = useLibrary()
   const path = 'environments/' + room.id + '/assets'
   const available = assets.filter(item => !room.assets.some(link => link.assetId === item.id))
   function detach(id){
@@ -21,21 +50,31 @@ export function Room({room,assets}){
       save(path + '/' + id, undefined, room.revision)
     }
   }
-  return <article aria-label={room.name}>
-    <h2>{room.name}</h2><p>{room.purpose}</p>
+  return <article aria-label={room.name} className="work">
+    <div className="scene"><h2>{room.name}</h2><p>{room.purpose}</p></div>
+    {review && <p>연결을 해제하면 이 환경의 역할만 사라집니다. 함께 쓰는 환경의 역할은 그대로 유지됩니다.</p>}
+    <h3>{review?'변경 전 연결 확인':'구성 자산'} · {room.assets.length}</h3>
     {!room.assets.length && <p>연결한 자산이 없습니다.</p>}
-    {room.assets.map(({assetId,role}) =>
-      <div className="row my-3" key={assetId}>
-        <strong>{assets.find(item => item.id === assetId)?.name || '다시 조회하세요'}</strong>
-        <span>{role}</span><button onClick={() => detach(assetId)}>연결 해제</button>
-      </div>)}
+    {room.assets.map(({assetId,role}) =>{
+      const asset=assets.find(item=>item.id===assetId)
+      const others=rooms.filter(other=>other.id!==room.id && other.assets.some(a=>a.assetId===assetId))
+      return <div className="edge" key={assetId}>
+        <Pixel name={asset?.type}/>
+        <div><strong>{asset?.name || '다시 조회하세요'}</strong>
+          <p>역할 · <span>{role}</span></p>
+          {others.length>0 && <div>함께 사용 {others.map(other=>
+            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} ↗</Link>)}</div>}
+        </div>
+        <button disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
+      </div>
+    })}
     {available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>
-      <label>보유 자산<select name="assetId" required defaultValue="">
+      <label>보유 자산<select autoFocus name="assetId" required defaultValue="">
         <option disabled value="">선택하세요</option>
-        {available.map(item => <option key={item.id} value={item.id}>{item.name} · {item.type} · {item.id.slice(0,6)}</option>)}
+        {available.map(item => <option key={item.id} value={item.id}>{item.name} · {types[item.type]} · {item.id.slice(0,6)}</option>)}
       </select></label>
-      <label>역할<input required name="role" maxLength={80}/></label>
+      <label>역할<input required name="role" maxLength={80} placeholder="이 환경에서 하는 일"/></label>
     </Entry>}
-    {!assets.length && <p>내 자산에서 먼저 자산을 등록하세요.</p>}
+    {!available.length && <Link to="/assets">{assets.length?'다른 자산 등록':'먼저 내 자산에 도구 등록하기'} →</Link>}
   </article>
 }
