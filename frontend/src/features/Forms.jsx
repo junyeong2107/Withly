@@ -82,9 +82,9 @@ export function Room({room,assets,rooms,review}){
         <div><strong>{asset?.name || '다시 조회하세요'}</strong>
           <p>역할 · <span>{role}</span></p>
           {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
-            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} ↗</Link>)}</div>}
+            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} →</Link>)}</div>}
         </div>
-        <button disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
+        <button className="detach" disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
       </div>
     })}
     {available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>

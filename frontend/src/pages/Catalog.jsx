@@ -28,7 +28,7 @@ function Search({params,types,onSearch}){
       </select>
     </label>
     <button className="primary"><Pixel name="catalog"/>검색</button>
-    <Link className="underline p-3" to="/catalog" onClick={event=>event.currentTarget.closest('form').reset()}>초기화</Link>
+    <Link className="reset" to="/catalog" onClick={event=>event.currentTarget.closest('form').reset()}>초기화</Link>
   </form>
 }
 
@@ -78,7 +78,7 @@ function Results({data,types,params,search}){
         state={{previous:history.slice(0,-1)}}>← 이전</Link>}
       {data.next && <Link className="catalog-link" to={'/catalog?'+next} state={{previous:[...history,search]}}>다음 →</Link>}
       {!history.length && params.has('cursor') &&
-        <Link className="catalog-link" to={'/catalog?'+searchWithoutCursor(params)}>첫 페이지</Link>}
+        <Link className="catalog-link" to={'/catalog?'+searchWithoutCursor(params)}>← 첫 페이지</Link>}
     </nav>
   </div>
 }

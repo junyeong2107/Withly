@@ -45,7 +45,7 @@ export function Assets(){
           <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
             <option key={value} value={value}>{text}</option>)}</select></label>
         </Entry>
-        <p><Link to="/catalog">카탈로그에서 찾아보기 ↗</Link></p>
+        <p><Link to="/catalog">카탈로그에서 찾아보기 →</Link></p>
       </section>
       <section>
         <div className="filters">
@@ -62,7 +62,7 @@ export function Assets(){
             <Pixel name={asset.type}/>
             <div><small>{types[asset.type]} · {links.length>1?'공유 중 · ':''}환경 {links.length}개</small>
               <h2>{asset.name}</h2>
-              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role}</Link>)}
+              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role} →</Link>)}
               {!links.length && <Link to="/environments">연결할 환경 선택 →</Link>}
             </div>
           </article>
