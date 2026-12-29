@@ -1,4 +1,5 @@
 import React, {useState} from 'react'
+import {motion, useReducedMotion} from 'motion/react'
 import {Link, useSearchParams} from 'react-router'
 import {useLibrary} from '../features/library'
 import {Entry, Room, types} from '../features/Forms'
@@ -40,7 +41,7 @@ export function Assets(){
     <div className="split">
       <section>
         <Entry path="assets" action="자산 등록" onClose={()=>{setFilter('');setQuery('')}}>
-          <label>자산 이름<input autoFocus required name="name" maxLength={100}/></label>
+          <label>자산 이름<input required name="name" maxLength={100}/></label>
           <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
             <option key={value} value={value}>{text}</option>)}</select></label>
         </Entry>
@@ -54,7 +55,7 @@ export function Assets(){
             {Object.entries(types).map(([key,name])=><option key={key} value={key}>{name}</option>)}
           </select>
         </div>
-        {!assets.length ? <p>등록한 자산이 없습니다.</p> : !rows.length && <p>일치하는 자산이 없습니다.</p>}
+        {!assets.length ? <p className="empty">등록한 자산이 없습니다.</p> : !rows.length && <p className="empty">일치하는 자산이 없습니다.</p>}
         {rows.map(asset => {
           const links=environments.flatMap(room=>room.assets.filter(link=>link.assetId===asset.id).map(link=>({room,role:link.role})))
           return <article className="edge" key={asset.id}>
@@ -75,6 +76,7 @@ export function Environments(){
   const {environments,assets} = useLibrary()
   const [params,setParams] = useSearchParams()
   const active=environments.find(room=>room.id===params.get('room')) || environments[0]
+  const reduce=useReducedMotion()
   const review=params.has('review')
   function select(id){
     setParams(review ? {room:id,review:'1'} : {room:id})
@@ -84,12 +86,14 @@ export function Environments(){
       <section>
         <Entry path="environments" action="환경 만들기" open={params.has('new')}
           onClose={()=>{if(params.has('new')) setParams({},{replace:true})}}>
-          <label>목적<input autoFocus name="purpose" placeholder="예) 집에서 영상 편집하기" required maxLength={120}/></label>
+          <label>목적<input name="purpose" placeholder="예) 집에서 영상 편집하기" required maxLength={120}/></label>
           <label>환경 이름<input name="name" required maxLength={100}/></label>
         </Entry>
         {active && <>
           <div className="rail">{environments.map(room=>
             <button key={room.id} aria-pressed={active.id===room.id} onClick={()=>select(room.id)}>
+              {active.id===room.id && <motion.i layoutId={reduce ? undefined : 'room-marker'}
+                transition={{duration:0.19,ease:'easeOut'}}/>}
               <Pixel name="leaf"/>{room.name}<span>{room.assets.length}</span>
             </button>)}</div>
           <label className="picker">환경 선택<select value={active.id} onChange={e=>select(e.target.value)}>

@@ -260,11 +260,18 @@ async function catalogChecks(page,url){
   }
   await page.getByLabel('유형',{exact:true}).selectOption('physical')
   await page.waitForURL(url=>url.searchParams.get('type')==='physical')
+  await articles.nth(1).waitFor()
+  const searchResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url())
+    return url.pathname==='/api/v1/catalog/items' && url.searchParams.get('q')==='SL-3'
+  })
   await search.fill('SL-3')
   await search.press('Enter')
   await page.waitForURL(url=>url.searchParams.get('q')==='SL-3')
+  assert.equal((await searchResponse).status(),200)
   await page.getByText('SL-3',{exact:true}).waitFor()
-  await page.locator('article').nth(1).waitFor({state:'detached',timeout:4000})
+  await articles.nth(1).waitFor({state:'detached'})
+  await articles.first().getByText('SL-3',{exact:true}).waitFor()
   assert.equal(await articles.count(),1)
   await page.getByLabel('정렬',{exact:true}).selectOption('id')
   await page.getByText('SL-3',{exact:true}).waitFor()
@@ -341,9 +348,9 @@ async function run(){
       await route.abort()
     } else await route.continue()
   })
-  const nameInput = page.getByLabel('자산 이름')
+  const nameInput = page.getByRole('textbox',{name:'자산 이름',exact:true})
   async function submitAsset(name){
-    if(!await nameInput.isVisible()) await page.getByText('자산 등록',{exact:true}).click()
+    if(await page.getByText('자산 등록',{exact:true}).getAttribute('aria-expanded')==='false') await page.getByText('자산 등록',{exact:true}).click()
     await nameInput.fill(name)
     await page.keyboard.press('Enter')
   }
@@ -365,13 +372,13 @@ async function run(){
     await page.getByText('환경 만들기',{exact:true}).click()
     await page.getByLabel('목적',{exact:true}).fill('독서')
     await page.getByLabel('환경 이름').fill(name)
-    await page.getByText('저장',{exact:true}).click()
+    await page.getByRole('button',{name:'저장',exact:true}).click()
     await page.locator('.rail button').filter({hasText:name}).click()
     const room = page.getByRole('article',{name,exact:true})
     await room.getByText('자산 연결',{exact:true}).click()
     await room.locator('select').selectOption(await room.locator('option').filter({hasText:asset}).getAttribute('value'))
     await room.getByLabel('역할').fill(roles[index])
-    await room.getByText('저장').click()
+    await room.getByRole('button',{name:'저장',exact:true}).click()
     await room.getByText(roles[index],{exact:true}).waitFor()
   }
   console.log('shared',tag)

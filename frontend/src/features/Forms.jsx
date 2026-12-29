@@ -1,9 +1,25 @@
 import React, {useRef, useState} from 'react'
+import {AnimatePresence, motion, useIsPresent, useReducedMotion} from 'motion/react'
 import {Link} from 'react-router'
 import {useLibrary} from './library'
 import {Pixel} from '../shared/Pixel'
 
 export const types = {physical:'실물',software:'소프트웨어',service:'디지털 서비스',ai:'AI 도구'}
+
+function EntryForm({children,...props}){
+  const present = useIsPresent()
+  const reduce = useReducedMotion()
+  const form = useRef(null)
+  React.useLayoutEffect(()=>{
+    if(present) form.current.querySelector('input,select')?.focus()
+  },[present])
+  return <motion.form {...props} ref={form} inert={!present} aria-hidden={!present}
+    initial={reduce ? false : {opacity:0,y:-6}}
+    animate={{opacity:1,y:0,transition:{duration:0.18,ease:'easeOut'}}}
+    exit={reduce ? undefined : {opacity:0,y:-4,transition:{duration:0.12,ease:'easeIn'}}}>
+    {children}
+  </motion.form>
+}
 
 export function Entry({path,action,revision,children,open=false,onClose}){
   const {save,busy,error} = useLibrary()
@@ -17,6 +33,7 @@ export function Entry({path,action,revision,children,open=false,onClose}){
   }
   async function submit(event){
     event.preventDefault()
+    if (!visible || busy) return
     const data = Object.fromEntries(new FormData(event.currentTarget))
     setNotice('')
     if (await save(path,data,revision)) {
@@ -27,17 +44,19 @@ export function Entry({path,action,revision,children,open=false,onClose}){
   return <>
     <button ref={trigger} className="primary" aria-expanded={visible} disabled={busy}
       onClick={()=>visible ? close() : setVisible(true)}><Pixel name="plus"/>{action}</button>
-    {!visible && notice && <p aria-live="polite">{notice}</p>}
-    {visible && <form className="entry" onSubmit={submit} onKeyDown={event=>{
-      if(event.key==='Escape' && !busy) close()
-    }}>
-      <fieldset disabled={busy}>
-        {children}
-        <div className="actions"><button className="primary">저장</button>
-          <button type="button" onClick={close}>취소</button></div>
-      </fieldset>
-      {error && <p>입력 내용을 확인한 뒤 저장을 다시 시도하세요.</p>}
-    </form>}
+    {!visible && notice && <p aria-live="polite" className="success">{notice}</p>}
+    <AnimatePresence>
+      {visible && <EntryForm className="entry" onSubmit={submit} onKeyDown={event=>{
+        if(event.key==='Escape' && !busy) close()
+      }}>
+        <fieldset disabled={busy}>
+          {children}
+          <div className="actions"><button className="primary">저장</button>
+            <button type="button" onClick={close}>취소</button></div>
+        </fieldset>
+        {error && <p>입력 내용을 확인한 뒤 저장을 다시 시도하세요.</p>}
+      </EntryForm>}
+    </AnimatePresence>
   </>
 }
 
@@ -54,7 +73,7 @@ export function Room({room,assets,rooms,review}){
     <div className="scene"><h2>{room.name}</h2><p>{room.purpose}</p></div>
     {review && <p>연결을 해제하면 이 환경의 역할만 사라집니다. 함께 쓰는 환경의 역할은 그대로 유지됩니다.</p>}
     <h3>{review?'변경 전 연결 확인':'구성 자산'} · {room.assets.length}</h3>
-    {!room.assets.length && <p>연결한 자산이 없습니다.</p>}
+    {!room.assets.length && <p className="empty">연결한 자산이 없습니다.</p>}
     {room.assets.map(({assetId,role}) =>{
       const asset=assets.find(item=>item.id===assetId)
       const others=rooms.filter(other=>other.id!==room.id && other.assets.some(a=>a.assetId===assetId))
@@ -62,14 +81,14 @@ export function Room({room,assets,rooms,review}){
         <Pixel name={asset?.type}/>
         <div><strong>{asset?.name || '다시 조회하세요'}</strong>
           <p>역할 · <span>{role}</span></p>
-          {others.length>0 && <div>함께 사용 {others.map(other=>
+          {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
             <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} ↗</Link>)}</div>}
         </div>
         <button disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
       </div>
     })}
     {available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>
-      <label>보유 자산<select autoFocus name="assetId" required defaultValue="">
+      <label>보유 자산<select name="assetId" required defaultValue="">
         <option disabled value="">선택하세요</option>
         {available.map(item => <option key={item.id} value={item.id}>{item.name} · {types[item.type]} · {item.id.slice(0,6)}</option>)}
       </select></label>

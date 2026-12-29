@@ -61,3 +61,12 @@ S3 [Lost Memories](https://www.siteinspire.com/website/13694-lost-memories) [작
 - Motion [레이아웃](https://motion.dev/examples/react-layout-animation) [시연](https://examples.motion.dev/react/layout-animation) 양쪽 끝으로 이동하는 손잡이를 선택 표시에 응용한다. [공유 레이아웃](https://motion.dev/examples/react-shared-layout-animation) [시연](https://examples.motion.dev/react/shared-layout-animation) 두 번째와 세 번째 탭을 누르면 표식과 본문이 이동한다. 메뉴 표식과 본문 등장에 적용한다. [아코디언](https://motion.dev/examples/react-accordion) [시연](https://examples.motion.dev/react/accordion) 질문을 열고 닫을 때 높이 300ms. 세부 입력은 더 짧게 열고 모션 감소에서는 즉시 표시한다.
 
 접근 제한된 Yinka와 일부 시연은 제외했다. 위 원본의 이미지·코드를 반입하지 않는다. 승인한 01 방향 안에서 자산 중심 색인, 목적 중심 구성, 변경 전 관계 확인을 같은 데이터에 연결한다. 변경 판단은 현재 연결 확인까지다.
+
+## 6076368 기준 폴리싱 근거
+
+기존 승인 조사에서 위 개별 링크와 원본 조작을 다시 대조했다. 개편안의 정보 구조를 유지하고 다음 피드백을 조정한다. 로컬 evidence의 개별 페이지와 시점별 브라우저 관찰을 사용했다. 새로 전 작품을 접속했다는 의미는 아니다.
+
+- Godly G2 → LCd·LCm LocalCan의 선택 전후 같은 자리에서 바뀌는 설명과 짧은 색 반응을 theme.css의 버튼, 메뉴 대비, Library의 선택 막대에 적용한다. 메뉴 표시는 선으로 유지한다.
+- SiteInspire S1 → SSw Studio Hagen Hall의 목록과 옆 상세, 전환 중에도 남는 목록 맥락을 환경 선택과 작업 영역에 적용한다. 긴 500ms 전체 폭 이동은 피한다. Ligne의 분류와 내용 위계는 Catalog의 검색 필드, 유형·정렬 및 제목과 출처의 활자 차이로 연결한다. 두 시각 출처의 비중은 같다.
+- Refero R8 영상 정지와 APOD·APOM Apollo의 가격 조건 선택 및 비교 표 이동을 대조했다. 음영 150ms 대신 낮은 채도의 상태 면과 1px 선으로 필터·공유 자산 경로를 드러낸다. Dub의 선택 표시와 본문 교체는 목록·상세 전환 및 원래 초점으로 이어진다.
+- Motion MD2 → ACCD·ACCM 아코디언의 열기와 닫기 양방향을 Forms.Entry에 적용한다. 높이 매 프레임 계산을 피하고 닫는 동안 조작을 차단한다. MD4 공유 표식은 메뉴와 환경 선택에서 사용한다. 감소 설정에서는 이동을 생략한다.

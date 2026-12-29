@@ -1,6 +1,5 @@
 ﻿import React, {useEffect, useRef} from 'react'
 import {Link, useLocation, useParams, useSearchParams} from 'react-router'
-import {motion, useReducedMotion} from 'motion/react'
 import {Pixel} from '../shared/Pixel'
 import {useCatalog} from '../features/catalog'
 
@@ -13,7 +12,7 @@ function Search({params,types,onSearch}){
     }
     onSearch(next)
   }
-  return <form className="filters" role="search" onSubmit={submit}>
+  return <form className="filters catalog-filters" role="search" onSubmit={submit}>
     <label>제품명 또는 모델·버전
       <input type="search" name="q" maxLength={100} defaultValue={params.get('q') || ''}/>
     </label>
@@ -65,7 +64,7 @@ function Results({data,types,params,search}){
   if(!data.rows.length) return <p role="status">검색 결과가 없습니다. 다른 이름이나 모델을 입력하세요.</p>
   const next=new URLSearchParams(params)
   if(data.next) next.set('cursor',data.next)
-  return <>
+  return <div className="results">
     {data.rows.map(row=><article key={row.id} className="edge">
       <Pixel name={row.type}/><div><p>{types.find(t=>t.id===row.type)?.name}</p><h2>{row.name}</h2>
         <p>{row.version || '모델·버전 미확인'}</p>
@@ -81,7 +80,7 @@ function Results({data,types,params,search}){
       {!history.length && params.has('cursor') &&
         <Link className="catalog-link" to={'/catalog?'+searchWithoutCursor(params)}>첫 페이지</Link>}
     </nav>
-  </>
+  </div>
 }
 
 function searchWithoutCursor(params){
@@ -98,10 +97,9 @@ export function Catalog(){
   if(!query.has('limit')) query.set('limit','3')
   if(!query.has('sort')) query.set('sort','name')
   const {types,data,error,retry}=useCatalog(itemId,query.toString())
-  const reduce=useReducedMotion()
   const title=useRef(null)
   useEffect(()=>{title.current?.focus()},[itemId,search])
-  return <motion.main className="wrap panel catalog" initial={reduce ? false : {opacity:0}} animate={{opacity:1}} transition={{duration:0.26}}>
+  return <main className="wrap panel catalog">
     {itemId && <Link className="catalog-link mb-4" to={'/catalog'+search}
       state={{selected:itemId,previous:state?.previous}}>← 목록으로</Link>}
     <h1 ref={title} tabIndex={-1}>{itemId && data ? data.name : '카탈로그'}</h1>
@@ -111,5 +109,5 @@ export function Catalog(){
     {!data && !error && <p role="status">불러오는 중…</p>}
     {data && (itemId ? <Details item={data} types={types}/> :
       <Results key={"results"+search} data={data} types={types} params={query} search={search}/>)}
-  </motion.main>
+  </main>
 }
