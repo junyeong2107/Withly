@@ -57,19 +57,19 @@ AI 도구 역시 기능과 가격만으로 선택하기 어렵다. 사용자의 
 
 ## 5. 현재 구현 범위
 
-기준: 2026-12-29 KST · UI 개편 커밋 [`6076368`](https://github.com/junyeong2107/Withly/commit/60763689baafb1cd6a12232a26fc852d8cfa5e7c) · [원격 통합 CI 성공](https://github.com/junyeong2107/Withly/actions/runs/52461950405)
+기준: 2026-12-29 KST · 디자인 폴리싱 구현·검증 기준 [`2572319`](https://github.com/junyeong2107/Withly/commit/257231931d5819065eae021eed706624f1986095) · [원격 통합 CI 성공](https://github.com/junyeong2107/Withly/actions/runs/52499540544)
 
 | 영역 | 현재 상태 |
 | --- | --- |
 | 목적·환경·공용 자산 | 실제 Spring Boot·MySQL에서 등록, 조회, 환경별 역할 연결·해제 및 원본 보존 |
 | 제품·도구 카탈로그 | F03 읽기 전용 탐색·검색·정렬·페이지 이동·상세 출처 확인, 자체 가상 표본 5건 |
-| 사용자 경험 | 레트로 픽셀 아트 기반 홈, 카탈로그, 자산, 환경 화면 개편; 환경 선택과 공유 관계 검토 |
+| 사용자 경험 | 레트로 픽셀 아트 기반 홈·카탈로그·자산·환경 개편 및 폴리싱; 환경 선택과 공유 관계, 글자 위계, 모바일 검색, 양방향 양식 전환 개선 |
 | 분석·계획·비용·생애주기 | 승인된 후속 개발 범위. 프로토타입에서 흐름을 검증했으나 정식 기능으로 완료되지 않음 |
 | 공개 공유·자동 추천·외부 AI 실행 | 후속 검토 또는 초기 범위 제외 |
 
-Phase 09.1의 11개 REST 작업과 실제 MySQL 연동, 브라우저 회귀를 기록했다. UI 개편 뒤 타이포그래피·CSS·상호작용 폴리싱은 별도 진행 범위이며, 최종 사용자 디자인 승인과 Phase 09.2 진입은 완료되지 않았다. 상용 서비스 배포, 실제 구매·결제, 대규모 실시간 데이터 수집 및 수익화는 범위 밖이다. GitHub 공개는 소스 공개를 의미하며 상용 서비스 공개를 의미하지 않는다.
+Phase 09.1의 11개 REST 작업과 실제 MySQL 연동, 브라우저 회귀를 기록했다. UI 개편 후 타이포그래피·CSS·상호작용 폴리싱을 구현하고 통합 CI를 통과했다. 360·390·430·1440·1920px Chrome 검수 기록과 180/120ms 양식 진입·퇴장 시험을 남겼다. 로컬 초기 표시 성능은 일부 느려졌으며 운영체제별 글꼴, 실제 모바일 기기 및 스크린 리더 검증은 남아 있다. 최종 디자인 승인과 Phase 09.2 진입은 각각 사용자 검토 대기다. 상용 서비스 배포, 실제 구매·결제, 대규모 실시간 데이터 수집 및 수익화는 범위 밖이다. GitHub 공개는 소스 공개를 의미하며 상용 서비스 공개를 의미하지 않는다.
 
-[Phase 09.1 검증](docs/reports/Phase-09.1.md) · [UI 개편 전후 검수](docs/reports/UI-Review.md) · [디자인 시스템](docs/design/design-system/Environment-Review.md)
+[Phase 09.1 검증](docs/reports/Phase-09.1.md) · [UI 개편 전후 검수](docs/reports/UI-Review.md) · [디자인 폴리싱 검증](docs/reports/Design-Polish.md) · [디자인 시스템](docs/design/design-system/Environment-Review.md)
 
 ## 6. 기술 구조 및 개발 방식
 
