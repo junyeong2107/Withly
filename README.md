@@ -1,65 +1,95 @@
-# Withly-Codex-Handover
+# Withly · 위들리
 
-## 현재 기준 · Phase 09.1
+**일상을 함께하는 모든 도구, 하나의 환경으로.**
 
-[Phase 08 최종 CI](https://github.com/junyeong2107/Withly/actions/runs/52327114410)가 비공개 main 31b9f1f에서 성공하여 08을 종료했다. 사용자가 승인한 09.1은 F03 카탈로그 읽기 전용 탐색까지다. 09.2와 원격 푸시는 별도 승인 대기다. [08 종료 기록](docs/reports/Phase-08.md)과 [09.1 로컬 검증](docs/reports/Phase-09.1.md)을 우선한다. 이전 단계 표기는 당시 기록이다.
+*Everything you use, together.*
 
+Withly는 물리적 제품, 소프트웨어, AI 및 디지털 서비스를 개인의 목적에 맞게 연결하고, 도입 이전의 탐색부터 사용·유지·교체·처분 및 경험 공유까지 이어가는 사용자 중심 B2C 웹 플랫폼이다. 세 번째 개인 프로젝트로, 서비스 기획과 사용자 경험, 관계형 데이터 설계, Java 풀스택 구현을 함께 보여주는 비수익화 취업용 포트폴리오다.
 
-ChatGPT Work 종료 후 Windows의 로컬 Withly 프로젝트를 위한 인계본입니다. 승인된 기획과 시각 디자인에 독립적인 요구사항을 담았습니다.
+[초기 기획 및 서비스 설계](docs/PROJECT_PLANNING.md) · [개발 과정과 검증 기록](docs/DEVELOPMENT_HISTORY.md) · [로드맵](ROADMAP.md) · [변경 이력](CHANGELOG.md)
 
-## 적용 순서
+## 1. 제작 배경과 문제 정의
 
-1. 압축을 별도 폴더에 풉니다.
-2. VS Code에서 `C:\Users\junye\IdeaProjects\Withly`를 엽니다. 기존 파일을 확인하고 `AGENTS.md`와 문서를 필요한 경로에 병합합니다.
-3. [HANDOVER.md](HANDOVER.md), [ROADMAP.md](ROADMAP.md), [Phase 05 승인 명세](docs/planning/Phase05-Features-and-Policies.md)를 먼저 읽습니다. 현재 시작 단계는 **미완료 Phase 06**입니다. 로컬 기술 설계와 구현은 선행 승인에 따라 Phase 08·09로 이어집니다.
+제품을 구매하거나 소프트웨어를 바꿀 때 가격과 사양은 비교할 수 있지만, 이미 보유한 장비와 구독, 실제로 하려는 일, 다른 도구와의 호환 조건을 한 번에 고려하기는 어렵다. 제품을 구매한 뒤의 유지·수리·지원 종료 및 교체 경험도 다음 도입 결정에 자연스럽게 연결되지 않는 경우가 있다.
 
-## 전체 파일 목록
+AI 도구 역시 기능과 가격만으로 선택하기 어렵다. 사용자의 장비, 작업 순서, 파일 형식, 기존 소프트웨어와 구독에 따라 적절한 구성은 달라진다.
 
-| 경로 | 파일 |
-|---|---|
-| 루트 | `AGENTS.md`, `README.md`, `ROADMAP.md`, `HANDOVER.md` |
-| `docs/planning/` | `Phase00-Project-Direction.md`, `Phase01-Service-Research.md`, `Phase01.1-Research-Verification.md`, `Phase02-Idea-Integration.md`, `Phase03-User-Requirements.md`, `Phase04-Service-Strategy.md`, `Phase05-Features-and-Policies.md` |
-| `docs/design/` | `Information-Architecture.md`, `Design-Requirements.md`, `Reference-Priority.md`, `Rejected-Design-Restrictions.md` |
-| `docs/development/` | `Technology-Stack.md`, `Development-Requirements.md`, `Acceptance-Criteria.md`, `Instruction-Compliance-Checklist.md` |
+**Withly의 출발점은 개별 상품이나 AI 도구가 아니라, 사용자의 전체 환경을 기준으로 탐색·구성·변경을 판단할 수 없을까라는 기획 질문이다.**
 
-총 **19개 Markdown**입니다. 공식 참고 규칙은 `AGENTS.md`, `HANDOVER.md`, `docs/design/Design-Requirements.md`, `docs/design/Reference-Priority.md`에 동일하게 들어 있습니다. [검수 기록](docs/development/Instruction-Compliance-Checklist.md)에서 실제 대조 범위와 확인하지 못한 항목을 확인할 수 있습니다.
+## 2. 두 가지 최초 아이디어와 융합 방향
 
+| 최초 아이디어 | 기획 범위 |
+| --- | --- |
+| 제품 생애주기 기반 소비자 플랫폼 | 제품 탐색·비교, 구매 조건, 보유 관리, 호환성, 유지·수리, 사용 경험, 교체·처분 |
+| 개인 맞춤형 AI 작업 환경 설계 플랫폼 | AI·소프트웨어 탐색, 모델과 버전 비교, 목적별 도구 조합, 작업 흐름, 연동 조건, 비용, 경험 공유 |
 
-## 로컬 개발 현황
+두 아이디어를 별도 서비스로 병렬 배치하는 것이 아니라, 동일한 자산·목적·환경·관계·변경 기록을 이용하는 하나의 서비스로 구성한다. AI 사용과 신규 구매는 필수가 아니다. 기존 환경 유지나 정보가 충분해질 때까지 판단 보류도 정상적인 선택이다.
 
-위 목록은 최초 인계 시점 기준이다. 현재 단계와 증거는 [변경 이력](CHANGELOG.md), 구현 경계는 [구조 초안](docs/architecture/Project-Structure.md), 진행 조건은 [로드맵](ROADMAP.md)을 따른다.
+최초 이용 흐름: **탐색 → 비교 → 환경 구성 → 구매 및 도입 → 사용 → 유지 관리 → 개선 및 교체 → 경험 공유**
 
+후속 연구에서는 환경 디지털 트윈, 변경 시뮬레이션, 통합 비용, 버전 관리, 공유 자산 등 14개 응용 아이디어를 도출하고 6개 서비스 영역으로 연결했다. 조사 결과와 초기 구현 범위의 선정 이유는 [기획 상세 문서](docs/PROJECT_PLANNING.md)에 기록한다.
 
-## Phase 06.5 · 로컬 시안 실행
+## 3. 대상 사용자와 이용 경험
 
-[시안 3개 열기와 녹화 비교](docs/design/reviews/REVIEW.md) · [적용 근거](docs/design/references/REFERENCE-MAP.md) · [검수 결과와 재실행](docs/reports/Phase-06.5.md). 숲 독서 공간 01안을 채택했다.
+| 이용 계기 | 사용자에게 제공하려는 가치 |
+| --- | --- |
+| 변경 판단형 | 장비 고장, 지원 종료, 구독 갱신 시 현재 유지와 변경의 차이 확인 |
+| 목적 기반 구성형 | 하고 싶은 일에 맞춰 이미 보유한 도구와 필요한 조건 정리 |
+| 보유 환경 관리형 | 하나의 자산을 여러 환경에서 재사용하고 역할·변경 관계 확인 |
+| 사례 탐색·응용형 | 다른 사람의 환경과 변경 경험을 자신의 조건에 맞게 검토(확장 범위) |
 
+세 가지 주요 진입 경로는 보유 자산, 목적 설정, 변경 검토다. 같은 개인 데이터로 이어진다. 일반 PC·디지털 작업 환경은 첫 검증 사례이며, 생활·주거·학습·사진·영상·음악·창작 등 특정 직업이나 공간으로 서비스 자체를 제한하지 않는다.
 
-[브라우저에서 시안과 녹화 한 번에 보기](docs/design/reviews/index.html)
+### 대표 기획 시나리오 — 운영체제 지원 종료
 
-## 사용자 결정 · 01안 채택
+문서 작업용 노트북의 운영체제 지원 종료를 앞둔 사용자가 현재 장비와 문서 프로그램, 프린터를 연결한다. 유지·업데이트·교체안을 비교하면서 동일 기간의 예상 비용과 작업 충족 조건을 확인한다. 드라이버 정보가 없으면 미확인으로 표시하고 결정을 보류할 수 있다. 실제 변경을 적용한 뒤 이유와 결과를 기록해 다음 판단에 활용하는 것이 목표다. 이 시나리오의 전체 분석·적용 기능은 아직 정식 앱에 구현되지 않았다.
 
-숲이 보이는 독서 공간으로 시작하는 [01안](prototypes/phase-06.5/concept-01/index.html)을 Withly의 디자인 방향으로 채택했다. 02·03은 검토 기록으로 보존한다. 나머지 UI·UX 수정과 Phase 07 흐름 검증은 후속 작업으로 남겼다.
+## 4. 서비스 차별화 가설 및 개선 과제
 
-## 현재 기준 · Phase 06.5 종료와 07 진입 승인
+| 기존 접근 | Withly가 검증하려는 가치 |
+| --- | --- |
+| 상품 비교·하드웨어 구성 | 가격·사양뿐 아니라 보유 환경과 필수 작업에 미치는 영향 연결 |
+| 자산 및 구독 관리 | 동일 자산을 여러 목적에서 재사용하고 실제 비용 중복 방지 |
+| AI·소프트웨어 탐색 | 보유 장비, 요구 조건, 연동 및 전환 비용을 고려한 도구 선택 |
+| 일회성 대화형 AI | 당시의 비교 근거, 실제 변경 및 결과를 보존해 다음 결정에 활용 |
 
-숲이 보이는 독서 공간과 ‘책을 읽는 시간’을 유지하는 01 레트로 픽셀 방향이 승인되어 Phase 06.5를 종료하고 Phase 07 통합 프로토타입 제작과 검증에 진입한다. 출시 디자인은 향후 사용자 요청에 따라 수정한다. 02의 자산 재사용과 03의 조건 비교 동작만 검토한다. 06~06.4는 계속 제외한다. 비공개 GitHub main의 인계 기준은 52b97f9다. React·Spring Boot 정식 앱, REST 실행과 MySQL 연동은 아직 없으며 실기기와 실사용자 검증은 남았다. 기존 기록과 충돌할 때 이 승인 내역을 우선한다.
+이것은 공개 자료 조사에서 도출한 차별화 가설이며 시장 우위나 실사용 효과가 검증되었다는 뜻은 아니다. 제품 데이터의 사용 권리, 입력 부담, 실제 환경의 호환성과 작업 결과, 사용자 인터뷰 및 접근성 검증은 개선 과제로 남긴다.
 
-## Phase 07 · 검토 요청
+## 5. 현재 구현 범위
 
-프로토타입은 Chrome에서 파일을 직접 열어 실행할 수 있다. 새로고침하면 가상 자료가 사라진다. 자동 시험은 prototypes/phase-07에서 npm ci --ignore-scripts 후 npm test로 재현한다. 의존성 설치가 필요한 대상은 검수용 코드다.
+기준: 2026-12-29 KST · UI 개편 커밋 [`6076368`](https://github.com/junyeong2107/Withly/commit/60763689baafb1cd6a12232a26fc852d8cfa5e7c) · [원격 통합 CI 성공](https://github.com/junyeong2107/Withly/actions/runs/52461950405)
 
-[실행](prototypes/phase-07/index.html) · [데스크톱과 모바일 기록](docs/design/reviews/phase-07/index.html) · [보고서](docs/reports/Phase-07.md)
+| 영역 | 현재 상태 |
+| --- | --- |
+| 목적·환경·공용 자산 | 실제 Spring Boot·MySQL에서 등록, 조회, 환경별 역할 연결·해제 및 원본 보존 |
+| 제품·도구 카탈로그 | F03 읽기 전용 탐색·검색·정렬·페이지 이동·상세 출처 확인, 자체 가상 표본 5건 |
+| 사용자 경험 | 레트로 픽셀 아트 기반 홈, 카탈로그, 자산, 환경 화면 개편; 환경 선택과 공유 관계 검토 |
+| 분석·계획·비용·생애주기 | 승인된 후속 개발 범위. 프로토타입에서 흐름을 검증했으나 정식 기능으로 완료되지 않음 |
+| 공개 공유·자동 추천·외부 AI 실행 | 후속 검토 또는 초기 범위 제외 |
 
-## Phase 07 종료 · Phase 08 진입 승인
+Phase 09.1의 11개 REST 작업과 실제 MySQL 연동, 브라우저 회귀를 기록했다. UI 개편 뒤 타이포그래피·CSS·상호작용 폴리싱은 별도 진행 범위이며, 최종 사용자 디자인 승인과 Phase 09.2 진입은 완료되지 않았다. 상용 서비스 배포, 실제 구매·결제, 대규모 실시간 데이터 수집 및 수익화는 범위 밖이다. GitHub 공개는 소스 공개를 의미하며 상용 서비스 공개를 의미하지 않는다.
 
-사용자가 통합 흐름과 상세 화면 기준을 승인했다. 숲과 책 제목, 레트로 픽셀 표현은 개발 기준이며 이후 요청에 따라 고칠 수 있다. 07은 독립 예시로 보존한다. 08은 보유 자산과 두 환경의 역할 연결·해제·보존을 실제 저장소에서 검증한다. 09는 별도 승인 대상이다. 이번 작업의 원격 푸시·병합은 제외한다. [검증과 재개점](docs/reports/Phase-08.md)
+[Phase 09.1 검증](docs/reports/Phase-09.1.md) · [UI 개편 전후 검수](docs/reports/UI-Review.md) · [디자인 시스템](docs/design/design-system/Environment-Review.md)
 
-## Phase 09.1 · 카탈로그 실행
+## 6. 기술 구조 및 개발 방식
 
-아래 명령으로 서버와 웹을 실행한 뒤 [/catalog](http://127.0.0.1:5173/catalog)를 연다. 개인 작업 공간에 등록한 자산이 없어도 검색할 수 있다. 유형을 고르거나 이름·모델을 입력하고 상세에서 확인된 조건, 확인일, 출처 및 누락을 확인한다. 같은 이름인 독서등 두 판본은 SL-2와 SL-3으로 구분할 수 있다. 자체 가상 표본 5건이며 실재 상품 정보나 실제 보유 기록으로 사용할 수 없다.
+Java 21 · Spring Boot · Spring MVC · JPA/Hibernate · MySQL 8.4 · Flyway · Gradle · React/JavaScript · Vite · React Router · Zustand · Tailwind CSS · Motion · JUnit · Playwright · GitHub Actions.
 
-Gradle test는 전용 시험 스키마를 사용한다. 서버를 처음 실행하면 Flyway가 기존 V1에 V2를 더한다. 개발 DB 이관 전에는 백업과 별도 스키마 복원 검사를 거친다. 기존 통합 시험 명령은 8개 작업에 카탈로그 읽기 3개를 포함한다. [계약과 경계](docs/api/API-Conventions.md) · [검증 증거](docs/reports/Phase-09.1.md)
+React는 화면과 사용자 선택을 처리하고 Spring Boot는 업무 규칙과 저장 처리를 담당한다. 자산·환경·카탈로그 등 업무 경계를 분리하며, 관계형 데이터와 서버 검증을 통해 동일 자산을 여러 환경에서 안전하게 참조하도록 설계한다.
+
+프로젝트 소유자는 기획 목표, 요구사항, 범위와 우선순위, 디자인 방향 및 검수 기준을 결정했다. ChatGPT와 Codex를 활용해 조사, 설계, 코드 작성, 테스트 및 문서화를 진행했다. 사용자 판단과 AI가 수행한 작업을 구분하며 실제 검증하지 않은 기능을 구현 완료로 표시하지 않는다.
+
+| 문서 | 내용 |
+| --- | --- |
+| [PROJECT_PLANNING](docs/PROJECT_PLANNING.md) | 최초 아이디어, 문제 정의, 조사, 응용 아이디어, 선택과 제외 근거 |
+| [DEVELOPMENT_HISTORY](docs/DEVELOPMENT_HISTORY.md) | 단계별 개발, 디자인 변경과 검증 결과 |
+| [Phase 00~05 기획](docs/planning/) | 상세 승인 문서와 요구·기능·정책·검수 추적 |
+| [디자인](docs/design/) | 정보 구조, 참고 근거, 프로토타입, 디자인 시스템 |
+| [아키텍처](docs/architecture/) · [DB](docs/database/) · [API](docs/api/) | 구현 구조와 관계·계약 |
+| [ROADMAP](ROADMAP.md) · [CHANGELOG](CHANGELOG.md) | 후속 단계와 변경 이력 |
+| [HANDOVER](HANDOVER.md) · [AGENTS](AGENTS.md) | 개발 인계 및 작업 기준 |
+
+기획 상세와 개발 이력은 승인된 변경 및 실제 검증 결과를 기준으로 지속적으로 갱신한다.
 
 ## 로컬 실행 · 공통
 
