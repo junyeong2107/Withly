@@ -11,13 +11,13 @@ export function Home(){
       <div className="wrap">
         <h1>흩어진 도구를 모아<br/><em>나만의 환경으로</em></h1>
         <p>기기와 소프트웨어, AI 도구와 디지털 서비스를<br/>내가 하려는 일에 맞춰 함께 구성해요.</p>
-        <Link className="primary" to="/catalog"><Pixel name="catalog"/>카탈로그 둘러보기 →</Link>
+        <Link className="primary" to="/catalog"><Pixel name="catalog"/>카탈로그 둘러보기</Link>
       </div>
     </section>
     <section className="wrap paths" aria-label="시작 방법">
-      <Link to="/assets"><Pixel name="assets"/><div><strong>보유 자산부터</strong><p>쓰고 있는 도구와 역할 보기</p></div>→</Link>
-      <Link to="/environments?new=1"><Pixel name="leaf"/><div><strong>목적 정하기</strong><p>하고 싶은 일로 환경 만들기</p></div>→</Link>
-      <Link to="/environments?review=1"><Pixel name="review"/><div><strong>변경 검토</strong><p>바꾸기 전 공유 관계 살펴보기</p></div>→</Link>
+      <Link to="/assets"><Pixel name="assets"/><div><strong>보유 자산부터</strong><p>쓰고 있는 도구와 역할 보기</p></div></Link>
+      <Link to="/environments?new=1"><Pixel name="leaf"/><div><strong>목적 정하기</strong><p>하고 싶은 일로 환경 만들기</p></div></Link>
+      <Link to="/environments?review=1"><Pixel name="review"/><div><strong>변경 검토</strong><p>바꾸기 전 공유 관계 살펴보기</p></div></Link>
     </section>
   </main>
 }
@@ -45,7 +45,7 @@ export function Assets(){
           <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
             <option key={value} value={value}>{text}</option>)}</select></label>
         </Entry>
-        <p><Link to="/catalog">카탈로그에서 찾아보기 →</Link></p>
+        <p><Link to="/catalog">카탈로그에서 찾아보기</Link></p>
       </section>
       <section>
         <div className="filters">
@@ -62,8 +62,8 @@ export function Assets(){
             <Pixel name={asset.type}/>
             <div><small>{types[asset.type]} · {links.length>1?'공유 중 · ':''}환경 {links.length}개</small>
               <h2>{asset.name}</h2>
-              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role} →</Link>)}
-              {!links.length && <Link to="/environments">연결할 환경 선택 →</Link>}
+              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role}</Link>)}
+              {!links.length && <Link to="/environments">연결할 환경 선택</Link>}
             </div>
           </article>
         })}
@@ -102,7 +102,7 @@ export function Environments(){
         </>}
       </section>
       {active ? <section>
-        <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'← 구성으로':'변경 전 연결 검토 →'}</Link>
+        <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'구성으로':'변경 전 연결 검토'}</Link>
         <Room key={active.id} room={active} rooms={environments} assets={assets} review={review}/>
       </section> : <section className="scene"><h2>생성한 환경이 없습니다.</h2><p>환경 만들기에서 도구를 함께 쓸 목적을 적어 보세요.</p></section>}
     </div>

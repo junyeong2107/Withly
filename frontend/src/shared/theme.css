@@ -2,9 +2,9 @@
 :root{
   --ink:#20352d;
   --paper:#f7f6ed;
-  --canopy:#1e382e;
-  --meadow:#e9eedf;
-  --accent:#f0cc82;
+  --canopy:#1c362c;
+  --meadow:#e6ecda;
+  --accent:#f6d48b;
   --action-hover:#8a411d;
   --action-down:#673116;
   --leaf:#27563f;
@@ -43,22 +43,31 @@ header :focus-visible,.hero :focus-visible{outline-color:white}
   position:relative;
   isolation:isolate;
   background:var(--canopy);
-  border-bottom:3px solid #516743
+  min-height:clamp(480px,61vh,740px);
+  display:grid;
+  align-items:center;
+  --blend-height:clamp(48px,5vw,78px);
+  --reading-shade:linear-gradient(90deg,#10291fee,#132e23a6 43%,transparent 79%)
 }
-/* Limit only bright channels in the artwork. Keep type and controls outside the filter. */
 .hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 .hero::before{
-  background:linear-gradient(0deg,#cebf87,#dce3a6 44%,#e6e8be),var(--scene) center 55%/cover;
-  background-blend-mode:darken,normal;
-  filter:saturate(.86)
+  /* Compress the brightest foliage without dimming the reading area. */
+  background:
+    linear-gradient(#10241d,#15291e),
+    linear-gradient(0deg,#d0c389,#d4db9e 44%,#dfe1af),
+    var(--scene) center 55%/cover;
+  background-blend-mode:lighten,darken,normal;
+  filter:saturate(.84)
 }
 .hero::after{
-  background:linear-gradient(90deg,#10291ff0,#132e23ae 43%,transparent 79%),
-    linear-gradient(0deg,#203b2c8c,transparent 15%)
+  /* The image ends at the actual start of the paths, not at a fixed page offset. */
+  background:
+    linear-gradient(to top,var(--meadow),#e6ecdade 14%,#e6ecda73 46%,#e6ecda18 78%,transparent)
+      bottom/100% var(--blend-height) no-repeat,
+    var(--reading-shade),
+    linear-gradient(0deg,#203b2c63,transparent 14%)
 }
-.forest{background:linear-gradient(var(--meadow),var(--paper) 210px)}
-.forest .hero{border-bottom-color:#566d49}
-.hero{min-height:clamp(480px,61vh,740px);display:grid;align-items:center;}
+.forest{background:var(--paper)}
 h1,h2,h3,strong{font-weight:650;line-height:1.38;letter-spacing:-.035em;text-wrap:balance}
 h1{font-size:clamp(1.75rem,1.25rem + 1.15vw,2.5rem)}
 .hero h1{font-size:clamp(2rem,1.45rem + 2.1vw,3.625rem);font-weight:700;line-height:1.29;letter-spacing:-.045em;text-shadow:0 2px 3px #10251be0}
@@ -111,7 +120,7 @@ button:enabled:not(.primary,[aria-pressed=true]):active,.panel a:not(.primary):a
 button.primary:enabled:active,a.primary:active{background:#deb369}
 .paths a strong{transition:color var(--feedback)}
 .paths a:active strong{color:var(--action-down)}
-.paths{gap:0;padding-block:48px}
+.paths{gap:0;padding-block:48px;background:linear-gradient(var(--meadow),var(--paper) 100%)}
 .paths a{flex:1;padding:20px 2vw;gap:1.4vw;font-size:1.25rem}
 .paths a+a{border-left:1px solid var(--line)}
 .paths div{flex:1}
@@ -151,11 +160,16 @@ dt{font-weight:600}
   header{display:block}
   #home{min-height:54px;font-size:24px}
   nav{gap:0;justify-content:space-between}
-  header nav a{padding:0 2px;min-height:48px;font-size:14px;gap:5px}
+  header nav a{padding:0 2px;min-width:44px;min-height:48px;justify-content:center;font-size:14px;gap:5px}
   nav svg{width:16px}
   header nav i{inset:auto 0 0}
-  .hero{min-height:388px;}
-  .hero::before{background-position:center,64% center}
+  .hero{
+    min-height:388px;
+    --reading-shade:
+      radial-gradient(ellipse 65% 37% at 44% 42%,#10271f5c 32%,#10271f3f 63%,#10271f00),
+      linear-gradient(90deg,#10271fcc,#10271f6e 67%,#10271f20)
+  }
+  .hero::before{background-position:center,center,64% center}
   .hero p{text-shadow:1px 2px 2px #10251b}
   .paths,.split,.detail{display:block}
   .paths{padding-block:10px}
@@ -175,7 +189,6 @@ dt{font-weight:600}
   .catalog-filters a{justify-content:center}
   .catalog-filters button{width:100%}
   .hero h1{font-size:clamp(1.875rem,8.2vw,2.25rem)}
-  .hero::after{background:linear-gradient(90deg,#10271fcd,#10271f70 67%,#10271f24),linear-gradient(0deg,#203b2c7a,transparent 15%)}
   .hero p{font-size:.9375rem}
   .work .edge{grid-template-columns:auto minmax(0,1fr)}
   .work .edge button{grid-column:2;justify-self:start;padding-inline:0}

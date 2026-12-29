@@ -82,7 +82,7 @@ export function Room({room,assets,rooms,review}){
         <div><strong>{asset?.name || '다시 조회하세요'}</strong>
           <p>역할 · <span>{role}</span></p>
           {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
-            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} →</Link>)}</div>}
+            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name}</Link>)}</div>}
         </div>
         <button className="detach" disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
       </div>
@@ -94,6 +94,6 @@ export function Room({room,assets,rooms,review}){
       </select></label>
       <label>역할<input required name="role" maxLength={80} placeholder="이 환경에서 하는 일"/></label>
     </Entry>}
-    {!available.length && <Link to="/assets">{assets.length?'다른 자산 등록':'먼저 내 자산에 도구 등록하기'} →</Link>}
+    {!available.length && <Link to="/assets">{assets.length?'다른 자산 등록':'먼저 내 자산에 도구 등록하기'}</Link>}
   </article>
 }

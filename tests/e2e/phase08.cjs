@@ -252,7 +252,7 @@ async function catalogChecks(page,url){
       if(type==='ai') await page.getByText(/확인 후 1년/).waitFor()
       if(!item.conditions.length) await page.getByText('조건 미확인').waitFor()
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-      await page.getByText('← 목록으로').click()
+      await page.getByText('목록으로',{exact:true}).click()
       await show.waitFor()
       assert.equal(await page.getByLabel('유형',{exact:true}).inputValue(),type)
       assert(await show.evaluate(node=>document.activeElement===node))

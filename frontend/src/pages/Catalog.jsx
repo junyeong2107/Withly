@@ -1,4 +1,4 @@
-﻿import React, {useEffect, useRef} from 'react'
+import React, {useEffect, useRef} from 'react'
 import {Link, useLocation, useParams, useSearchParams} from 'react-router'
 import {Pixel} from '../shared/Pixel'
 import {useCatalog} from '../features/catalog'
@@ -71,14 +71,14 @@ function Results({data,types,params,search}){
       </div>
       <Link ref={selected===row.id ? focus : null} className="catalog-link"
         to={'/catalog/'+row.id+search} state={{previous:history}}
-        aria-label={row.name+' '+(row.version || '')+' 상세 보기'}>상세 보기 →</Link>
+        aria-label={row.name+' '+(row.version || '')+' 상세 보기'}>상세 보기</Link>
     </article>)}
     <nav aria-label="목록 페이지">
       {history.length>0 && <Link className="catalog-link" to={'/catalog'+history.at(-1)}
         state={{previous:history.slice(0,-1)}}>← 이전</Link>}
       {data.next && <Link className="catalog-link" to={'/catalog?'+next} state={{previous:[...history,search]}}>다음 →</Link>}
       {!history.length && params.has('cursor') &&
-        <Link className="catalog-link" to={'/catalog?'+searchWithoutCursor(params)}>← 첫 페이지</Link>}
+        <Link className="catalog-link" to={'/catalog?'+searchWithoutCursor(params)}>첫 페이지</Link>}
     </nav>
   </div>
 }
@@ -101,7 +101,7 @@ export function Catalog(){
   useEffect(()=>{title.current?.focus()},[itemId,search])
   return <main className="wrap panel catalog">
     {itemId && <Link className="catalog-link mb-4" to={'/catalog'+search}
-      state={{selected:itemId,previous:state?.previous}}>← 목록으로</Link>}
+      state={{selected:itemId,previous:state?.previous}}>목록으로</Link>}
     <h1 ref={title} tabIndex={-1}>{itemId && data ? data.name : '카탈로그'}</h1>
     <p className="my-3">가상 검수 표본입니다. 보유 자산과 환경에 저장되지 않습니다.</p>
     {!itemId && <Search key={search} types={types} params={params} onSearch={setParams}/>}
