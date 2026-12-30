@@ -1,3 +1,5 @@
+import {NameInput} from '../shared/NameInput'
+import {titleOf,productTypes,dateLabel,money,human,itemLabels,scopes,guide} from '../shared/ui'
 import React, {useState} from 'react'
 import {useLibrary} from './library'
 
@@ -52,7 +54,7 @@ export function Configuration({room,assets,editing,setEditing}){
   const options=room.assets.map(({assetId,role})=>{
     const asset=assets.find(a=>a.id===assetId)
     const archived=asset?.status==='archived'
-    return {id:assetId,label:(archived?'[보관] ':'')+(asset?.name || '조회 필요')+' · '+role,archived}
+    return {id:assetId,label:(archived?'[보관] ':'')+titleOf(asset,assets)+' · '+role,archived}
   })
   const label=id=>options.find(o=>o.id===id)?.label
   async function submit(event){
@@ -60,7 +62,7 @@ export function Configuration({room,assets,editing,setEditing}){
     if(busy) return
     const form=new FormData(event.currentTarget)
     const data={
-      name:form.get('name'),purpose:form.get('purpose'),
+      name:form.get('name') || room.name,purpose:form.get('purpose'),
       roles:options.map(({id})=>({assetId:id,role:form.get(id)})),
       tasks:tasks.map(t=>({...t,conditions:t.conditions.map(s=>s.trim()).filter(Boolean)})),
       relations
@@ -70,8 +72,8 @@ export function Configuration({room,assets,editing,setEditing}){
   if(!editing) return <>
     <button disabled={busy} onClick={()=>setEditing(true)}>환경 구성 수정</button>
     <h3>필수 작업 · {room.tasks.length}</h3>
-    {room.tasks.map((task,i)=><div className="detail" key={i}>
-      <strong>{task.name}</strong>
+    {room.tasks.map((task,i)=><div className="note-line" key={i}>
+      <strong>{human(task.name)}</strong>
       <p>조건 · {task.conditions.join(' / ') || '미확인'}</p>
       <p>사용 자산 · {task.assetIds.map(label).join(', ') || '미연결'}</p>
     </div>)}
@@ -80,18 +82,20 @@ export function Configuration({room,assets,editing,setEditing}){
   </>
   return <form className="entry configuration" onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label>환경 이름<input required maxLength={100} name="name" defaultValue={room.name}/></label>
+      <legend>환경과 역할</legend>
+      <p className="help-line">필수 항목은 왼쪽에 진한 녹색 선이 있습니다. 작업과 관계는 필요할 때 추가하세요.</p>
+      <label>환경 이름<NameInput name="name" original={room.name}/></label>
       <label>목적<input required maxLength={120} name="purpose" defaultValue={room.purpose}/></label>
       {options.map((o,i)=><label key={o.id}>{o.label} 역할
         <input required maxLength={80} name={o.id} defaultValue={room.assets[i].role}/></label>)}
       <h3>필수 작업</h3>
-      {tasks.map((task,i)=><div className="detail" key={i}>
+      {tasks.map((task,i)=><div className="note-line" key={i}>
         <TaskFields task={task} options={options} update={t=>setTasks(replaceAt(tasks,i,t))}/>
         <button type="button" onClick={()=>setTasks(removeAt(tasks,i))}>작업 제거</button>
       </div>)}
       <button type="button" onClick={()=>setTasks([...tasks,{name:'',conditions:[],assetIds:[]}])}>작업 추가</button>
       <h3>자산 관계</h3>
-      {relations.map((edge,i)=><div className="detail" key={i}>
+      {relations.map((edge,i)=><div className="note-line" key={i}>
         <RelationFields edge={edge} options={options} update={r=>setRelations(replaceAt(relations,i,r))}/>
         <button type="button" onClick={()=>setRelations(removeAt(relations,i))}>관계 제거</button>
       </div>)}

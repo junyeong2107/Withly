@@ -1,3 +1,4 @@
+import {titleOf,human} from '../shared/ui'
 import React, {useState} from 'react'
 import {motion, useReducedMotion} from 'motion/react'
 import {Link, useSearchParams} from 'react-router'
@@ -18,7 +19,7 @@ export function Home(){
     <section className="wrap paths" aria-label="시작 방법">
       <Link to="/assets"><Pixel name="assets"/><div><strong>보유 자산부터</strong><p>쓰고 있는 도구와 역할 보기</p></div></Link>
       <Link to="/environments?new=1"><Pixel name="leaf"/><div><strong>목적 정하기</strong><p>하고 싶은 일로 환경 만들기</p></div></Link>
-      <Link to="/environments?review=1"><Pixel name="review"/><div><strong>변경 검토</strong><p>바꾸기 전 공유 관계 살펴보기</p></div></Link>
+      <Link to="/environments?review=1"><Pixel name="review"/><div><strong>변경 검토</strong><p>공유 관계를 보고 변경 계획 세우기</p></div></Link>
     </section>
   </main>
 }
@@ -41,6 +42,7 @@ export function Assets(){
   return <Collection title="내 자산">
     <div className="split">
       <section>
+        <p className="help-line">이미 쓰는 제품과 서비스를 등록하세요. 여러 환경에서 같은 자산을 연결해 쓸 수 있습니다.</p>
         <AssetEditor onDone={()=>{setFilter('');setQuery('')}}/>
         <p><Link to="/catalog">카탈로그에서 찾아보기</Link></p>
       </section>
@@ -53,14 +55,15 @@ export function Assets(){
           </select>
         </div>
         {!assets.length ? <p className="empty">등록한 자산이 없습니다.</p> : !rows.length && <p className="empty">일치하는 자산이 없습니다.</p>}
+        <p className="help-line" role="status">조건에 맞는 자산 {rows.length}개</p>
         {rows.map(asset => {
           const links=environments.flatMap(room=>room.assets.filter(link=>link.assetId===asset.id).map(link=>({room,role:link.role})))
-          return <article className="edge" key={asset.id}>
+          return <article className="edge" key={asset.id} aria-label={titleOf(asset,assets)}>
             <Pixel name={asset.type}/>
             <div><small>{types[asset.type]} · {links.length>1?'공유 중 · ':''}환경 {links.length}개</small>
-              <h2>{asset.name}</h2>
+              <h2>{titleOf(asset,assets)}</h2>
               <AssetDetail asset={asset} links={links}/>
-              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role}</Link>)}
+              {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{titleOf(room,environments,'환경')} · {human(role)}</Link>)}
               {asset.status!=='archived' && !links.length && <Link to="/environments">연결할 환경 선택</Link>}
             </div>
           </article>
@@ -82,6 +85,7 @@ export function Environments(){
   return <Collection title="내 환경">
     <div className="split">
       <section>
+        <p className="help-line">목적을 고른 뒤 필요한 자산을 연결하고 역할을 정하세요.</p>
         <Entry path="environments" action="환경 만들기" open={params.has('new')}
           onClose={()=>{if(params.has('new')) setParams({},{replace:true})}}>
           <label>목적<input name="purpose" placeholder="예) 집에서 영상 편집하기" required maxLength={120}/></label>
@@ -92,16 +96,17 @@ export function Environments(){
             <button key={room.id} aria-pressed={active.id===room.id} onClick={()=>select(room.id)}>
               {active.id===room.id && <motion.i layoutId={reduce ? undefined : 'room-marker'}
                 transition={{duration:0.19,ease:'easeOut'}}/>}
-              <Pixel name="leaf"/>{room.name}<span>{room.assets.length}</span>
+              <Pixel name="leaf"/>{titleOf(room,environments,'환경')}<span>{room.assets.length}</span>
             </button>)}</div>
           <label className="picker">환경 선택<select value={active.id} onChange={e=>select(e.target.value)}>
-            {environments.map(room=><option key={room.id} value={room.id}>{room.name} ({room.assets.length})</option>)}
+            {environments.map(room=><option key={room.id} value={room.id}>{titleOf(room,environments,'환경')} ({room.assets.length})</option>)}
           </select></label>
         </>}
       </section>
-      {active ? <section>
+      {active ? <section className="workspace">
         <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'구성으로':'변경 전 연결 검토'}</Link>
-        <p><Link to={'/environments/'+active.id+'/plans'}>변경 계획</Link></p>
+        <Link className="primary" to={'/environments/'+active.id+'/plans'}>변경 계획</Link>
+        <p className="help-line">공유 중인 역할을 살펴보고, 가상 계획에서 교체할 후보를 정하세요.</p>
         <Room key={active.id+':'+active.revision} room={active} rooms={environments} assets={assets} review={review}/>
       </section> : <section className="scene"><h2>생성한 환경이 없습니다.</h2><p>환경 만들기에서 도구를 함께 쓸 목적을 적어 보세요.</p></section>}
     </div>

@@ -1,3 +1,4 @@
+import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React, {useEffect, useState} from 'react'
 import {send} from '../shared/api'
 import {Proofs,chargeLabels,sourceLabels,outcomes} from './AnalysisInputs'
@@ -5,23 +6,24 @@ import {Proofs,chargeLabels,sourceLabels,outcomes} from './AnalysisInputs'
 const rowLabels={history:'시작 전',included:'산입',duplicate:'중복 제외',recovery:'예상 회수 · 별도',suspended:'통화 확인',unknown:'미확인',fixture:'가상 검수 제외',conflict:'입력 충돌'}
 
 function Provenance({source}){
-  return <p>{[sourceLabels[source.kind],source.checkedOn || '확인일 미입력',source.edition,source.region,source.rights,source.url]
+  return <p>{[sourceLabels[source.kind],dateLabel(source.checkedOn) || '확인일 미입력',source.edition,source.region,source.rights,source.url]
     .filter(Boolean).join(' · ')}</p>
 }
 
-function Findings({title,rows}){
+function Findings({title,rows,assets}){
   return <section>
-    <h3>{title} · {rows.length}</h3>
-    {rows.map((row,i)=><div className="detail" key={i}>
-      <strong>{row.status} · {row.target}</strong>
-      <p>{row.reason}</p>
-      {row.nextCheck && <p>추가 확인 · {row.nextCheck}</p>}
+    <h3>{title}</h3>
+    {!rows.length && <p>분석할 항목이 없습니다.</p>}
+    {rows.map((row,i)=><div className="note-line" key={i}>
+      <strong><span className="verdict">{human(row.status)}</span>  {human(row.target)}</strong>
+      <p>{human(row.reason) || '판정 사유 미확인'}</p>
+      {row.nextCheck && <p>추가 확인 · {human(row.nextCheck)}</p>}
       {row.evidence?.length>0 && <details>
         <summary>입력 근거 · {row.evidence.length}</summary>
         {row.evidence.map((proof,j)=><div key={j}>
-          <p>{proof.requirement} · {outcomes[proof.outcome]} · {proof.note} · 규칙 {proof.ruleVersion}</p>
+          <p>{human(proof.requirement)} · {outcomes[proof.outcome]} · {proof.note}</p>
           {Object.entries(proof.coverage || {}).map(([id,scope])=>
-            <p key={id}>{id.slice(0,6)} · {scope.model || '모델 미확인'} · {scope.versions || '버전 범위 미확인'}</p>)}
+            <p key={id}>{titleOf(assets.find(a=>a.id===id),assets)} · {scope.model || '모델 미확인'} · {scope.versions || '버전 범위 미확인'}</p>)}
           <Provenance source={proof.source}/>
         </div>)}
       </details>}
@@ -50,15 +52,17 @@ async function findings(path,base,signal){
 
 function CostRows({cost}){
   return <>
+    {cost.status==='partial' && <p className="help-line">미확인 결제가 있어 전체 비용을 확정할 수 없습니다. 아래 합계에는 확인된 금액만 들어갑니다.</p>}
     <h4>{cost.status==='complete'?'기간 비용':cost.status==='partial'?'확인 가능한 부분 합계':'통화 혼합 · 합계 보류'}</h4>
     <strong>{cost.status==='suspended'?'확인한 원화 항목 ':''}
       {BigInt(cost.roundedKRW).toLocaleString('ko-KR')}원</strong>
-    {!!cost.missing.length && <ul>{cost.missing.map(item=><li key={item}>{item}</li>)}</ul>}
+    {!!cost.missing.length && <ul>{cost.missing.map(item=><li key={item}>{human(item)}</li>)}</ul>}
     <details><summary>결제 회차와 제외 내역 · {cost.rows.length}</summary>
-      {cost.rows.map((row,i)=><div className="detail" key={i}>
-        <strong>{row.paymentKey} · {rowLabels[row.category]}</strong>
-        <p>{row.asset.split(' · ').slice(0,-1).join(' · ')} · {chargeLabels[row.kind]}</p>
-        <p>{row.due || '결제일 미확인'} · {row.amount==null?'금액 미확인':row.amount+' '+row.currency}</p>
+      {!cost.rows.length && <p>조회 기간에 해당하는 결제 내역이 없습니다.</p>}
+      {cost.rows.map((row,i)=><div className="note-line" key={i}>
+        <strong>{human(row.paymentKey)} · {rowLabels[row.category] || '확인 필요'}</strong>
+        <p>{human(row.asset.split(' · ').slice(0,-1).join(' · '))} · {chargeLabels[row.kind]}</p>
+        <p>{dateLabel(row.due) || '결제일 미확인'} · {money(row.amount,row.currency)}</p>
         <Provenance source={row.source}/>
       </div>)}
     </details>
@@ -89,6 +93,7 @@ function PeriodCost({path,base}){
   }
   return <>
     <h3>기간 비용 · 원화</h3>
+    <p>저장한 결제 정보와 확인된 예정일을 기준으로 조회합니다. 후보 비용은 포함되지 않습니다.</p>
     <p>내 자산의 상세에서 비용을 저장하세요. 입력한 회수액과 이전 지출은 별도로 표시됩니다.</p>
     <form className="entry analysis" onSubmit={submit} onChange={()=>{setRange('');setResult(null)}}>
       <fieldset>
@@ -125,11 +130,12 @@ export function Analysis({data,base,editing}){
       {!result && <p role="status">근거를 확인하는 중…</p>}
       {result?.error && <p role="alert">{result.error}</p>}
       {result?.items && <>
-        <Findings title="관계별 호환성" rows={result.edges}/>
-        <Findings title="필수 작업" rows={result.items.filter(item=>item.category==='task')}/>
-        <Findings title="직접 영향 범위" rows={result.items.filter(item=>item.category==='impact')}/>
-        {!editing && <Proofs data={data}/>}
+        <p className="help-line">공식 자료는 지원 범위를 알려 줍니다. 실제 실행이나 성능은 사용 기록을 함께 확인하세요.</p>
+        <Findings assets={data.references.map(r=>r.asset)} title="관계별 호환성" rows={result.edges}/>
+        <Findings assets={data.references.map(r=>r.asset)} title="필수 작업" rows={result.items.filter(item=>item.category==='task')}/>
+        <Findings assets={data.references.map(r=>r.asset)} title="직접 영향 범위" rows={result.items.filter(item=>item.category==='impact')}/>
         <PeriodCost path={path} base={base}/>
+        {!editing && <Proofs data={data}/>}
       </>}
     </>}
   </section>

@@ -14,7 +14,7 @@ export function selections(params,options) {
   for(const key of axes) {
     for(const id of new Set(params.getAll(key))){
       const entry=choices[key].find(row=>row.id===id)
-      selected.push({key,id,name:entry?.name || '알 수 없는 조건 ('+id+')'})
+      selected.push({key,id,name:entry?.name || '알 수 없는 조건'})
     }
   }
   return selected

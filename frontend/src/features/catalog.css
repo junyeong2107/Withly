@@ -60,3 +60,81 @@
   .discovery button:not(.primary,[aria-pressed=true]):hover{color:var(--action-hover)}
 }
 .discovery button:not(.primary,[aria-pressed=true]):active{color:var(--action-down)}
+.catalog .discovery{padding:0;background:none;border:0;margin-block:26px}
+.discovery>form{background:var(--surface);border-inline-start:4px solid var(--leaf);padding:var(--space)}
+.discovery .examples{margin-block:4px}
+.discovery .families{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 8px;gap:14px;align-items:start}
+.discovery .type-shelf,.discovery .purposes{padding-top:18px;border-top:1px solid var(--line)}
+.discovery .type-shelf h2,.discovery .purposes h2{font-size:1.27rem;font-weight:700;margin-bottom:4px}
+.discovery .family{
+  background:var(--field);
+  border-top:4px solid var(--leaf);
+  padding:14px;
+  --tone:var(--leaf);
+}
+.discovery .software{--tone:#6c4b27;border-color:var(--tone)}
+.discovery .ai{--tone:#564871;border-color:var(--tone)}
+.discovery .service{--tone:#295368;border-color:var(--tone)}
+.discovery .family:has(>button[aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--tone)}
+.discovery .family>button:not(.primary){
+  width:100%;display:grid;grid-template-columns:1fr auto;align-items:start;
+  gap:8px 4px;padding:2px 0 10px;color:var(--tone);border:0;
+}
+.discovery .family>button>svg{width:38px;height:38px;margin-bottom:6px}
+.discovery .family>button strong{grid-column:1/-1;font-size:1.04rem}
+.discovery .family>button span{grid-row:1;grid-column:2;font-size:var(--small);text-decoration:underline;text-underline-offset:5px}
+.discovery .family>button small{grid-column:1/-1;line-height:1.6;color:var(--ink);font-weight:400}
+.discovery .family p{padding-top:10px;border-top:1px dashed var(--line)}
+.discovery .family legend{font-size:var(--small)}
+.discovery .family .choices button{width:100%;border-inline:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px}
+.discovery .family>button::before,.discovery .purposes button::before{display:none}
+.discovery .family .choices{gap:0}
+.discovery .family fieldset{margin:0}
+.discovery .purposes{margin-top:24px}
+.discovery .purposes fieldset>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;margin-block:10px}
+.discovery .purposes button:not(.primary){display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;border-radius:0;padding:14px 6px;border-bottom:1px solid var(--line)}
+.discovery .purposes button span{grid-column:1/-1;font-size:var(--small);font-weight:400;color:var(--quiet)}
+.discovery .purposes button::after{content:'+';grid-column:2;grid-row:1;font-size:18px}
+.discovery .purposes button[aria-pressed=true]{background:var(--hover);border-bottom-color:var(--leaf)}
+.discovery .purposes button[aria-pressed=true]::after{content:'✓ 선택'}
+.discovery .chosen{gap:8px;padding:12px 0}
+.discovery .chosen small{border-right:1px solid var(--line);padding-right:8px}
+.catalog .results .edge{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space)}
+.catalog .results .edge>div{display:grid;gap:4px}
+.catalog .results .edge strong,.catalog .results .edge h2{margin:0;line-height:1.5}
+.catalog .results .edge .terms{color:var(--ink);margin-top:4px}
+.catalog .results .edge svg{color:var(--leaf)}
+.catalog .results .result-software svg{color:#6c4b27}
+.catalog .results .result-ai svg{color:#564871}
+.catalog .results .result-service svg{color:#295368}
+.catalog .catalog-facts section+section{margin:0}
+.catalog .catalog-facts a{display:inline-flex;margin-top:16px}
+@media(max-width:1024px){
+  .discovery .families{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .discovery .purposes fieldset>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .discovery .family{padding:10px}
+  .discovery .families{gap:10px}
+  .discovery .family>button strong{font-size:.96rem}
+  .discovery .family>button small,.discovery .family p{font-size:.83rem}
+  .discovery .family>button>svg{width:26px;height:26px}
+  .discovery .family:has([aria-expanded=true]){grid-column:1/-1}
+  .discovery .family .choices button{width:auto;padding:9px;margin:3px;border:1px solid var(--line)}
+  .discovery .purposes fieldset>div{gap:0 10px}
+  .discovery .purposes button[aria-pressed=true]::after{content:'✓'}
+  .catalog .results .edge{grid-template-columns:36px minmax(0,1fr);gap:4px 12px;align-items:start}
+  .catalog .results .edge a{grid-column:2;justify-self:start}
+  .catalog .catalog-facts section+section{margin-top:24px}
+  .discovery .chosen label{width:100%;margin:8px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .family [id]:not([hidden]){animation:reveal-branch .16s ease-out}
+  @keyframes reveal-branch{from{transform:translateY(-4px);opacity:.6}}
+}
+
+.discovery .type-options,.discovery .purposes fieldset{display:block;padding:0;margin:0}
+.discovery .family [hidden]{display:none}
+.discovery .family .choices button[aria-pressed=true]::before{display:none}
+.discovery .family button:is(:focus-visible,:hover),.discovery .purposes button:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:4px}
+.discovery .family .choices button[aria-pressed=true]{box-shadow:inset 3px 0 var(--leaf)}

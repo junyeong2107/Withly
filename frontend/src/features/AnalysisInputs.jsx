@@ -1,3 +1,4 @@
+import {titleOf} from '../shared/ui'
 import React, {useState} from 'react'
 import {useLibrary} from './library'
 import {kinds} from './Configuration'
@@ -31,7 +32,7 @@ export function blankSource(){
 
 export function Rows({rows,setRows,render,add,label}){
   return <>
-    {rows.map((row,i)=><div key={i} className="detail">
+    {rows.map((row,i)=><div key={i} className="input-group">
       {render(row,value=>setRows(rows.map((r,j)=>j===i?value:r)))}
       <button type="button" onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>{label} 삭제</button>
     </div>)}
@@ -50,7 +51,7 @@ export function ChargeFields({row,update}){
       update({...row,kind,quantity:undefined,unit:undefined})
     }}>{choices(chargeLabels)}</select></label>
     <label>실제 또는 확인된 예정 결제일<input type="date" value={row.due || ''} onChange={change('due')}/></label>
-    <label>통화<input required pattern="[A-Z]{3}" maxLength={3} value={row.currency || ''} onChange={change('currency')}/></label>
+    <label>통화<input title="영문 대문자 세 자리 (예: KRW)" required pattern="[A-Z]{3}" maxLength={3} value={row.currency || ''} onChange={change('currency')}/></label>
     <label>{row.kind==='usage'?'단위당 가격':'회차 금액'}<input inputMode="decimal" value={row.amount || ''}
       onChange={change('amount')} placeholder="무료라면 0, 모르면 비우기"/></label>
     {row.kind==='usage' && <>
@@ -70,9 +71,10 @@ export function Charges({asset,done}){
   }
   return <form className="entry analysis" onSubmit={submit}>
     <fieldset disabled={busy}>
-      <legend>{asset.name} · 결제 정보</legend>
+      <legend>{titleOf(asset)} · 결제 정보</legend>
       <p>이 자산을 함께 쓰는 모든 환경에 반영됩니다. 카드 번호나 계정 정보는 적지 마세요.</p>
       <p>구매·구독·추가 사용료는 서로 다른 식별명으로 입력하세요. 반복 결제는 처음 확인한 기준일에서 시작합니다.</p>
+      <p className="help-line">금액을 모르면 비워 두고, 무료일 때만 0을 입력하세요. 미확인 자료는 기간 합계에서 제외될 수 있습니다.</p>
       <Rows rows={charges} setRows={setCharges} label="결제" add={()=>({paymentKey:'',kind:'once',currency:'KRW',source:blankSource()})}
         render={(row,update)=><ChargeFields row={row} update={update}/>}/>
       <div className="actions"><button className="primary">비용 저장</button>
@@ -85,7 +87,7 @@ function targets(data){
   const {environment:room,references}=data
   const title=id=>{
     const a=references.find(row=>row.asset.id===id).asset
-    return [a.name,id.slice(0,6),a.model || '모델 미입력',a.version || '버전 미입력'].join(' · ')
+    return titleOf(a,references.map(r=>r.asset))
   }
   const options=room.relations.map((r,i)=>['R:'+i,{
     title:title(r.fromAssetId)+' → '+kinds[r.kind]+' → '+title(r.toAssetId),
@@ -107,9 +109,10 @@ function Coverage({row,update,target,data}){
     <p>자료의 판본과 제품의 적용 버전은 별개입니다. 모델과 범위를 확인하지 못하면 미확인으로 남습니다.</p>
     {target.assets.map((id,index)=>{
       const asset=data.references.find(ref=>ref.asset.id===id).asset
-      const label=(target.assets.length===1?'작업 자산':index===0?'출발':'대상')+' · '+asset.name
+      const label=(target.assets.length===1?'작업 자산':index===0?'출발':'대상')+' · '+titleOf(asset,data.references.map(r=>r.asset))
       return <div key={id}>
-        <strong>{label} · {asset.model || '모델 미입력'} / {asset.version || '버전 미입력'}</strong>
+        <strong>{label}</strong>
+        <p>{[asset.model,asset.version].filter(Boolean).join(' · ') || '모델과 버전을 확인해 주세요.'}</p>
         <label>{label} 적용 모델<input maxLength={100} value={row.coverage?.[id]?.model || ''}
           onChange={set(id,'model')}/></label>
         <label>{label} 버전 범위<input maxLength={100} value={row.coverage?.[id]?.versions || ''}

@@ -1,3 +1,4 @@
+import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React,{useEffect,useState} from 'react'
 import {Link,useNavigate,useParams} from 'react-router'
 import {list,request} from '../shared/api.js'
@@ -6,16 +7,19 @@ import {PlanEditor,changes} from '../features/PlanEditor'
 import {kinds} from '../features/Configuration'
 import {types} from '../features/Forms'
 
-const states={draft:'작성 중',comparable:'비교 가능',deferred:'보류',stale:'재검증 필요',cancelled:'취소됨'}
+import {sourceLabels} from '../features/AnalysisInputs'
+const states={draft:'작성 중',comparable:'비교 준비됨',deferred:'보류',stale:'재검증 필요',cancelled:'취소됨'}
 const actions={defer:'보류',resume:'재개',cancel:'계획 취소'}
 const fields={name:'이름',type:'유형',manufacturer:'제조사',model:'모델',version:'버전',edition:'에디션',
   planName:'요금제',possession:'보유 조건',subscription:'구독',role:'역할'}
 
 function display(row,key){
-  if(!row || row[key]==null) return '미확인'
-  if(key==='type') return types[row.type]
+  if(!row) return '해당 없음'
+  if(row[key]==null) return key==='subscription'?'미확인':'미입력'
+  if(key==='type') return types[row.type] || '유형 확인 필요'
   if(key==='subscription') return row[key]?'구독':'미구독'
-  return row[key]
+  if(key==='name') return titleOf(row)
+  return human(row[key])
 }
 
 function Delta({data,index}){
@@ -24,30 +28,31 @@ function Delta({data,index}){
   const update=change.kind==='update'
   const candidate=existing || change.candidate
   const after=candidate && {...(update?before:{}),...candidate,role:change.role}
-  const asset=id=>data.base.assets.find(item=>item.id===id)?.name || '대상 미확인'
-  return <div className="detail">
-    <h3>{changes[change.kind]} · {before?.name || candidate.name}</h3>
-    <p>기준 · {before?before.name+' · '+before.role+' · r'+before.revision:'연결 없음'}</p>
-    <p>가상 · {after?after.name+' · '+after.role:'이 환경에서만 연결 해제'}</p>
+  const asset=id=>titleOf(data.base.assets.find(item=>item.id===id),data.base.assets)
+  return <div className="proposal-line">
+    <h3>{changes[change.kind]} · {before?titleOf(before,data.base.assets):titleOf(candidate)}</h3>
+    <p>변경 전 · {before?titleOf(before,data.base.assets)+' · '+before.role:'연결 없음'}</p>
+    <p>변경 후 · {after?titleOf(after)+' · '+after.role:'이 환경에서만 연결 해제'}</p>
     {after && <>
-      <p>{update?'동일 자산의 예정 정보':existing?'보유 후보 · r'+existing.revision:
-        catalog?'공개 카탈로그 · '+catalog.kind+' · '+catalog.rights:'직접 입력 · '+(change.source?.kind || '출처 미확인')}</p>
+      <p>{update?'동일 자산의 예정 정보':existing?'보유 후보':
+        catalog?'카탈로그 · '+catalog.rights:'직접 입력 · '+(sourceLabels[change.source?.kind] || '출처 미확인')}</p>
       <dl className="evidence">
         {Object.entries(fields).map(([key,label])=>{
           const from=display(before,key),to=display(after,key)
           if(update && from===to) return null
+          if(before?.[key]==null && after[key]==null && !['name','type','role'].includes(key)) return null
           return <React.Fragment key={key}><dt>{label}</dt><dd>{before?from+' → ':''}{to}</dd></React.Fragment>
         })}
       </dl>
-      {catalog && <p>{[catalog.checkedOn,catalog.region,catalog.edition,...catalog.conditions].filter(Boolean).join(' · ')}</p>}
-      {change.source && <p>{[change.source.rights,change.source.url,change.source.checkedOn,change.source.region,
+      {catalog && <p>{[dateLabel(catalog.checkedOn),catalog.region,catalog.edition,...catalog.conditions].filter(Boolean).join(' · ')}</p>}
+      {change.source && <p>{[change.source.rights,change.source.url,dateLabel(change.source.checkedOn),change.source.region,
         change.source.edition].filter(Boolean).join(' · ')}</p>}
       <p>확인할 조건 · {change.conditions?.join(' / ') || '미확인'}</p>
       {!(candidate.charges?.length || change.proposedCharges?.length) && <p>예정 비용 · 미입력</p>}
-      {(change.proposedCharges || candidate.charges)?.map((price,i)=><p key={i}>{price.paymentKey} · {price.amount ?? '미확인'} {price.currency}
-        {' · '}{price.due || '시점 미확인'} {price.quantity} {price.unit} · {price.source.rights}</p>)}
+      {(change.proposedCharges || candidate.charges)?.map((price,i)=><p key={i}>예정 비용 · {human(price.paymentKey)} · {money(price.amount,price.currency)}
+        {' · '}{dateLabel(price.due) || '시점 미확인'} {price.quantity} {price.unit} · {price.source.rights}</p>)}
     </>}
-    {!!tasks.length && <p>기준에서 사용한 작업 · {tasks.join(', ')}</p>}
+    {!!tasks.length && <p>기준에서 사용한 작업 · {tasks.map(human).join(', ')}</p>}
     {relations.map((r,i)=><p key={i}>{asset(r.fromAssetId)} → {kinds[r.kind]} → {asset(r.toAssetId)}</p>)}
     {change.kind==='replace' && <p>새 후보에 작업·관계·호환 근거가 이전되지 않습니다.</p>}
   </div>
@@ -90,13 +95,14 @@ function Detail({plan,live,owned,execute,basePath,busy}){
   }
   return <>
     <Link to={basePath}>계획 목록으로</Link>
-    <h2>{plan.name}</h2>
-    <p>{states[plan.state]} · 계획 r{plan.revision} · 기준 환경 r{plan.baseRevision}</p>
-    <p>실제 환경 · {live.environment.name} · r{live.environment.revision}</p>
+    <h2>{titleOf(plan,[],'계획')}</h2>
+    <p><strong className="verdict">{states[plan.state]}</strong></p>
+    {plan.state==='stale' && <p role="status">환경이나 후보 정보가 달라졌습니다. 아래에서 달라진 내용을 확인하고 기준 갱신을 검토하세요.</p>}
+    {plan.state==='comparable' && <p className="help-line">변경 항목과 기준이 준비됐습니다. 비교 결과는 아직 없습니다.</p>}
+    <p>실제 환경 · {titleOf(live.environment,[],'환경')}</p>
     {plan.differences.length>0 && <section className="entry">
       <h3>기준 변경 내역</h3>
-      {plan.differences.map((d,i)=><p key={i}>{d.name} · {d.fields.join(', ')}
-        {' · '}{d.savedRevision ?? '없음'} → {d.currentRevision ?? '없음'}</p>)}
+      {plan.differences.map((d,i)=><p key={i}>{human(d.name)} · {d.fields.map(key=>fields[key] || kinds[key] || (/^[가-힣]/.test(key)?human(key):'구성 정보')).join(', ')} · {d.currentRevision==null?'연결 확인 필요':d.savedRevision==null?'새로 추가됨':'내용 변경'}</p>)}
       <p>기존 기준과 수정 중인 내용은 자동으로 대체되지 않습니다.</p>
     </section>}
     {!locked && !mode && <div className="actions">
@@ -111,11 +117,11 @@ function Detail({plan,live,owned,execute,basePath,busy}){
     {mode==='edit' && <PlanEditor saved={plan} baseline={plan.base} owned={owned} busy={busy}
       submit={data=>execute(path,data,plan.revision)} close={()=>setMode('')}/>}
     {mode==='refresh' && <section className="entry">
-      <p>환경 r{live.environment.revision} 기준으로 구성과 보유 후보 정보를 교체합니다. 기존 결정 기록은 유지됩니다.</p>
-      {live.references.map(({asset,role})=><p key={asset.id}>{asset.name} · {role} · r{asset.revision}</p>)}
+      <p>현재 환경 기준으로 구성과 보유 후보 정보를 교체합니다. 기존 결정 기록은 유지됩니다.</p>
+      {live.references.map(({asset,role})=><p key={asset.id}>{titleOf(asset,owned)} · {role}</p>)}
       {plan.changes.filter(c=>c.existingId).map(c=>{
         const row=owned.find(a=>a.id===c.existingId)
-        return <p key={c.existingId}>후보 · {row?.name || '접근 불가'} · {row?.version || '버전 미확인'} · r{row?.revision}</p>
+        return <p key={c.existingId}>후보 · {row?titleOf(row,owned):'접근 불가'} · {row?.version || '버전 미확인'}</p>
       })}
       <div className="actions">
         <button className="primary" disabled={busy} onClick={renew}>현재 기준으로 갱신</button>
@@ -130,12 +136,14 @@ function Detail({plan,live,owned,execute,basePath,busy}){
     {actions[mode] && <Decide action={mode} busy={busy} close={()=>setMode('')}
       submit={data=>execute(path+'/decisions',data,plan.revision)}/>}
     <h3>가상 변경 · {plan.changes.length}</h3>
+    {!plan.changes.length && <p>작성한 항목이 없습니다. {!locked && '계획을 수정해 후보를 추가할 수 있습니다.'}</p>}
     {plan.changes.map((change,i)=><Delta key={i} data={plan} index={i}/>)}
     <h3>결정 기록 · {plan.decisions.length}</h3>
-    {plan.decisions.map(entry=><div key={entry.revision} className="detail">
-      <strong>{actions[entry.action]} · 계획 r{entry.revision}</strong>
+    {!plan.decisions.length && <p>기록된 결정이 없습니다.</p>}
+    {plan.decisions.map(entry=><div key={entry.revision} className="note-line">
+      <strong>{actions[entry.action]}</strong>
       <p>{new Date(entry.recordedAt).toLocaleString('ko-KR')}</p>
-      <p>이유 · {entry.reason || '미입력'}</p><p>다음 확인 · {entry.nextCheck || '미입력'}</p>
+      <p>이유 · {human(entry.reason) || '미입력'}</p><p>다음 확인 · {human(entry.nextCheck) || '미입력'}</p>
     </div>)}
   </>
 }
@@ -182,12 +190,13 @@ export function Plans(){
     <Link to={'/environments?room='+roomId}>내 환경으로</Link>
     <div className="bar"><h1>변경 계획</h1>
       <button disabled={busy} onClick={()=>{setMessage('');reload(key+1)}}>다시 조회</button></div>
+    <p className="help-line">후보와 예상 비용을 검토하는 공간입니다. 저장해도 실제 보유 자산이나 결제 내역은 바뀌지 않습니다.</p>
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {!screen && !error && <p role="status">계획 확인 중…</p>}
     {room && <>
-      <h2>{room.name} · 현재 환경</h2>
-      <p>{room.purpose} · 현재 연결 {room.assets.length}개 · 환경 r{room.revision}</p>
+      <h2>{titleOf(room,[],'환경')} · 현재 환경</h2>
+      <p>{human(room.purpose)} · 현재 연결 {room.assets.length}개</p>
       <p>가상 변경만 저장합니다. 실제 구성과 결제는 그대로 유지됩니다.</p>
       {planId==='new'?<PlanEditor baseline={{...room,assets:screen.live.references.map(r=>({...r.asset,role:r.role}))}}
         owned={screen.owned} submit={input=>{
@@ -202,7 +211,7 @@ export function Plans(){
         <Link className="primary" to={path+'/new'}>계획 만들기</Link>
         {!screen.info.length && <p>아직 저장한 계획이 없습니다.</p>}
         {screen.info.map(p=><div className="edge" key={p.id}>
-          <Link to={path+'/'+p.id}>{p.name} · {states[p.state]} · 변경 {p.changes.length}건</Link>
+          <Link to={path+'/'+p.id}><span>{titleOf(p,screen.info,'계획')}<small> · 변경 {p.changes.length}건</small></span><strong>{states[p.state]}</strong></Link>
         </div>)}
       </>}
     </>}

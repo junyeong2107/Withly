@@ -1,3 +1,4 @@
+import {itemLabels,scopes} from '../shared/ui'
 import React, {useEffect, useRef} from 'react'
 import {Link, useLocation} from 'react-router'
 import {Pixel} from '../shared/Pixel'
@@ -13,9 +14,11 @@ export function Results({data,types,params,search}){
   if(data.next) next.set('cursor',data.next)
   return <div className="results">
     <p className="count-note" role="status">이번 페이지 {data.rows.length}개{data.next ? " · 다음 페이지 있음" : ""}</p>
-    {data.rows.map(row=><article key={row.id} className="edge">
+    {data.rows.map(row=><article key={row.id} className={'edge result-'+row.type}>
       <Pixel name={row.type}/><div><p>{types.find(t=>t.id===row.type)?.name}</p><h2>{row.name}</h2>
-        <p>{row.version || '모델·버전 미확인'}</p>
+        <p>{row.version ? itemLabels[row.type]+' · '+row.version : '모델·버전 미확인'}</p>
+        <p className="terms">{scopes[row.type]} · {row.conditions?.slice(0,2).join(' / ') || '미확인'}</p>
+        {row.source?.kind==='fixture' && <small>가상 표본</small>}
       </div>
       <Link ref={selected===row.id ? focus : null} className="catalog-link"
         to={'/catalog/'+row.id+search} state={{previous:history}}

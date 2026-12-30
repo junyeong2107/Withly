@@ -57,3 +57,7 @@ EnvironmentService.Proof → EnvironmentAnalysis → Assessment.Proof에 자산�
 ## Phase 09.6 · 변경 계획
 
 changeplan → environment.EnvironmentService·CurrentConfiguration, asset.AssetService → catalog.CatalogService. PlanRepository만 계획을 저장한다. 후보는 등록 검사를 공유한다. app → pages/Plans → features/PlanEditor·libraryApi 순으로 연결한다. 추가 라이브러리는 없다.
+
+## 09.6.1 · 사용자 표시 책임
+
+pages/Library, pages/Plans와 features에서 shared/ui의 표시 함수와 shared/NameInput을 사용한다. 이름, 화면용 유형·상태, 날짜·통화, 확인 가능한 선택 설명만 변환한다. 미입력 상태에서 저장된 자산명을 유지할 때 기존 값을 복원한다. 원본 참조 키와 버전은 기존 API 호출 계층에서 관리한다. API가 반환한 식별자를 생성하거나 해석해 도메인 상태를 추론하지 않는다. 저장 모듈과 의존성은 그대로 유지한다. [화면 회귀](../reports/Phase-09.6.1.md)

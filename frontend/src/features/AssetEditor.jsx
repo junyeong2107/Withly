@@ -1,3 +1,5 @@
+import {NameInput} from '../shared/NameInput'
+import {titleOf,productTypes,dateLabel,money,human,itemLabels,scopes,guide} from '../shared/ui'
 import React, {useState} from 'react'
 import {useLocation, useNavigate} from 'react-router'
 import {types} from './Forms'
@@ -6,6 +8,7 @@ import {useLibrary} from './library'
 import {request} from '../shared/api'
 
 const fields = {manufacturer:'제조사', model:'모델', version:'버전', edition:'에디션', planName:'요금제', possession:'실제 보유 상태'}
+const relevant=(type,key)=>key==='possession' || (type==='physical'?['manufacturer','model']:['ai','software'].includes(type)?['version','edition','model']:['planName','version']).includes(key)
 const subscription = value => value == null ? '미확인' : value ? '구독 중' : '구독 안 함'
 
 export function AssetEditor({asset,onDone}){
@@ -32,6 +35,7 @@ export function AssetEditor({asset,onDone}){
     event.preventDefault()
     if(busy) return
     const data=Object.fromEntries(new FormData(event.currentTarget))
+    if(!data.name.trim() && name===initial.name) data.name=initial.name
     for(const field of Object.keys(fields)){
       if(!data[field].trim()){
         if(asset) data[field]=null
@@ -55,8 +59,9 @@ export function AssetEditor({asset,onDone}){
     {notice && <p className="success" aria-live="polite">{notice}</p>}
     {open && <form className="entry" onSubmit={submit} onKeyDown={e=>{if(e.key==='Escape' && !busy) close()}}>
       <fieldset disabled={busy}>
+        <p className="help-line">이름과 유형은 필수입니다. 모델이나 버전을 모르면 비워 두세요.</p>
         {initial.itemId && <label><input type="checkbox" name="unlink"/> 카탈로그 연결 제외 · 실제 정보를 확인하세요</label>}
-        <label>자산 이름<input required name="name" maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
+        <label>자산 이름<NameInput placeholder="예: 거실 독서등" name="name" original={initial.name} value={name} onChange={setName}/></label>
         <label>유형<select name="type" value={type} onChange={e=>setType(e.target.value)}>
           {Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}
         </select></label>
@@ -68,7 +73,7 @@ export function AssetEditor({asset,onDone}){
           </select></label>
         </details>
         {matches.length>0 && <p>같은 자산이라면 기존 상세에서 환경을 연결하세요. 별개라면 저장하세요.
-          {matches.map(a=><a key={a.id} href={'#asset-'+a.id}>{a.name} · {a.id.slice(0,6)}</a>)}</p>}
+          {matches.map(a=><a key={a.id} href={'#asset-'+a.id}>{titleOf(a,assets)}</a>)}</p>}
         <div className="actions"><button className="primary">저장</button>
           <button type="button" onClick={close}>취소</button></div>
       </fieldset>
@@ -97,15 +102,16 @@ export function AssetDetail({asset,links}){
       {mode==='view'?'닫기':mode==='loading'?'조회 중…':'상세 보기'}</button>
     {mode==='error' && <p role="alert">상세 조회 실패 · 다시 선택하세요.</p>}
     {mode==='view' && <>
-      <dl className="evidence">{Object.entries(fields).map(([key,label])=>
-        <React.Fragment key={key}><dt>{label}</dt><dd>{detail[key] || '미확인'}</dd></React.Fragment>)}
-        <dt>구독</dt><dd>{subscription(detail.subscription)}</dd>
+      <p className="help-line">{detail.status==='owned'?'보유 중':'보관 중'} · {links.length?'연결된 환경 '+links.length+'개':'연결된 환경 없음'}</p>
+      <dl className="evidence">{Object.entries(fields).filter(([key])=>detail[key] || relevant(detail.type,key)).map(([key,label])=>
+        <React.Fragment key={key}><dt>{label}</dt><dd>{human(detail[key]) || '미입력'}</dd></React.Fragment>)}
+        {(detail.type!=='physical'||detail.subscription!=null) && <><dt>구독</dt><dd>{subscription(detail.subscription)}</dd></>}
       </dl>
-      {detail.status==='owned' && <>
+      {detail.status==='owned' && <div className="actions">
         <button disabled={busy} onClick={()=>setMode('charges')}>비용 입력 · {detail.charges?.length || 0}건</button>
         <button disabled={busy} onClick={()=>setMode('edit')}>수정</button>
         <button disabled={busy} onClick={()=>setMode('archive')}>보관</button>
-      </>}
+      </div>}
     </>}
     {mode==='charges' && <Charges asset={detail} done={()=>setMode('')}/>}
     {mode==='edit' && <AssetEditor asset={detail} onDone={()=>setMode('')}/>}

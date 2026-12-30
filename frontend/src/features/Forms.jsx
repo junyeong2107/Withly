@@ -1,3 +1,4 @@
+import {titleOf,productTypes,human} from '../shared/ui'
 import React, {useRef, useState} from 'react'
 import {AnimatePresence, motion, useIsPresent, useReducedMotion} from 'motion/react'
 import {Link} from 'react-router'
@@ -6,7 +7,7 @@ import {Configuration} from './Configuration'
 import {CurrentState} from './CurrentState'
 import {Pixel} from '../shared/Pixel'
 
-export const types = {physical:'실물',software:'소프트웨어',service:'디지털 서비스',ai:'AI 도구'}
+export const types = productTypes
 
 function EntryForm({children,...props}){
   const present = useIsPresent()
@@ -75,8 +76,9 @@ export function Room({room,assets,rooms,review}){
       save(path + '/' + id, undefined, room.revision)
     }
   }
-  return <article aria-label={room.name} className="work">
-    <div className="scene"><h2>{room.name}</h2><p>{room.purpose}</p></div>
+  return <article aria-label={titleOf(room,rooms,'환경')} className="work">
+    <div className="scene"><h2>{titleOf(room,rooms,'환경')}</h2><p>{human(room.purpose)}</p></div>
+    <h3>구성 살펴보기</h3>
     <CurrentState room={room} editing={editing}/>
     <Configuration key={room.revision} room={room} assets={assets} editing={editing} setEditing={setEditing}/>
     {review && <p>연결을 해제하면 이 환경의 역할만 사라집니다. 함께 쓰는 환경의 역할은 그대로 유지됩니다.</p>}
@@ -87,10 +89,10 @@ export function Room({room,assets,rooms,review}){
       const others=rooms.filter(other=>other.id!==room.id && other.assets.some(a=>a.assetId===assetId))
       return <div className="edge" key={assetId}>
         <Pixel name={asset?.type}/>
-        <div><strong>{asset?.status==='archived' && '[보관] '}{asset?.name || '다시 조회하세요'}</strong>
-          <p>역할 · <span>{role}</span></p>
+        <div><strong>{asset?.status==='archived' && '[보관] '}{asset ? titleOf(asset,assets) : '다시 조회하세요'}</strong>
+          <p>역할 · <span>{human(role)}</span></p>
           {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
-            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} · {other.assets.find(link=>link.assetId===assetId).role}</Link>)}</div>}
+            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{titleOf(other,rooms,'환경')} · {human(other.assets.find(link=>link.assetId===assetId).role)}</Link>)}</div>}
         </div>
         <button className="detach" disabled={busy || editing} onClick={() => detach(assetId)}>연결 해제</button>
       </div>
@@ -98,7 +100,7 @@ export function Room({room,assets,rooms,review}){
     {!editing && available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>
       <label>보유 자산<select name="assetId" required defaultValue="">
         <option disabled value="">선택하세요</option>
-        {available.map(item => <option key={item.id} value={item.id}>{item.name} · {types[item.type]} · {item.id.slice(0,6)}</option>)}
+        {available.map(item => <option key={item.id} value={item.id}>{titleOf(item,assets)} · {types[item.type]}</option>)}
       </select></label>
       <label>역할<input required name="role" maxLength={80} placeholder="이 환경에서 하는 일"/></label>
     </Entry>}
