@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.util.MultiValueMap;
 
-record CatalogQuery(Listing page, Set<String> types, Set<String> kinds, Set<String> purposes) {
+record CatalogQuery(Listing page, String categoryCursor, Set<String> types, Set<String> kinds, Set<String> purposes) {
     private static final Pattern SPACE = Pattern.compile("(?U)\\s+");
     static CatalogQuery parse(MultiValueMap<String,String> params, boolean items) {
         for (var key : params.keySet()) {
@@ -22,9 +22,11 @@ record CatalogQuery(Listing page, Set<String> types, Set<String> kinds, Set<Stri
             q = SPACE.matcher(q).replaceAll("");
             if (q.isEmpty()) throw Problem.invalid();
         }
-        var page = new Listing(q,items ? single(params,"cursor") : null,
+        // Validate cardinality once. Listing accepts item UUIDs, not category codes.
+        String cursor = single(params,"cursor");
+        var page = new Listing(q,items ? cursor : null,
                 limit==null ? null : Integer.valueOf(limit),single(params,"sort"));
-        return new CatalogQuery(page,filters(params,"type"),filters(params,"kind"),filters(params,"purpose"));
+        return new CatalogQuery(page,items ? null : cursor,filters(params,"type"),filters(params,"kind"),filters(params,"purpose"));
     }
 
     private static String single(MultiValueMap<String,String> params,String key) {

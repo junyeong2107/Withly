@@ -117,17 +117,53 @@ class CatalogTest {
     }
 
     @Test
+    void categoryCursorIsOneNonBlankCategoryCode() throws Exception {
+        var rows=get("/categories?sort=id");
+        var first=read("/categories?sort=id&limit=1",200);
+        var code=first.headers().firstValue("Next-Cursor").orElseThrow();
+        assertEquals(rows.get(0).path("id").asString(),code);
+        assertEquals(rows.get(1),get("/categories?sort=id&limit=1&cursor="+code).get(0));
+        for (String bad:List.of("cursor=","cursor=%20","cursor=unknown","cursor="+UUID.randomUUID(),
+                "cursor="+code+"&cursor="+code,"cursor="+code+"&cursor=software",
+                "cursor="+code+"&cursor=","cursor=&cursor="+code)) {
+            read("/categories?"+bad,400);
+        }
+        read("/categories?q=ai&cursor=physical",404);
+    }
+
+    @Test
     void unreleasedEvidenceIsNotDiscoverable() throws Exception {
         assertEquals("withly_test",db.queryForObject("SELECT DATABASE()",String.class));
         String id=UUID.randomUUID().toString();
+        String kind="k-"+id;
+        String purpose="p-"+id;
+        String alias="alias-"+id;
+        String shared=ITEMS+search("SL-3");
+        var publicRows=get(shared);
+        assertEquals(1,publicRows.size());
         db.update("""
             INSERT INTO catalog_item(id,name,item_type,known_conditions,source_kind,edition,rights)
             VALUES(?,?,'ai',JSON_ARRAY(),'unknown','draft','unknown')
             """,id,id);
         try {
-            assertTrue(get(ITEMS+"?q="+id).isEmpty());
+            db.update("INSERT INTO catalog_kind(id,name,item_type) VALUES(?,?,'ai')",kind,kind);
+            db.update("INSERT INTO catalog_purpose(id,name) VALUES(?,?)",purpose,purpose);
+            db.update("INSERT INTO catalog_item_kind(item_id,kind_id,item_type) VALUES(?,?,'ai')",id,kind);
+            db.update("INSERT INTO catalog_item_purpose(item_id,purpose_id) VALUES(?,?)",id,purpose);
+            db.update("INSERT INTO catalog_term(item_id,term) VALUES(?,?),(?,?)",id,alias,id,"SL-3");
+
+            assertTrue(get(ITEMS+search(id)).isEmpty());
+            assertTrue(get(ITEMS+search(alias)).isEmpty());
+            assertEquals(publicRows,get(shared));
+            var menu=get("/categories?view=explore");
+            for(var option:menu.path("kinds")) assertNotEquals(kind,option.path("id").asString());
+            for(var option:menu.path("purposes")) assertNotEquals(purpose,option.path("id").asString());
+            for(var example:menu.path("examples")) assertNotEquals(alias,example.asString());
+            read(ITEMS+"?kind="+kind,400);
+            read(ITEMS+"?purpose="+purpose,400);
             read(ITEMS+"/"+id,404);
             read(ITEMS+"?cursor="+id,404);
+            read(shared+"&cursor="+id,404);
             var rejected=assertThrows(org.springframework.dao.DataAccessException.class,
                     ()->db.update("UPDATE catalog_item SET released=1 WHERE id=?",id));
             assertEquals(3819,((java.sql.SQLException)rejected.getMostSpecificCause()).getErrorCode());
@@ -135,8 +171,8 @@ class CatalogTest {
             db.update("DELETE FROM catalog_term WHERE item_id=?",id);
             db.update("DELETE FROM catalog_item_kind WHERE item_id=?",id);
             db.update("DELETE FROM catalog_item_purpose WHERE item_id=?",id);
-            db.update("DELETE FROM catalog_kind WHERE id='draft-only'");
-            db.update("DELETE FROM catalog_purpose WHERE id='hidden-only'");
+            db.update("DELETE FROM catalog_kind WHERE id=?",kind);
+            db.update("DELETE FROM catalog_purpose WHERE id=?",purpose);
             db.update("DELETE FROM catalog_item WHERE id=?",id);
         }
     }

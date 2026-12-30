@@ -229,11 +229,46 @@ async function exploreChecks(page,url,menu){
   await pick('kinds','camera')
   await pick('kinds','editor')
   await pick('purposes','media')
-  await pick('purposes','music')
-  await page.getByRole('link',{name:'다음 →'}).waitFor()
-  const expected=await (await page.request.get(url+'/api/v1/catalog/items'+new URL(page.url()).search+'&sort=name&limit=100')).json()
+  // The URL changes before React commits the chips. Five filters already have a next page.
+  const filters=new URLSearchParams([
+    ['type','physical'],['type','software'],['kind','camera'],['kind','editor'],
+    ['purpose','media'],['purpose','music']
+  ])
+  const same=(params,target)=>params.size===target.size &&
+    [...target.keys()].every(key=>params.getAll(key).join(',')===target.getAll(key).join(','))
+  const firstPage=new URLSearchParams(filters)
+  firstPage.set('sort','name')
+  firstPage.set('limit','3')
+  const [response]=await Promise.all([
+    page.waitForResponse(r=>{
+      const endpoint=new URL(r.url())
+      return endpoint.origin===url && endpoint.pathname==='/api/v1/catalog/items'
+        && r.request().method()==='GET' && same(endpoint.searchParams,firstPage)
+    }),
+    pick('purposes','music')
+  ])
+  await page.waitForURL(u=>u.pathname==='/catalog' && same(u.searchParams,filters))
+  assert.equal(response.status(),200)
+  const rows=await response.json()
+  const full=new URLSearchParams(firstPage)
+  full.set('limit','100')
+  const reference=await page.request.get(url+'/api/v1/catalog/items?'+full)
+  assert.equal(reference.status(),200)
+  const expected=await reference.json()
   assert(expected.length>=4)
-  assert.equal(await page.locator('.chosen button:not(.clear-filters)').count(),6)
+  assert.deepEqual(rows,expected.slice(0,3))
+  const chips=page.locator('.chosen button:not(.clear-filters)')
+  const names=[...filters].map(([axis,id])=>label({type:'types',kind:'kinds',purpose:'purposes'}[axis],id)+' 조건 해제')
+  for(const name of names) await page.getByRole('button',{name,exact:true}).waitFor()
+  assert.equal(await chips.count(),6)
+  assert.deepEqual((await chips.evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label')))).sort(),names.sort())
+  for(const [index,row] of rows.entries()){
+    const card=all.nth(index)
+    await card.getByText(row.name,{exact:true}).waitFor()
+    assert.equal(await card.getByRole('link').getAttribute('href'),'/catalog/'+row.id+new URL(page.url()).search)
+  }
+  assert.equal(await all.count(),3)
+  await page.getByRole('link',{name:'다음 →'}).waitFor()
   await click(page.getByRole('link',{name:'다음 →'}))
   await loaded(q=>q.has('cursor'),expected[3].name)
   const previous=page.url()

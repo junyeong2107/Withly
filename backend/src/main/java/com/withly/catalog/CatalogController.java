@@ -31,7 +31,8 @@ class CatalogController {
             if (params.size()!=1 || !params.get("view").equals(java.util.List.of("explore"))) throw Problem.invalid();
             return ResponseEntity.ok(catalog.explore());
         }
-        var listing=CatalogQuery.parse(params,false).page();
-        return listing.respond(catalog.categories(listing,params.getFirst("cursor")),CatalogService.Category::id);
+        var query=CatalogQuery.parse(params,false);
+        var listing=query.page();
+        return listing.respond(catalog.categories(listing,query.categoryCursor()),CatalogService.Category::id);
     }
 }
