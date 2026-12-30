@@ -14,6 +14,10 @@ export async function writeLibrary(path, data, revision) {
   if (data === undefined) return request(path, {method:'DELETE', headers})
 
   const body = JSON.stringify(data)
+  if (revision !== undefined && path.startsWith('assets/')) {
+    headers['Content-Type'] = 'application/json'
+    return request(path, {method:'PATCH', headers, body})
+  }
   const signature = JSON.stringify([path, body, revision])
   const key = pending.get(signature) ?? crypto.randomUUID()
   headers['Content-Type'] = 'application/json'

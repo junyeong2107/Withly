@@ -9,6 +9,15 @@ class Asset {
     String workspaceId;
     String name;
     String kind;
+    String itemId;
+    String manufacturer;
+    String model;
+    String version;
+    String edition;
+    String planName;
+    String possession;
+    Boolean subscription;
+    boolean archived;
     @Version long revision;
 
     protected Asset() {}

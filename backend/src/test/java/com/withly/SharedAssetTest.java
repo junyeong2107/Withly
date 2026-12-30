@@ -35,6 +35,65 @@ class SharedAssetTest {
         assertEquals("withly_test",sql.queryForObject("SELECT DATABASE()",String.class));
     }
 
+    @Test
+    void archivedAssetKeepsSharedRolesAndRejectsNewLinks() throws Exception {
+        String id=createAsset(), path="/assets/"+id;
+        var link=new EnvironmentService.Link(id,"camera");
+        String first=createRoom(), second=createRoom(), third=createRoom();
+        for (String room : List.of(first,second)) spaces.link(room,link,key(),0);
+        assertEquals(400,call("PATCH",path,"{}",key(),0).statusCode());
+        assertEquals(400,call("PATCH",path,"{\"type\":null}",key(),0).statusCode());
+        assertEquals(200,call("PATCH",path,"{\"model\":\"M\"}",key(),0).statusCode());
+        assertEquals(409,call("DELETE",path,null,key(),0).statusCode());
+        assertEquals(204,call("DELETE",path,null,key(),1).statusCode());
+        assertEquals(409,call("DELETE",path,null,key(),1).statusCode());
+        assertEquals(204,call("DELETE",path,null,key(),2).statusCode());
+        assertEquals(2,assets.get(id).revision());
+        assertEquals("archived",assets.get(id).status());
+        assertEquals("M",assets.get(id).model());
+        for (String room : List.of(first,second)) assertEquals(List.of(link),spaces.get(room).assets());
+        assertEquals(409,call("POST","/environments/"+third+"/assets",json.writeValueAsString(link),key(),0).statusCode());
+        assertEquals(409,call("PATCH",path,"{\"name\":\"blocked\"}",key(),2).statusCode());
+        spaces.detach(first,id,1);
+        assertTrue(spaces.get(first).assets().isEmpty());
+        assertEquals(List.of(link),spaces.get(second).assets());
+    }
+
+    @Test
+    void oldRegistrationReceiptReplaysWithoutOptionalFields() {
+        String token=key(), id=createAsset();
+        String payload="{\"name\":\"legacy\",\"type\":\"physical\"}";
+        String response="{\"id\":\""+id+"\",\"name\":\"legacy\",\"type\":\"physical\",\"revision\":0,\"status\":\"owned\"}";
+        sql.update("INSERT INTO request_receipt(workspace_id,action_name,request_key,payload,response_json) VALUES('local','register',?,?,?)",
+                token,payload,response);
+        try {
+            assertEquals(id,assets.register(new AssetService.Input("legacy","physical"),token).id());
+            assertThrows(com.withly.common.Problem.class,()->assets.register(new AssetService.Input(
+                    "legacy","physical",null,null,"different",null,null,null,null,null),token));
+        } finally {
+            sql.update("DELETE FROM request_receipt WHERE workspace_id='local' AND action_name='register' AND request_key=?",token);
+        }
+    }
+
+    @Test
+    void privateCatalogItemAndWrongTypeCannotBeRegistered() throws Exception {
+        String id=key();
+        sql.update("""
+            INSERT INTO catalog_item(id,name,item_type,known_conditions,source_kind,edition,rights)
+            VALUES(?,?,'ai',JSON_ARRAY(),'unknown','draft','unknown')
+            """,id,id);
+        try {
+            var input=Map.of("name",key(),"type","ai","itemId",id);
+            assertEquals(404,call("POST","/assets",json.writeValueAsString(input),key(),0).statusCode());
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM asset WHERE item_id=?",Integer.class,id));
+        } finally {
+            sql.update("DELETE FROM catalog_item WHERE id=?",id);
+        }
+        var item=sql.queryForMap("SELECT id,item_type FROM catalog_item WHERE released=1 LIMIT 1");
+        var body=Map.of("name",key(),"type","ai".equals(item.get("item_type"))?"physical":"ai","itemId",item.get("id"));
+        assertEquals(400,call("POST","/assets",json.writeValueAsString(body),key(),0).statusCode());
+    }
+
     private String key(){ return UUID.randomUUID().toString(); }
     private String createAsset(){
         return assets.register(new AssetService.Input("공용 의자 🎶","physical"),key()).id();
@@ -48,7 +107,7 @@ class SharedAssetTest {
                 .header("Content-Type","application/json")
                 .header("Idempotency-Key",key)
                 .header("If-Match","\""+version+"\"")
-                .method(verb,HttpRequest.BodyPublishers.ofString(body)).build();
+                .method(verb,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(body)).build();
         return client.send(request,HttpResponse.BodyHandlers.ofString());
     }
 
@@ -157,6 +216,8 @@ class SharedAssetTest {
         var result=call("GET","/assets/"+asset,"",key(),0);
         assertEquals(404,result.statusCode());
         assertFalse(result.body().contains("private"));
+        assertEquals(404,call("PATCH","/assets/"+asset,"{\"name\":\"foreign\"}",key(),0).statusCode());
+        assertEquals(404,call("DELETE","/assets/"+asset,null,key(),0).statusCode());
         assertEquals(404,call("POST","/environments/"+space+"/assets",
                 json.writeValueAsString(new EnvironmentService.Link(asset,"hidden")),key(),0).statusCode());
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->sql.update(

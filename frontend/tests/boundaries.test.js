@@ -32,23 +32,26 @@ test('local imports follow layer order and form a DAG',()=>{
   assert.equal(modules.size,done.size)
 })
 
-test('business modules only depend on common and the public asset service',()=>{
+test('business modules use common and the approved environment → asset → catalog services',()=>{
   const files = sources('../backend/src/main/java/com/withly',/\.java$/)
   for(const [file,source] of files){
     const owner = file.split('/')[0]
     for(const [,name] of source.matchAll(/import com\.withly\.([^;]+);/g)){
       const target = name.split('.')[0]
-      assert(target===owner || target==='common' || (owner==='environment' && name==='asset.AssetService'), file+' -> '+name)
+      assert(target===owner || target==='common' || (owner==='asset' && name==='catalog.CatalogService') || (owner==='environment' && name==='asset.AssetService'), file+' -> '+name)
     }
     if(file.endsWith('Controller.java')) assert.doesNotMatch(source,/Repository|ResponseEntity<(Asset|Environment)>/)
   }
 })
 
-test('eight shared-asset operations and three catalog reads are executable',()=>{
+test('asset updates and archival extend the existing API',()=>{
   const {paths} = JSON.parse(fs.readFileSync('../docs/api/openapi.yaml'))
   const operations = Object.values(paths).flatMap(path=>Object.values(path))
   assert.equal(operations.filter(op=>op['x-phase']==='08').length,8)
   const catalog = operations.filter(op=>op['x-phase']==='09.1')
   assert.deepEqual(catalog.map(op=>op.operationId).sort(),['categories','item','search'])
-  assert.equal(operations.filter(op=>op['x-phase']==='09').length,21)
+  const asset = paths['/assets/{assetId}']
+  assert.deepEqual([asset.patch,asset.delete].map(op=>[op.operationId,op['x-phase']]),
+    [['editAsset','09.2'],['archive','09.2']])
+  assert.equal(operations.filter(op=>op['x-phase']==='09').length,19)
 })

@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 interface AssetRepository extends Repository<Asset,String> {
-    Asset save(Asset row);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Asset> findLockedByWorkspaceIdAndId(String workspaceId, String id);
+    Asset saveAndFlush(Asset row);
     Optional<Asset> findByWorkspaceIdAndId(String workspaceId, String id);
 
     @Query("""

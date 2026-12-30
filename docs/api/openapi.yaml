@@ -497,7 +497,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -506,7 +506,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^\"[0-9]{1,18}\"$"
             }
           }
         ],
@@ -522,24 +522,26 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "requestBody": {
@@ -547,12 +549,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssetInput"
+                "$ref": "#/components/schemas/AssetPatch"
               }
             }
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.2"
       },
       "delete": {
         "operationId": "archive",
@@ -565,7 +567,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -574,7 +576,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^\"[0-9]{1,18}\"$"
             }
           }
         ],
@@ -583,19 +585,19 @@
             "description": "보관"
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.2"
       }
     },
     "/environments": {
@@ -2386,15 +2388,16 @@
       },
       "AssetInput": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "name",
           "type"
         ],
+        "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "type": {
             "type": "string",
@@ -2405,19 +2408,42 @@
               "service"
             ]
           },
-          "itemId": {
+          "manufacturer": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "version": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
-          "charges": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Charge"
-            }
+          "edition": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "planName": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "possession": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "subscription": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -2434,7 +2460,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "type": {
             "type": "string",
@@ -2445,23 +2472,46 @@
               "service"
             ]
           },
-          "itemId": {
+          "manufacturer": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "version": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
-          "charges": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Charge"
-            }
+          "edition": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "planName": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "possession": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "subscription": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
           },
           "id": {
             "type": "string",
-            "pattern": "\\S"
+            "format": "uuid"
           },
           "revision": {
             "type": "integer",
@@ -2469,7 +2519,10 @@
           },
           "status": {
             "type": "string",
-            "pattern": "\\S"
+            "enum": [
+              "owned",
+              "archived"
+            ]
           }
         }
       },
@@ -3257,6 +3310,43 @@
               "ai",
               "service"
             ]
+          },
+          "manufacturer": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "edition": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "planName": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "possession": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "subscription": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -3363,6 +3453,72 @@
           "examples"
         ],
         "additionalProperties": false
+      },
+      "AssetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "software",
+              "ai",
+              "service"
+            ]
+          },
+          "manufacturer": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "planName": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "possession": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "subscription": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
       }
     },
     "responses": {

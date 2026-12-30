@@ -10,7 +10,7 @@ F03 P10 T03 catalog | GET /catalog/categories | 유형조회 | - | *Category | 2
 F02·10 P01·09 T02·07·09 asset | GET /assets | 보유목록 | - | *Asset | 200
 F02·10 P01·09 T02·07·09 asset | POST /assets | 개별등록 | AssetInput | Asset | 201
 F02·10 P02 T02·09 asset | GET /assets/{assetId} | 보유상세 | - | Asset | 200
-F02·10 P02 T02·09 asset | PATCH /assets/{assetId} | 입력정정 | AssetInput | Asset | 200
+F02·10 P02 T02·09 asset | PATCH /assets/{assetId} | 입력정정 | AssetPatch | Asset | 200
 F02·10 P02 T02·09 asset | DELETE /assets/{assetId} | 보관 | - | - | 204
 F01 P01 T01·02 environment | GET /environments | 목적별조회 | - | *Environment | 200
 F01 P01 T01·02 environment | POST /environments | 환경시작 | Setup | Environment | 201
@@ -50,3 +50,7 @@ openapi.yaml의 x-phase 08은 자산·환경 목록과 개별 조회, 각각 등
 ## 09.1 · 읽기 동작 세 개의 확장
 
 F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지원한다. categories의 기본 응답은 Category 배열이고 view=explore 단독이면 CatalogExplorer다. item은 같은 후보의 원본 DTO다. 기존 11개 작업 유지. [상세 계약](openapi.yaml) · [시험](../reports/Catalog-Discovery.md)
+
+## 09.2 · 보유 자산 관리
+
+실행 범위는 08의 8개, 09.1의 3개, 09.2의 editAsset 및 archive로 13개다. 자산 POST는 AssetRegistration, PATCH는 AssetPatch, DELETE는 204다. [입력 정책](API-Conventions.md).

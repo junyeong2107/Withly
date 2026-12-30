@@ -17,6 +17,9 @@ const errors = []
 const contract = JSON.parse(fs.readFileSync(path.resolve(frontend,'../docs/api/openapi.yaml')))
 const observed = new Set()
 function verify(value, schema){
+  if(value===null && schema.nullable) return
+  if(schema.type==='boolean') assert.equal(typeof value,'boolean')
+  if(schema.minProperties) assert(Object.keys(value).length>=schema.minProperties)
   if(schema.oneOf){
     const matches=schema.oneOf.filter(branch=>{
       try { verify(value,branch);return true }
@@ -82,7 +85,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],template.startsWith('/catalog/') ? '09.1' : '08')
+  assert.equal(operation['x-phase'],template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -168,6 +171,18 @@ async function probeContract(client,tag){
   assert.equal(stale.currentRevision,1)
   await send('delete',removal,204,match(1))
   await send('delete',removal,404,match(2),undefined,'NOT_FOUND')
+  const path='assets/'+asset.id
+  const updated=await send('patch',path,200,match(0),{model:tag,subscription:false})
+  assert.equal(updated.revision,1)
+  assert.equal(updated.model,tag)
+  assert.equal(updated.subscription,false)
+  await send('patch',path,409,match(0),{name:tag},'STALE_BASE')
+  const cleared=await send('patch',path,200,match(1),{model:null})
+  assert.equal(cleared.revision,2)
+  assert(!Object.hasOwn(cleared,'model'))
+  assert.equal(cleared.subscription,false)
+  await send('delete',path,204,match(2))
+  assert.equal((await send('get',path,200)).status,'archived')
   console.log('PASS API contract failures, cursor, key scope, revision and replay')
 }
 
@@ -557,7 +572,7 @@ async function run(){
   await probeContract(mobile.request,tag)
   await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,11)
+  assert.equal(observed.size,13)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

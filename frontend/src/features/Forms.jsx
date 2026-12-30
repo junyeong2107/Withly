@@ -63,7 +63,7 @@ export function Entry({path,action,revision,children,open=false,onClose}){
 export function Room({room,assets,rooms,review}){
   const {save,busy} = useLibrary()
   const path = 'environments/' + room.id + '/assets'
-  const available = assets.filter(item => !room.assets.some(link => link.assetId === item.id))
+  const available = assets.filter(item => item.status!=='archived' && !room.assets.some(link => link.assetId === item.id))
   function detach(id){
     if (window.confirm('이 환경에서만 연결을 해제할까요? 원본 자산과 다른 환경의 연결은 유지됩니다.')) {
       save(path + '/' + id, undefined, room.revision)
@@ -79,7 +79,7 @@ export function Room({room,assets,rooms,review}){
       const others=rooms.filter(other=>other.id!==room.id && other.assets.some(a=>a.assetId===assetId))
       return <div className="edge" key={assetId}>
         <Pixel name={asset?.type}/>
-        <div><strong>{asset?.name || '다시 조회하세요'}</strong>
+        <div><strong>{asset?.status==='archived' && '[보관] '}{asset?.name || '다시 조회하세요'}</strong>
           <p>역할 · <span>{role}</span></p>
           {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
             <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name}</Link>)}</div>}

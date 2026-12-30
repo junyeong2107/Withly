@@ -29,3 +29,7 @@ app/main → pages/Library → features/Forms → features/library → features/
 기존 승인 경계 안에서 Catalog 화면의 폼·결과·근거가 하나의 경로 컴포넌트에 집중되던 문제를 줄였다. 새 상태 라이브러리나 카탈로그 전용 앱은 불필요했다. pages/Catalog는 라우팅·재시도 연결, features/CatalogFilters는 입력·접힘, catalogQuery는 URL 조합, catalog는 요청 수명, CatalogResults는 페이지·선택 초점, CatalogDetails는 조건과 출처를 맡는다. shared/api와 Pixel은 하위 공용 진입점이다. 라이브러리 자산 및 환경 상태를 검색에 복제하지 않는다. 선택·복귀 기록은 라우터 상태, 공유 가능한 조건은 주소가 기준이다.
 
 서버는 catalog 안에서 Controller → Query 및 Service → Repository → MySQL 경계를 유지한다. Query는 Listing과 공개 선택지 값만 받아 검증한다. CatalogOptions는 불변 응답 자료이며 CatalogItem 영속성 참조는 Repository 안에 있다. 업무 모듈 간 의존과 의존성 파일의 변화는 없다. [검증](../reports/Catalog-Discovery.md)
+
+## 09.2 · 보유 자산 관리
+
+EnvironmentService.link → AssetService.requireActive 및 AssetService.register/edit → CatalogService.item만 업무 경계를 넘는다. 환경 연결과 보관은 같은 소유 자산 행에 쓰기 잠금을 잡는다. 카탈로그 역참조와 신규 의존성은 없다. Library → AssetEditor/AssetDetail → library → libraryApi. 상세는 shared/api로 재조회한다.

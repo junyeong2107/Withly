@@ -2,6 +2,7 @@ import React, {useState} from 'react'
 import {motion, useReducedMotion} from 'motion/react'
 import {Link, useSearchParams} from 'react-router'
 import {useLibrary} from '../features/library'
+import {AssetEditor, AssetDetail} from '../features/AssetEditor'
 import {Entry, Room, types} from '../features/Forms'
 import {Pixel} from '../shared/Pixel'
 
@@ -40,11 +41,7 @@ export function Assets(){
   return <Collection title="내 자산">
     <div className="split">
       <section>
-        <Entry path="assets" action="자산 등록" onClose={()=>{setFilter('');setQuery('')}}>
-          <label>자산 이름<input required name="name" maxLength={100}/></label>
-          <label>유형<select name="type">{Object.entries(types).map(([value,text]) =>
-            <option key={value} value={value}>{text}</option>)}</select></label>
-        </Entry>
+        <AssetEditor onDone={()=>{setFilter('');setQuery('')}}/>
         <p><Link to="/catalog">카탈로그에서 찾아보기</Link></p>
       </section>
       <section>
@@ -62,8 +59,9 @@ export function Assets(){
             <Pixel name={asset.type}/>
             <div><small>{types[asset.type]} · {links.length>1?'공유 중 · ':''}환경 {links.length}개</small>
               <h2>{asset.name}</h2>
+              <AssetDetail asset={asset} links={links}/>
               {links.map(({room,role})=><Link key={room.id} to={'/environments?room='+room.id}>{room.name} · {role}</Link>)}
-              {!links.length && <Link to="/environments">연결할 환경 선택</Link>}
+              {asset.status!=='archived' && !links.length && <Link to="/environments">연결할 환경 선택</Link>}
             </div>
           </article>
         })}

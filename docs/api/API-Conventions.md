@@ -31,3 +31,7 @@ S03에서 환경 기준 4에 교체 후보와 전환비를 넣고 비교 시작 
 ### F03 탐색
 
 [OpenAPI](openapi.yaml)의 type, kind, purpose는 반복 쿼리 키다. 값 하나는 기존 type 호출과 같다. 카탈로그의 선택 코드는 대소문자를 구분하고 같은 값은 하나로 본다. q는 이름, 모델·버전, 관련어 전체 문자열에서 공백과 대소문자를 무시한 부분 일치다. 같은 축 OR, 다른 축 AND이며 type이 지정되면 모든 kind의 parent가 type 중 하나여야 한다. GET /catalog/categories?view=explore는 탐색 메타데이터를 단독 조회한다. 기존 배열 응답은 view를 생략해 받는다. [설계](../reports/Catalog-Discovery.md)
+
+## 09.2 · 보유 자산 관리
+
+자산 PATCH는 앞의 일반 규칙에 대한 예외다. 한 필드 이상 전달하며 생략은 유지, 선택값 null은 해제한다. name·type은 해제할 수 없다. itemId는 공개·동일 유형만 새로 지정한다. PATCH와 DELETE는 If-Match 필수(누락·형식 400, 타 범위 404, 오래된 기준 409 STALE_BASE). 변경 시에만 revision을 올린다. 보관 후 현재 기준 재보관은 204, 수정·새 연결은 409 INVALID_STATE다. POST의 동일 키는 최초 응답을 재생하며 다른 입력은 409다. 상세는 최신 GET을 사용한다.

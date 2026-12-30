@@ -27,3 +27,7 @@ V1__shared_assets.sql 기준 workspace는 서버가 지정한다. purpose를 범
 ## 09.1 탐색 · V3 (상단의 유형 고정 및 표본 수는 V2 이력)
 
 catalog_item.item_type은 기존 네 코드다. catalog_kind.id와 catalog_purpose.id는 각 축의 소문자 코드다. catalog_kind.item_type은 상위 1개다. catalog_item_kind의 (item_id, kind_id)와 catalog_item_purpose의 (item_id, purpose_id)는 각각 복합 기본키다. 전자는 item_type까지 두 부모와 각각 대조한다. V3의 catalog_item(id,item_type) 고유 인덱스는 이 외래키를 지원한다. 역방향 인덱스는 선택 분류부터 공개 항목을 찾는다. catalog_term(item_id,term)은 직접 작성한 별칭이다. 원본 공개 여부와 권리·근거·판본·검증일·지역 및 조건은 catalog_item에 남긴다. 미확인은 null 또는 빈 조건으로 보존한다. 검수 예시는 실제로 조회할 수 있는 공개 term에서 선택한다. [검수 설계](../reports/Catalog-Discovery.md)
+
+## 09.2 · 보유 자산 관리
+
+V4__asset_details는 asset에 manufacturer, model, version, edition, plan_name, possession, subscription(미확인 NULL), item_id와 archived(기존 행 false)를 추가한다. catalog_item.id와 동일한 utf8mb4_0900_as_ci 외래키로 삭제를 제한한다. 같은 모델은 여러 행을 허용한다. revision은 JPA 버전이며 membership과 request_receipt는 보존한다.

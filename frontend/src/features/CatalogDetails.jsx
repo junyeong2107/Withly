@@ -1,3 +1,4 @@
+import {Link} from 'react-router'
 import React from 'react'
 import {Pixel} from '../shared/Pixel'
 
@@ -12,6 +13,7 @@ export function Details({item,types}){
     {conditions.length ? <ul className="list-disc pl-5">
       {conditions.map(condition=><li key={condition}>{condition}</li>)}
     </ul> : <p>조건 미확인</p>}
+    <Link to="/assets" state={{candidate:{itemId:item.id,name:item.name,type:item.type,version:item.version}}}>내 자산 등록 정보 확인</Link>
     </section><section><h2>정보 출처</h2>
     <dl className="evidence">
       <dt>근거</dt><dd>{source.kind==='fixture' ? 'Withly 가상 검수 자료' : '미확인'}</dd>

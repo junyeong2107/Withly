@@ -81,7 +81,7 @@ public class EnvironmentService {
         String role=Checks.text(input.role(),80);
         return receipts.once("link/"+id,key,List.of(input,version),View.class,()->
                 modify(id,version,env->{
-                    assets.get(assetId);
+                    assets.requireActive(assetId);
                     env.add(assetId,role);
                 }));
     }

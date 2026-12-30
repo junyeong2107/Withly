@@ -20,9 +20,10 @@ export const useLibrary = create((set, get) => ({
     try {
       await writeLibrary(path, data, revision)
       await get().refresh()
+      if (!get().ready) set({error:'저장은 완료됐습니다. 목록만 다시 조회하세요.'})
       return true
     } catch (error) {
-      set({busy:false, error:error.status === undefined ? '연결을 확인하고 같은 양식을 다시 제출하세요.' : error.message})
+      set({busy:false, error:error.status === 409 ? error.message+' 새로고침 후 다시 선택하세요.' : error.status === undefined ? '연결을 확인하고 같은 양식을 다시 제출하세요.' : error.message})
       return false
     }
   }
