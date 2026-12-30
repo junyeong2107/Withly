@@ -1,0 +1,62 @@
+.discovery{
+  margin-block:24px;
+  padding:clamp(16px,2.3vw,32px);
+  background:var(--surface);
+  border-block:1px solid var(--line)
+}
+.discovery button{font-size:var(--control);line-height:1.4}
+.discovery button:not(.primary){
+  border:1px solid transparent;
+  border-radius:4px;
+  background:transparent;
+  box-shadow:none;
+  justify-content:flex-start;
+  padding:8px 10px;
+  text-align:start
+}
+.discovery :is(.query-line,.examples,.choices,.chosen,.chosen label,.explore-toggle){
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px
+}
+.discovery .query-line{gap:12px;margin-top:6px}
+.discovery .query-line input{margin:0;flex:1;min-width:0}
+.discovery .examples{margin-block:10px;color:var(--quiet);font-size:var(--small);gap:2px 5px}
+.discovery .examples span{margin-right:6px}
+.discovery .examples button{font-weight:500}
+.discovery button.explore-toggle{padding-inline:0;font-weight:650;gap:8px}
+.discovery button.explore-toggle::after{content:'+';width:16px;text-align:center}
+.discovery button.explore-toggle[aria-expanded=true]::after{content:'−'}
+.discovery fieldset{display:block;min-inline-size:0;padding:8px 0;margin-block:8px 14px}
+.discovery legend,.discovery h2{font-size:1rem;font-weight:650}
+.discovery .choices button{background:var(--field);border-color:var(--border);padding-inline:14px}
+.discovery .choices [aria-pressed=true]{
+  background:var(--hover);
+  border-color:var(--leaf);
+  color:var(--ink)
+}
+.discovery [aria-pressed=true]::before{
+  content:"";width:10px;height:10px;background:var(--leaf);
+  clip-path:polygon(0 40%,20% 40%,20% 60%,40% 60%,40% 40%,60% 40%,60% 20%,80% 20%,80% 0,100% 0,100% 40%,80% 40%,80% 60%,60% 60%,60% 80%,40% 80%,40% 100%,20% 100%,20% 80%,0 80%)
+}
+.discovery :is(#browse-axes p,.chosen>span),.count-note{font-size:var(--small);color:var(--quiet)}
+.discovery .chosen{border-top:1px solid var(--line);padding-top:16px;margin-top:10px}
+.discovery .chosen button:not(.clear-filters){background:var(--field);border-color:var(--line);min-width:0;overflow-wrap:anywhere}
+.discovery .chosen button span{font-size:18px}
+.discovery .chosen label{margin-left:auto;gap:12px}
+.discovery .chosen select{margin:0;width:auto}
+.catalog .empty{margin:16px 0}
+.catalog .results h2{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .discovery{padding:14px;margin-block:16px}
+  .discovery .query-line{gap:8px}
+  .discovery .primary{padding:10px 13px}
+  .discovery .examples button,.discovery .choices button{padding-inline:8px}
+  .discovery .chosen label{width:100%;justify-content:space-between}
+  .discovery .chosen select{flex:1}
+  .discovery .examples{gap:0 3px}
+  .discovery .query-line input{padding-inline:8px}
+  .catalog nav{gap:16px;flex-wrap:wrap}
+}
+@media(hover:hover){
+  .discovery button:not(.primary,[aria-pressed=true]):hover{color:var(--action-hover)}
+}
+.discovery button:not(.primary,[aria-pressed=true]):active{color:var(--action-down)}

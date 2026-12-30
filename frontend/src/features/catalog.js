@@ -1,34 +1,40 @@
-import {useEffect, useRef, useState} from 'react'
-import {list, page, request} from '../shared/api.js'
+import {useEffect,useState} from 'react'
+import {page,request} from '../shared/api.js'
 
 export function useCatalog(itemId, search) {
-  const key = JSON.stringify([itemId,search])
-  const [result, setResult] = useState({})
-  const [attempt, setAttempt] = useState(0)
-  const cachedTypes = useRef(null)
+  const [options,setOptions]=useState(null)
+  const [menuError,setMenuError]=useState('')
+  const [result,setResult]=useState({})
+  const [attempt,setAttempt]=useState(0)
+  const key=itemId ? 'item/'+itemId : 'list/'+search
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const {signal} = controller
-    async function load() {
-      try {
-        const [categories,data] = await Promise.all([
-          cachedTypes.current ?? list('catalog/categories',{signal}),
-          itemId
-            ? request('catalog/items/' + encodeURIComponent(itemId), {signal})
-            : page('catalog/items', search, {signal})
-        ])
-        if (signal.aborted) return
-        cachedTypes.current = categories
-        setResult({key,attempt,data})
-      } catch (error) {
-        if (!signal.aborted) setResult({key,attempt,error:error.message})
-      }
-    }
-    load()
-    return () => controller.abort()
-  }, [key,attempt,search,itemId])
+  useEffect(()=>{
+    if(options) return
+    const controller=new AbortController()
+    request('catalog/categories?view=explore',{signal:controller.signal})
+      .then(value=>{if(!controller.signal.aborted) setOptions(value)})
+      .catch(e=>{if(!controller.signal.aborted) setMenuError(e.message)})
+    return ()=>controller.abort()
+  },[options,attempt])
 
-  const current = key===result.key && attempt===result.attempt ? result : {}
-  return {...current, types:cachedTypes.current || [], retry:()=>setAttempt(n=>n+1)}
+  useEffect(()=>{
+    const controller=new AbortController()
+    const {signal}=controller
+    const load=itemId
+      ? request('catalog/items/'+encodeURIComponent(itemId),{signal})
+      : page('catalog/items',search,{signal})
+    load.then(data=>{
+      if(!signal.aborted) setResult({key,attempt,data})
+    }).catch(error=>{
+      if(!signal.aborted) setResult({key,attempt,error:error.message,status:error.status})
+    })
+    return ()=>controller.abort()
+  },[key,itemId,attempt,search])
+
+  const active=result.key===key && result.attempt===attempt ? result : {}
+  function retry(){
+    setMenuError('')
+    setAttempt(n=>n+1)
+  }
+  return {options,...active,error:menuError || active.error,retry}
 }

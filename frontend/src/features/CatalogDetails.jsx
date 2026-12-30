@@ -1,0 +1,25 @@
+import React from 'react'
+import {Pixel} from '../shared/Pixel'
+
+export function Details({item,types}){
+  const {source,conditions}=item
+  const cutoff = new Date()
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1)
+  const old = source.checkedOn && source.checkedOn < cutoff.toISOString().slice(0,10)
+  return <article className="detail">
+    <section><Pixel name={item.type}/><p>{types.find(t=>t.id===item.type)?.name} · {item.version || '모델·버전 미확인'}</p>
+    <h2 className="mt-5">확인된 조건</h2>
+    {conditions.length ? <ul className="list-disc pl-5">
+      {conditions.map(condition=><li key={condition}>{condition}</li>)}
+    </ul> : <p>조건 미확인</p>}
+    </section><section><h2>정보 출처</h2>
+    <dl className="evidence">
+      <dt>근거</dt><dd>{source.kind==='fixture' ? 'Withly 가상 검수 자료' : '미확인'}</dd>
+      <dt>확인 날짜</dt><dd>{source.checkedOn || '미확인'}</dd>
+      <dt>자료 판본</dt><dd>{source.edition || '미확인'}</dd>
+      <dt>적용 지역</dt><dd>{source.region || '미확인'}</dd>
+      <dt>이용 범위</dt><dd>{source.rights}</dd>
+    </dl>
+    {old && <p className="mt-3 font-bold">확인 후 1년이 지난 자료입니다. 현재 조건은 다시 확인하세요.</p>}
+  </section></article>
+}

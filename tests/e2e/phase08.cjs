@@ -17,9 +17,19 @@ const errors = []
 const contract = JSON.parse(fs.readFileSync(path.resolve(frontend,'../docs/api/openapi.yaml')))
 const observed = new Set()
 function verify(value, schema){
+  if(schema.oneOf){
+    const matches=schema.oneOf.filter(branch=>{
+      try { verify(value,branch);return true }
+      catch(error){if(error.code!=='ERR_ASSERTION') throw error;return false}
+    })
+    assert.equal(matches.length,1)
+    return
+  }
   if(schema.$ref) return verify(value,contract.components.schemas[schema.$ref.split('/').pop()])
   if(schema.type==='array'){
     assert(Array.isArray(value))
+    if(schema.maxItems) assert(value.length<=schema.maxItems)
+    if(schema.minItems) assert(value.length>=schema.minItems)
     return value.forEach(item => verify(item,schema.items))
   }
   if(schema.type==='object'){
@@ -47,7 +57,10 @@ function checkInput(operation,template,url,headers,body){
   for(const param of operation.parameters){
     let value
     if(param.in==='header') value=headers[param.name.toLowerCase()]
-    if(param.in==='query') value=url.searchParams.get(param.name)
+    if(param.in==='query'){
+      value=url.searchParams.get(param.name)
+      if(value!=null && param.schema.type==='array') value=url.searchParams.getAll(param.name)
+    }
     if(param.in==='path') value=segments[parts.indexOf('{'+param.name+'}')]
     if(value==null){
       assert(!param.required,param.name)
@@ -175,6 +188,83 @@ async function catalogDesktop(page,url){
   console.log('PASS desktop catalog reset, lost detail request and live retry')
 }
 
+async function exploreChecks(page,url,menu){
+  const all=page.locator('article')
+  const query=page.getByRole('searchbox')
+  const toggle=page.locator('.explore-toggle')
+  const byName=name=>page.getByRole('button',{name,exact:true})
+  await page.goto(url+'/catalog')
+  await all.first().waitFor()
+  const loaded=async (predicate,expected)=>{
+    await page.waitForURL(u=>predicate(u.searchParams))
+    await page.locator('main .results article').first().waitFor()
+    if(expected)await all.filter({hasText:expected}).first().waitFor()
+  }
+  const click=async button=>{
+    if(page.viewportSize().width<500)await button.tap()
+    else await button.click()
+  }
+  for(const example of menu.examples){
+    if(await toggle.getAttribute('aria-expanded')==='false')await click(toggle)
+    await click(byName(example))
+    await page.waitForURL(u=>u.searchParams.get('q')===example)
+    assert.equal(await query.inputValue(),example)
+    const hits=await (await page.request.get(url+'/api/v1/catalog/items?q='+encodeURIComponent(example)+'&limit=3&sort=name')).json()
+    assert(hits.length>0)
+    await all.first().getByText(hits[0].name,{exact:true}).waitFor()
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+  }
+  await click(page.locator('.clear-filters'))
+  await page.waitForURL(url+'/catalog')
+  await all.first().waitFor()
+  if(!await byName(menu.types[0].name).isVisible()) await click(toggle)
+  const label=(axis,id)=>menu[axis].find(x=>x.id===id).name
+  const pick=async (axis,id)=>{
+    const button=page.locator("fieldset").getByRole("button",{name:label(axis,id),exact:true})
+    await click(button)
+    await page.waitForURL(u=>u.searchParams.getAll({types:'type',kinds:'kind',purposes:'purpose'}[axis]).includes(id))
+  }
+  await pick('types','physical')
+  await pick('types','software')
+  await pick('kinds','camera')
+  await pick('kinds','editor')
+  await pick('purposes','media')
+  await pick('purposes','music')
+  await page.getByRole('link',{name:'다음 →'}).waitFor()
+  const expected=await (await page.request.get(url+'/api/v1/catalog/items'+new URL(page.url()).search+'&sort=name&limit=100')).json()
+  assert(expected.length>=4)
+  assert.equal(await page.locator('.chosen button:not(.clear-filters)').count(),6)
+  await click(page.getByRole('link',{name:'다음 →'}))
+  await loaded(q=>q.has('cursor'),expected[3].name)
+  const previous=page.url()
+  await click(all.first().getByRole('link'))
+  await page.locator('dl').waitFor()
+  await click(page.locator('main>a').first())
+  await page.waitForURL(previous)
+  await page.waitForFunction(()=>document.activeElement.classList.contains('catalog-link'))
+  await click(page.getByRole('button',{name:label('kinds','editor')+' 조건 해제',exact:true}))
+  await loaded(q=>!q.has('cursor') && q.getAll('kind').length===1)
+  assert.equal(new URL(page.url()).searchParams.getAll('purpose').length,2)
+  await page.locator('.chosen select').selectOption('id')
+  await loaded(q=>q.get('sort')==='id' && !q.has('cursor'))
+  await click(page.locator('.clear-filters'))
+  await page.waitForURL(url+'/catalog')
+  await page.locator('article').first().waitFor()
+  await query.fill('   영상     편 집   ')
+  await query.press('Enter')
+  await loaded(q=>q.get('q')==='영상     편 집','영상 편집')
+  await query.fill('SL-3')
+  await query.press('Enter')
+  await loaded(q=>q.get('q')==='SL-3','SL-3')
+  assert.equal(await all.count(),1)
+  await page.goto(url+'/catalog?type=ai&kind=camera')
+  await page.getByRole('alert').waitFor()
+  await click(page.locator('[role=alert] a'))
+  await all.first().waitFor()
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  console.log('PASS discovery: six examples, cross-axis union and intersection, paging, detail, remove, reset, invalid hierarchy, refine')
+}
+
 async function catalogChecks(page,url){
   const client=page.request
   async function read(route,status=200){
@@ -198,8 +288,10 @@ async function catalogChecks(page,url){
   assert(before[0].length && before[1].some(r=>r.assets.length))
   const categories=await read('categories')
   assert.equal(categories.length,4)
-  const entries=await read('items?sort=name')
-  assert.equal(entries.length,5)
+  const entries=await read('items?sort=name&limit=100')
+  assert.equal(entries.length,23)
+  const menu=await read('categories?view=explore')
+  assert.deepEqual([menu.types.length,menu.kinds.length,menu.purposes.length,menu.examples.length],[4,20,6,6])
   for(const {id} of categories){
     const items=await read('items?type='+id)
     assert(items.length)
@@ -224,7 +316,7 @@ async function catalogChecks(page,url){
   assert.equal(await articles.count(),3)
   await page.getByRole('link',{name:'다음 →'}).click()
   await page.getByRole('link',{name:'← 이전'}).waitFor()
-  assert.equal(await articles.count(),2)
+  assert.equal(await articles.count(),3)
   await page.getByRole('link',{name:'← 이전'}).click()
   await page.getByRole('link',{name:'다음 →'}).waitFor()
   const search=page.getByRole('searchbox')
@@ -233,13 +325,30 @@ async function catalogChecks(page,url){
   await page.getByText(/검색 결과가 없습니다/).waitFor()
   await page.getByText('초기화',{exact:true}).click()
   await page.getByRole('link',{name:'다음 →'}).waitFor()
+  const choose=async type=>{
+    const toggle=page.getByRole('button',{name:menu.types.find(t=>t.id===type).name,exact:true})
+    if(!await toggle.isVisible()) await page.locator('.explore-toggle').click()
+    await toggle.click()
+    await page.waitForURL(u=>u.searchParams.get('type')===type)
+    await page.locator('.chosen button:not(.clear-filters)').first().waitFor()
+    await page.locator('article').first().getByText(menu.types.find(t=>t.id===type).name,{exact:true}).waitFor()
+  }
+  const clear=async()=>{
+    await page.getByText('초기화',{exact:true}).click()
+    await page.waitForURL(url+'/catalog')
+    await page.locator('.chosen button:not(.clear-filters)').first().waitFor({state:'detached'})
+    await page.locator('article').first().getByText(entries[0].name,{exact:true}).waitFor()
+  }
   for(const type of ['physical','software','ai','service']){
-    await page.getByLabel('유형',{exact:true}).selectOption(type)
+    await choose(type)
     await articles.first().waitFor()
     const expected=entries.filter(item=>item.type===type)
-    assert.equal(await articles.count(),expected.length)
+    assert.equal(await articles.count(),Math.min(expected.length,3))
     for(const [index,item] of expected.entries()){
-      const row=articles.nth(index)
+      if(index>0 && index%3===0){
+        await page.getByRole('link',{name:'다음 →'}).click()
+      }
+      const row=articles.nth(index%3)
       await row.getByText(item.name,{exact:true}).waitFor()
       const show=row.getByRole('link')
       await show.focus()
@@ -249,16 +358,18 @@ async function catalogChecks(page,url){
       await page.getByText(item.source.rights,{exact:true}).waitFor()
       if(item.source.checkedOn) await page.getByText(item.source.checkedOn,{exact:true}).waitFor()
       if(!item.version) await page.getByText(/모델·버전 미확인/).waitFor()
-      if(type==='ai') await page.getByText(/확인 후 1년/).waitFor()
+      if(item.source.checkedOn && new Date(item.source.checkedOn).getTime()<Date.now()-366*86400000) await page.getByText(/확인 후 1년/).waitFor()
       if(!item.conditions.length) await page.getByText('조건 미확인').waitFor()
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.getByText('목록으로',{exact:true}).click()
       await show.waitFor()
-      assert.equal(await page.getByLabel('유형',{exact:true}).inputValue(),type)
+      assert.equal(new URL(page.url()).searchParams.get('type'),type)
+      assert.equal(await page.locator('.chosen button:not(.clear-filters)').count(),1)
       assert(await show.evaluate(node=>document.activeElement===node))
     }
+    await clear()
   }
-  await page.getByLabel('유형',{exact:true}).selectOption('physical')
+  await choose('physical')
   await page.waitForURL(url=>url.searchParams.get('type')==='physical')
   await articles.nth(1).waitFor()
   const searchResponse=page.waitForResponse(response=>{
@@ -275,9 +386,10 @@ async function catalogChecks(page,url){
   assert.equal(await articles.count(),1)
   await page.getByLabel('정렬',{exact:true}).selectOption('id')
   await page.getByText('SL-3',{exact:true}).waitFor()
+  await exploreChecks(page,url,menu)
   assert(calls.every(([method,path])=>method==='GET' && path.includes('/api/v1/catalog/')))
   assert.deepEqual(await owned(),before)
-  console.log('PASS catalog: 4 types, 5 details, empty, paging, keyboard, role and original data unchanged')
+  console.log('PASS catalog: 4 types, 23 details, empty, paging, keyboard, role and original data unchanged')
 }
 
 async function start(){
