@@ -1,6 +1,7 @@
 package com.withly.environment;
 
 import com.withly.asset.AssetService;
+import com.withly.analysis.Assessment;
 import com.withly.common.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import java.util.List;
@@ -23,7 +24,7 @@ public class EnvironmentService {
     public record Relation(String fromAssetId,String toAssetId,String kind) {}
     public record Configuration(String purpose,String name,List<Task> tasks,List<Relation> relations,List<Link> roles) {}
     public record Proof(String target,String requirement,String outcome,String note,
-                        Source source,String nextCheck,String ruleVersion) {}
+                        Source source,String nextCheck,String ruleVersion,Map<String,Assessment.Scope> coverage) {}
     public record Evidence(long environmentRevision,Map<String,Long> assetRevisions,List<Proof> proofs) {}
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record View(String id,String name,String purpose,long revision,List<Link> assets,
@@ -181,6 +182,16 @@ public class EnvironmentService {
                 if (proof==null || proof.target()==null || !allowed.contains(proof.target()) ||
                         proof.outcome()==null || !Set.of("pass","fail","conditional","excluded","ended","unknown","success","failure")
                                 .contains(proof.outcome()) || proof.source()==null) throw Problem.invalid();
+                var coverage=proof.coverage();
+                if (coverage!=null) {
+                    if (coverage.size()>2) throw Problem.invalid();
+                    for (var spec:coverage.entrySet()) {
+                        if (!versions.containsKey(spec.getKey()) || spec.getValue()==null) throw Problem.invalid();
+                        var scope=spec.getValue();
+                        if (scope.model()!=null) Checks.text(scope.model(),100);
+                        if (scope.versions()!=null) Checks.text(scope.versions(),100);
+                    }
+                }
                 Checks.text(proof.requirement(),200);
                 Checks.text(proof.note(),400);
                 Checks.text(proof.ruleVersion(),50);

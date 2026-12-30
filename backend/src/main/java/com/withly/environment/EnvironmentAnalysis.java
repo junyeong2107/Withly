@@ -64,7 +64,7 @@ public class EnvironmentAnalysis {
         var revisions=tools.stream().collect(Collectors.toMap(Assessment.Tool::id,Assessment.Tool::revision));
         boolean stale=basis!=null && (basis.environmentRevision()!=env.revision() || !basis.assetRevisions().equals(revisions));
         var evidence=basis==null?List.<Assessment.Proof>of():basis.proofs().stream()
-                .map(p->new Assessment.Proof(p.target(),p.requirement(),p.outcome(),p.note(),p.source(),p.nextCheck(),p.ruleVersion()))
+                .map(p->new Assessment.Proof(p.target(),p.requirement(),p.outcome(),p.note(),p.source(),p.nextCheck(),p.ruleVersion(),p.coverage()))
                 .toList();
         return new Assessment(new Assessment.Input(tools,edges,tasks,evidence,stale));
     }

@@ -20,6 +20,8 @@ function Findings({title,rows}){
         <summary>입력 근거 · {row.evidence.length}</summary>
         {row.evidence.map((proof,j)=><div key={j}>
           <p>{proof.requirement} · {outcomes[proof.outcome]} · {proof.note} · 규칙 {proof.ruleVersion}</p>
+          {Object.entries(proof.coverage || {}).map(([id,scope])=>
+            <p key={id}>{id.slice(0,6)} · {scope.model || '모델 미확인'} · {scope.versions || '버전 범위 미확인'}</p>)}
           <Provenance source={proof.source}/>
         </div>)}
       </details>}

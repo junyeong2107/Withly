@@ -55,3 +55,9 @@ GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같�
 현재 구성과 세 응답의 Analysis-Base가 같을 때만 조합한다. 기준은 환경 ID·revision과 정렬된 자산 ID·revision이다. 다른 공유 환경의 표시 역할과 작업은 직접 조회 시 다시 읽는다. 분석 응답을 If-Match 값으로 쓰지 않는다. PATCH 환경에서 name, purpose, evidence를 함께 보내며 tasks, relations, roles와 분리한다. evidence는 environmentRevision, 연결 자산 전체의 assetRevisions, proofs 배열이다. R:i는 관계, T:i:j:assetId는 작업·조건·자산이다. 인덱스는 0부터 시작한다. 모든 근거를 함께 교체하며 빈 배열로 지운다. 오래된 기준은 409다.
 
 자산 POST 및 PATCH는 charges를 받는다. 생략 시 기존 결제를 유지하고 빈 배열은 해제한다. 자산 수정은 If-Match 기준이다. due는 실제 또는 확인된 예정일, amount는 회차 금액(usage는 단가), quantity는 포함량을 뺀 청구 수량, unit은 동일한 과금 단위다. 금액·수량은 십진 문자열이다. status가 complete면 기간 합계, partial이면 확인한 부분, suspended면 통화 혼합으로 전체 합산 보류다. knownKRW 외에 exactKRW와 roundedKRW를 문자열로 제공한다. missing과 rows에는 빠진 항목·중복·충돌·이력·회수·출처를 구분한다.
+
+## 09.5 · 호환성 근거 적용 범위
+
+근거 입력에서 source.edition은 문서 판본이다. evidence.proofs[].coverage는 자료가 적용되는 자산 UUID별 {model, versions}이다. R:i는 출발·대상 두 자산을, T:i:j:assetId는 지정 자산 하나를 정확히 포함해야 판정에 쓴다. 두 자산의 범위를 맞바꾸거나 한쪽만 입력하면 미확인이다. 작업 공간에 연결되지 않은 ID, null 원소와 두 개 초과는 저장 시 400이다. 이 필드가 없는 예전 근거도 읽을 수 있지만 출처·버전·근거 문장만으로 자동 승인하지 않는다.
+
+모델은 앞뒤 공백 제거 후 대소문자와 접미사를 보존한다. 버전은 선택적 v/V와 1~8개의 숫자 구간(각 1~12자리)을 허용한다. 없는 뒷자리는 0이다. 단일 2.5, =2.5.0, [1,2), (1,2], >=1.5 <2, >1 또는 <=3 형태를 사용한다. 비교 연산자와 숫자를 붙이고 두 경계는 공백으로 나눈다. 범위 밖, 알 수 없는 접미사나 와일드카드, 모순된 범위는 미확인이다. 같은 필수 요구의 명시적 판정이 충돌하면 미확인이다. 별도 요구의 검증된 필수 실패는 P05를 따른다.

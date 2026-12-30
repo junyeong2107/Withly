@@ -377,8 +377,10 @@ class SharedAssetTest {
         var view=spaces.configure(id,new EnvironmentService.Configuration(key(),key(),List.of(task),
                 List.of(new EnvironmentService.Relation(a,b,"uses"),new EnvironmentService.Relation(b,c,"depends")),null),3);
         var source=new com.withly.common.Source("user","internal",null,java.time.LocalDate.of(2024,1,1),"v1","KR");
+        var bound=new com.withly.analysis.Assessment.Scope("m","[1,2)");
         var proofs=List.of("R:0","T:0:0:"+a,"T:0:0:"+b).stream().map(target->
-                new EnvironmentService.Proof(target,"edition","pass","checked",source,null,"1")).toList();
+                new EnvironmentService.Proof(target,"edition","pass","checked",source,null,"1",
+                        target.equals("R:0")?Map.of(a,bound,b,bound):Map.of(target.endsWith(a)?a:b,bound))).toList();
         var basis=new EnvironmentService.Evidence(4,Map.of(a,1L,b,1L,c,1L),proofs);
         var payload=json.writeValueAsString(Map.of("name",view.name(),"purpose",view.purpose(),"evidence",basis));
         var record=call("PATCH",path,payload,key(),4);

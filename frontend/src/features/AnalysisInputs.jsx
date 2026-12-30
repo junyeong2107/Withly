@@ -19,7 +19,7 @@ function SourceFields({source,update,proof=false}){
     <label>확인일<input type="date" required={proof} value={source.checkedOn || ''} onChange={change('checkedOn')}/></label>
     <label>근거 URL<input type="url" required={source.kind==='official'} maxLength={500} value={source.url || ''}
       onChange={change('url')}/></label>
-    <label>적용 모델·판본<input required={proof} maxLength={200} value={source.edition || ''} onChange={change('edition')}/></label>
+    <label>{proof?'근거 자료 판본':'적용 모델·판본'}<input required={proof} maxLength={200} value={source.edition || ''} onChange={change('edition')}/></label>
     <label>적용 지역<input required={proof} maxLength={80} value={source.region || ''} onChange={change('region')}/></label>
     <label>자료 이용 범위<input required maxLength={100} value={source.rights} onChange={change('rights')}/></label>
   </>
@@ -87,18 +87,46 @@ function targets(data){
     const a=references.find(row=>row.asset.id===id).asset
     return [a.name,id.slice(0,6),a.model || '모델 미입력',a.version || '버전 미입력'].join(' · ')
   }
-  const options=room.relations.map((r,i)=>['R:'+i,title(r.fromAssetId)+' → '+kinds[r.kind]+' → '+title(r.toAssetId)])
+  const options=room.relations.map((r,i)=>['R:'+i,{
+    title:title(r.fromAssetId)+' → '+kinds[r.kind]+' → '+title(r.toAssetId),
+    assets:[r.fromAssetId,r.toAssetId]
+  }])
   room.tasks.forEach((t,i)=>t.conditions.forEach((condition,j)=>t.assetIds.forEach(id=>
-    options.push(['T:'+i+':'+j+':'+id,t.name+' · '+condition+' · '+title(id)]))))
+    options.push(['T:'+i+':'+j+':'+id,{title:t.name+' · '+condition+' · '+title(id),assets:[id]}]))))
   return Object.fromEntries(options)
 }
 
-function ProofFields({row,update,options}){
+function Coverage({row,update,target,data}){
+  function set(id,field){
+    return e=>update({...row,coverage:{...row.coverage,[id]:{
+      ...row.coverage?.[id],[field]:e.target.value || undefined
+    }}})
+  }
+  return <fieldset>
+    <legend>자료에 명시된 적용 범위</legend>
+    <p>자료의 판본과 제품의 적용 버전은 별개입니다. 모델과 범위를 확인하지 못하면 미확인으로 남습니다.</p>
+    {target.assets.map((id,index)=>{
+      const asset=data.references.find(ref=>ref.asset.id===id).asset
+      const label=(target.assets.length===1?'작업 자산':index===0?'출발':'대상')+' · '+asset.name
+      return <div key={id}>
+        <strong>{label} · {asset.model || '모델 미입력'} / {asset.version || '버전 미입력'}</strong>
+        <label>{label} 적용 모델<input maxLength={100} value={row.coverage?.[id]?.model || ''}
+          onChange={set(id,'model')}/></label>
+        <label>{label} 버전 범위<input maxLength={100} value={row.coverage?.[id]?.versions || ''}
+          placeholder="예: 3.1.0 또는 >=3.0 <4" onChange={set(id,'versions')}/></label>
+      </div>
+    })}
+    <p>숫자 버전만 비교합니다. [1,2)는 1 이상 2 미만입니다.</p>
+  </fieldset>
+}
+
+function ProofFields({row,update,options,data}){
   const change=key=>e=>update({...row,[key]:e.target.value || undefined})
   return <fieldset>
-    <label>확인 대상<select required value={row.target || ''} onChange={change('target')}>
-      <option value="">관계 또는 작업 조건 선택</option>{choices(options)}
+    <label>확인 대상<select required value={row.target || ''} onChange={e=>update({...row,target:e.target.value,coverage:undefined})}>
+      <option value="">관계 또는 작업 조건 선택</option>{Object.entries(options).map(([key,item])=><option key={key} value={key}>{item.title}</option>)}
     </select></label>
+    {options[row.target] && <Coverage row={row} update={update} target={options[row.target]} data={data}/>}
     <label>필수 요구사항<input required maxLength={200} value={row.requirement || ''} onChange={change('requirement')}/></label>
     <label>확인 결과<select value={row.outcome} onChange={change('outcome')}>{choices(outcomes)}</select></label>
     <label>판단 근거<input required maxLength={400} value={row.note || ''} onChange={change('note')}/></label>
@@ -131,7 +159,7 @@ export function Proofs({data}){
         {stale && <p>저장 기준이 바뀌었습니다. 다시 확인한 근거만 새로 입력하세요. 저장하면 이전 근거를 교체합니다.</p>}
         <p>확인한 필수 조건마다 한 줄씩 입력하세요. 같은 조건의 근거를 대조하려면 요구사항 이름을 동일하게 적으세요.</p>
         <Rows rows={proofs} setRows={setProofs} label="근거" add={()=>({outcome:'unknown',source:blankSource()})}
-          render={(row,update)=><ProofFields row={row} update={update} options={options}/>}/>
+          render={(row,update)=><ProofFields row={row} update={update} options={options} data={data}/>}/>
         <button className="primary">근거 저장</button>
       </fieldset>
     </form>

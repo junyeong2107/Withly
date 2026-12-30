@@ -17,8 +17,15 @@ public final class Assessment {
     }
     public record Edge(String from,String to,String kind) {}
     public record Task(String name,List<String> conditions,List<String> assets) {}
+    public record Scope(String model,String versions) {
+        boolean covers(Tool tool) {
+            return model!=null && tool.model()!=null && !model.isBlank()
+                    && !Set.of("unknown","미확인","미입력","N/A","-","*").contains(model.strip())
+                    && model.strip().equals(tool.model().strip()) && VersionRange.covers(tool.version(),versions);
+        }
+    }
     public record Proof(String target,String requirement,String outcome,String note,
-                        Source source,String nextCheck,String ruleVersion) {}
+                        Source source,String nextCheck,String ruleVersion,Map<String,Scope> coverage) {}
     public record Input(List<Tool> tools,List<Edge> edges,List<Task> tasks,List<Proof> proofs,boolean stale) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Finding(String target,String status,String reason,Source source,String nextCheck,
@@ -36,7 +43,13 @@ public final class Assessment {
         this.facts=input.proofs().stream().collect(Collectors.groupingBy(Proof::target));
     }
 
-    private boolean confirmed(Proof proof) {
+    private boolean confirmed(Proof proof,List<String> ids) {
+        var coverage=proof.coverage();
+        if (coverage==null || coverage.size()!=ids.size()) return false;
+        for (String id:ids) {
+            var scope=coverage.get(id);
+            if (scope==null || !scope.covers(tools.get(id))) return false;
+        }
         var src=proof.source();
         return src.checkedOn()!=null && src.edition()!=null && src.region()!=null &&
                 Set.of("official","observed","user").contains(src.kind());
@@ -58,8 +71,9 @@ public final class Assessment {
                 Set<String> decisions=new HashSet<>();
                 for (var proof:rule.getValue()) {
                     var source=proof.source();
-                    if (!confirmed(proof)) {
-                        checks.add(rule.getKey()+" · 확인일·적용 판본·지역과 출처 확인 ("+source.kind()+")");
+                    if (!confirmed(proof,ids)) {
+                        uncertain=true;
+                        checks.add(rule.getKey()+" · 자산별 모델·버전 범위와 확인일·적용 판본·지역·출처 확인 ("+source.kind()+")");
                         continue;
                     }
                     String state=proof.outcome();

@@ -3847,6 +3847,31 @@
             "type": "string",
             "pattern": "\\S",
             "maxLength": 50
+          },
+          "coverage": {
+            "type": "object",
+            "nullable": true,
+            "maxProperties": 2,
+            "description": "자산 UUID별 적용 모델과 숫자 버전 조건. 관계는 양쪽, 작업 조건은 지정 자산 하나. 누락·범위 이탈·해석 불가는 미확인이다. source.edition은 자료의 판본이다.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "pattern": "\\S",
+                  "nullable": true
+                },
+                "versions": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "pattern": "\\S",
+                  "description": "정확한 숫자 버전 또는 범위. 예: 3.10, [3.2,4), >=3.2 <4",
+                  "nullable": true
+                }
+              }
+            }
           }
         },
         "required": [

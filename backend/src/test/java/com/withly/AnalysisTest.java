@@ -63,8 +63,13 @@ class AnalysisTest {
         assertThrows(Problem.class,()->price("x","once",null,"-1"));
     }
 
+    private Map<String,Assessment.Scope> coverage() {
+        var scope=new Assessment.Scope("M","[1,2)");
+        return Map.of("device-a",scope,"device-b",scope);
+    }
+
     private Assessment.Proof proof(String condition,String state) {
-        return new Assessment.Proof("R:0",condition,state,"review",verified,"check","1");
+        return new Assessment.Proof("R:0",condition,state,"review",verified,"check","1",coverage());
     }
 
     private Assessment evaluate(Assessment.Proof... proofs) {
@@ -106,7 +111,7 @@ class AnalysisTest {
         assertEquals("미확인",new Assessment(state).compatibility().getFirst().status());
         for (String kind:List.of("fixture","unknown","estimate")) {
             var evidence=new Assessment.Proof("R:0","version","fail","input",
-                    new Source(kind,"private",null,start,"v1","KR"),null,"rule");
+                    new Source(kind,"private",null,start,"v1","KR"),null,"rule",coverage());
             assertEquals("미확인",evaluate(evidence).compatibility().getFirst().status());
         }
         var tasks=List.of(new Assessment.Task("unassigned",List.of("print"),List.of()),
@@ -114,6 +119,25 @@ class AnalysisTest {
         var rows=new Assessment(new Assessment.Input(List.of(a,b),List.of(edge),tasks,List.of(),false)).fulfillment();
         assertEquals("미충족",rows.getFirst().status());
         assertEquals("미확인",rows.get(1).status());
+    }
+
+    @Test
+    void numericReleaseRanges() {
+        String id="device-a";
+        for (String term:List.of("v1.0.0","[1,2)",">=1 <2","<=1","=1.0","(0.99,1]")) {
+            var proof=new Assessment.Proof("R:0","version","pass","review",verified,null,"1",
+                    Map.of(id,new Assessment.Scope("M",term),"device-b",coverage().get("device-b")));
+            assertEquals("호환",evaluate(proof).compatibility().getFirst().status(),term);
+        }
+        for (String term:List.of("(1,2]","[0,1)","[4,2]","1.*","1-beta","1.0.","1e6","<1",
+                ">=1 >0","<=1 1","1..2","versions","")) {
+            var proof=new Assessment.Proof("R:0","version","fail","review",verified,null,"1",
+                    Map.of(id,new Assessment.Scope("M",term),"device-b",coverage().get("device-b")));
+            assertEquals("미확인",evaluate(proof).compatibility().getFirst().status(),term);
+        }
+        var legacy=new Assessment.Proof("R:0","v","pass","review",verified,null,"1",null);
+        assertEquals("미확인",evaluate(legacy).compatibility().getFirst().status());
+        assertEquals("미확인",evaluate(legacy,proof("v","pass")).compatibility().getFirst().status());
     }
 
     @Test

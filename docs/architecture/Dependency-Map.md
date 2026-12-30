@@ -49,3 +49,7 @@ Room → CurrentState → shared/api.request → EnvironmentController → Curre
 승인된 environment → analysis 방향을 구현했다. AnalysisController → EnvironmentAnalysis → CurrentConfiguration.read에서 같은 저장 상태를 얻는다. environment가 현재 소유 범위에서 공유 작업만 추가로 조회해 입력 레코드로 변환한다. 다른 업무 모듈의 저장소를 analysis에서 접근하지 않는다. Assessment는 관계 판단을 작업 판단에 전달하며 Costs는 조건 판정과 독립적으로 계산한다. 개인 결제와 입력 출처는 common의 Charge·Source 값으로 전달한다. 결제·근거 저장은 기존 asset·environment 트랜잭션을 유지한다.
 
 CurrentState → Analysis → AnalysisInputs와 AssetEditor → AnalysisInputs가 저장 및 조회를 나눈다. HTTP 응답 헤더를 확인하도록 shared/api의 기존 send를 공개했다. 기존 의존성에서만 구현했으며 새 패키지 설치, 버전·잠금 변경은 없다.
+
+## 09.5 · 호환성 근거 적용 범위
+
+EnvironmentService.Proof → EnvironmentAnalysis → Assessment.Proof에 자산별 coverage를 전달한다. 적용 여부와 숫자 버전 처리는 analysis 안의 Assessment.Scope와 VersionRange가 담당한다. 저장소·모듈·외부 의존성은 유지한다.
