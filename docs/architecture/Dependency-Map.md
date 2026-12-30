@@ -53,3 +53,7 @@ CurrentState → Analysis → AnalysisInputs와 AssetEditor → AnalysisInputs�
 ## 09.5 · 호환성 근거 적용 범위
 
 EnvironmentService.Proof → EnvironmentAnalysis → Assessment.Proof에 자산별 coverage를 전달한다. 적용 여부와 숫자 버전 처리는 analysis 안의 Assessment.Scope와 VersionRange가 담당한다. 저장소·모듈·외부 의존성은 유지한다.
+
+## Phase 09.6 · 변경 계획
+
+changeplan → environment.EnvironmentService·CurrentConfiguration, asset.AssetService → catalog.CatalogService. PlanRepository만 계획을 저장한다. 후보는 등록 검사를 공유한다. app → pages/Plans → features/PlanEditor·libraryApi 순으로 연결한다. 추가 라이브러리는 없다.

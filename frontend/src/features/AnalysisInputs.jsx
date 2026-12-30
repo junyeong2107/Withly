@@ -11,7 +11,7 @@ function choices(options){
   return Object.entries(options).map(([value,label])=><option key={value} value={value}>{label}</option>)
 }
 
-function SourceFields({source,update,proof=false}){
+export function SourceFields({source,update,proof=false}){
   const change=key=>event=>update({...source,[key]:event.target.value || undefined})
   return <>
     <label>자료 구분<select required value={source.kind} onChange={change('kind')}>
@@ -25,11 +25,11 @@ function SourceFields({source,update,proof=false}){
   </>
 }
 
-function blankSource(){
+export function blankSource(){
   return {kind:'unknown',rights:'비공개 · 재배포 미확인'}
 }
 
-function Rows({rows,setRows,render,add,label}){
+export function Rows({rows,setRows,render,add,label}){
   return <>
     {rows.map((row,i)=><div key={i} className="detail">
       {render(row,value=>setRows(rows.map((r,j)=>j===i?value:r)))}
@@ -39,7 +39,7 @@ function Rows({rows,setRows,render,add,label}){
   </>
 }
 
-function ChargeFields({row,update}){
+export function ChargeFields({row,update}){
   function change(key){
     return event=>update({...row,[key]:event.target.value || undefined})
   }

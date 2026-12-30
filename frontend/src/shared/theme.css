@@ -266,3 +266,12 @@ header nav a svg,.primary svg{width:18px;height:18px}
 .analysis ul{list-style:disc;padding-inline-start:20px}
 .analysis .detail{margin-block:10px;border-inline-start:2px solid var(--line)}
 .analysis label{display:block;min-width:0}
+.plans{overflow-wrap:anywhere}
+.plans :is(.entry,.detail,fieldset,select,input,textarea){min-width:0;max-width:100%}
+.plans .actions{display:flex;gap:12px;flex-wrap:wrap;margin-block:16px}
+.plans :is(input,textarea,select){width:100%;font:inherit}
+.plans textarea{background:var(--field);border:1px solid var(--border);resize:vertical;padding:10px}
+.plans :is(h2,h3,legend){margin-block:16px 8px}
+.plans .edge{display:flex;flex-wrap:wrap}
+.plans .detail{margin-block:12px;overflow-wrap:anywhere}
+.plans .detail select{white-space:nowrap;text-overflow:ellipsis}

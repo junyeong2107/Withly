@@ -14,7 +14,7 @@ export async function writeLibrary(path, data, revision) {
   if (data === undefined) return request(path, {method:'DELETE', headers})
 
   const body = JSON.stringify(data)
-  if (revision !== undefined && /^(assets|environments)\/[^/]+$/.test(path)) {
+  if (revision !== undefined && /^(assets|environments|plans)\/[^/]+$/.test(path)) {
     headers['Content-Type'] = 'application/json'
     return request(path, {method:'PATCH', headers, body})
   }
@@ -24,8 +24,9 @@ export async function writeLibrary(path, data, revision) {
   headers['Idempotency-Key'] = key
   pending.set(signature, key)
   try {
-    await request(path, {method:'POST', headers, body})
+    const result=await request(path, {method:'POST', headers, body})
     pending.delete(signature)
+    return result
   } catch (error) {
     if (error.status >= 400 && error.status < 500) pending.delete(signature)
     throw error

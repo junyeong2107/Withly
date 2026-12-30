@@ -101,6 +101,7 @@ export function Environments(){
       </section>
       {active ? <section>
         <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'구성으로':'변경 전 연결 검토'}</Link>
+        <p><Link to={'/environments/'+active.id+'/plans'}>변경 계획</Link></p>
         <Room key={active.id+':'+active.revision} room={active} rooms={environments} assets={assets} review={review}/>
       </section> : <section className="scene"><h2>생성한 환경이 없습니다.</h2><p>환경 만들기에서 도구를 함께 쓸 목적을 적어 보세요.</p></section>}
     </div>

@@ -418,6 +418,175 @@ class SharedAssetTest {
         assertEquals(409,call("PATCH",path,payload.replace("environmentRevision\":4","environmentRevision\":5"),key(),5).statusCode());
     }
 
+    private JsonNode planReply(HttpResponse<String> reply,int code) throws Exception {
+        assertEquals(code,reply.statusCode(),reply.body());
+        var data=json.readTree(reply.body());
+        assertEquals("\""+data.path("revision").asLong()+"\"",reply.headers().firstValue("ETag").orElseThrow());
+        return data;
+    }
+
+    @Test
+    void planIsVirtualAndSnapshotsSurviveOrdinaryChanges() throws Exception {
+        var id=createRoom();
+        var shared=createRoom();
+        String a=createAsset(), b=createAsset(), extra=createAsset();
+        spaces.link(id,new EnvironmentService.Link(a,"source"),key(),0);
+        spaces.link(id,new EnvironmentService.Link(b,"target"),key(),1);
+        spaces.link(shared,new EnvironmentService.Link(a,"also"),key(),0);
+        var room=spaces.configure(id,new EnvironmentService.Configuration("author",key(),
+                List.of(new EnvironmentService.Task("export",List.of("file"),List.of(a))),
+                List.of(new EnvironmentService.Relation(a,b,"uses")),null),2);
+        var original=spaces.get(shared);
+        var tool=assets.get(a);
+        var blank=Map.of("kind","add","role","edit","existingId",extra);
+        var replace=Map.of("kind","replace","targetId",a,"role","future","candidate",Map.of("name","tool","type","software"));
+        var draft=Map.of("baseRevision",3,"changes",List.of(replace,blank));
+        String body=json.writeValueAsString(draft), receipt=key(), list=route(id)+"/plans";
+        var created=planReply(call("POST",list,body,receipt,0),201);
+        var path="/plans/"+created.path("id").asText();
+        assertEquals("comparable",created.path("state").asText());
+        assertEquals("export",created.path("lines").get(0).path("tasks").get(0).asText());
+        assertEquals(1,created.path("lines").get(0).path("relations").size());
+        assertFalse(created.path("changes").get(0).path("candidate").has("evidence"));
+        var defer=Map.of("action","defer","reason","verify","nextCheck","edition");
+        String action=path+"/decisions", payload=json.writeValueAsString(defer), token=key();
+        var deferred=planReply(call("POST",action,payload,token,0),200);
+        assertEquals(deferred,planReply(call("POST",action,payload,token,0),200));
+        assertEquals(409,call("POST",action,payload,token,1).statusCode());
+        assertEquals(409,call("POST",list,body.replace("future","other"),receipt,0).statusCode());
+        assertEquals(409,call("POST",action,"{\"action\":\"keep\"}",key(),1).statusCode());
+        assertEquals(room,spaces.get(id));
+        assertEquals(original,spaces.get(shared));
+        assertEquals(tool,assets.get(a));
+        for(String asset:List.of(a,extra)) {
+            assertEquals(200,call("PATCH","/assets/"+asset,"{\"version\":\"v96\"}",key(),0).statusCode());
+        }
+        var stale=planReply(call("GET",path,null,key(),0),200);
+        assertEquals("stale",stale.path("state").asText());
+        assertEquals(2,stale.path("differences").size());
+        assertEquals(1,stale.path("revision").asInt());
+        assertEquals(409,call("POST",action,"{\"action\":\"resume\"}",key(),1).statusCode());
+        var edit=planReply(call("PATCH",path,body,key(),1),200);
+        assertEquals(created.path("base"),edit.path("base"));
+        assertEquals(created.path("lines"),edit.path("lines"));
+        assertEquals(deferred.path("decisions"),edit.path("decisions"));
+        assertEquals("stale",edit.path("state").asText());
+        var revisions=Map.of(a,1,b,0,extra,1);
+        String refresh=json.writeValueAsString(Map.of("baseRevision",3,"changes",List.of(replace,blank),
+                "refreshBase",true,"assetRevisions",revisions));
+        var renewed=planReply(call("PATCH",path,refresh,key(),2),200);
+        assertEquals("deferred",renewed.path("state").asText());
+        assertEquals(1,renewed.path("lines").get(1).path("existing").path("revision").asInt());
+        var resumed=planReply(call("POST",action,"{\"action\":\"resume\"}",key(),3),200);
+        assertEquals("comparable",resumed.path("state").asText());
+        assertEquals(2,resumed.path("decisions").size());
+        assertEquals(created,planReply(call("POST",list,body,receipt,0),201));
+        assertEquals(deferred,planReply(call("POST",action,payload,token,0),200));
+        assertEquals(409,call("DELETE",path,null,key(),4).statusCode());
+        var cancelled=planReply(call("POST",action,"{\"action\":\"cancel\"}",key(),4),200);
+        assertEquals("cancelled",cancelled.path("state").asText());
+        assertEquals(409,call("PATCH",path,body,key(),5).statusCode());
+        assertEquals(409,call("POST",action,"{\"action\":\"resume\"}",key(),5).statusCode());
+        assertEquals(room,spaces.get(id));
+        assertEquals(original,spaces.get(shared));
+    }
+
+    @Test
+    void planConflictsAreAtomicAndOwned() throws Exception {
+        String room=createRoom(), list=route(room)+"/plans", id=key(), other=key(), privateRoom=key(), goal=key(), otherAsset=key();
+        sql.update("INSERT INTO workspace(id) VALUES (?)",other);
+        sql.update("INSERT INTO purpose(id,workspace_id,name) VALUES(?,?,?)",goal,other,"hidden");
+        sql.update("INSERT INTO environment(id,workspace_id,purpose_id,name) VALUES(?,?,?,?)",privateRoom,other,goal,"private");
+        sql.update("INSERT INTO asset(id,workspace_id,name,kind) VALUES(?,?,?,?)",otherAsset,other,"private","ai");
+        sql.update("INSERT INTO change_plan(id,workspace_id,environment_id,name,body) VALUES(?,?,?,?,JSON_OBJECT())",
+                id,other,privateRoom,"inaccessible");
+        String hidden="/plans/"+id;
+        String body="{\"baseRevision\":0,\"changes\":[]}";
+        for(var reply:List.of(call("GET",hidden,null,key(),0),call("DELETE",hidden,null,key(),0),
+                call("PATCH",hidden,body,key(),0),call("POST",hidden+"/decisions","{\"action\":\"cancel\"}",key(),0),
+                call("POST",route(privateRoom)+"/plans",body,key(),0),call("GET",route(privateRoom)+"/plans",null,key(),0),
+                call("POST",list,json.writeValueAsString(Map.of("baseRevision",0,"changes",List.of(Map.of(
+                        "kind","add","existingId",otherAsset,"role","private")))),key(),0)))
+            assertEquals(404,reply.statusCode(),reply.body());
+        String once=key();
+        try(var pool=Executors.newFixedThreadPool(2)){
+            var gate=new CountDownLatch(1);
+            Callable<String> add=()->{
+                gate.await();
+                return planReply(call("POST",list,body,once,0),201).path("id").asText();
+            };
+            var one=pool.submit(add);
+            var two=pool.submit(add);
+            gate.countDown();
+            String path="/plans/"+one.get(10,TimeUnit.SECONDS);
+            assertEquals(path,"/plans/"+two.get(10,TimeUnit.SECONDS));
+            assertEquals(1,sql.queryForObject("SELECT COUNT(*) FROM change_plan WHERE environment_id=?",Integer.class,room));
+            var start=new CountDownLatch(1);
+            Callable<Integer> edit=()->{
+                start.await();
+                return call("PATCH",path,body,key(),0).statusCode();
+            };
+            var first=pool.submit(edit);
+            var second=pool.submit(edit);
+            start.countDown();
+            assertEquals(List.of(200,409),Stream.of(first.get(10,TimeUnit.SECONDS),second.get(10,TimeUnit.SECONDS)).sorted().toList());
+            assertEquals(409,call("DELETE",path,null,key(),0).statusCode());
+            assertEquals(204,call("DELETE",path,null,key(),1).statusCode());
+        }
+        // Force failure after INSERT but before storing the receipt to exercise rollback.
+        String failedKey=key();
+        sql.execute("CREATE TRIGGER fail_plan_receipt BEFORE UPDATE ON request_receipt FOR EACH ROW "+
+                "BEGIN IF NEW.request_key='"+failedKey+"' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='QA receipt'; END IF; END");
+        try {
+            assertEquals(500,call("POST",list,body,failedKey,0).statusCode());
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM change_plan WHERE environment_id=?",Integer.class,room));
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM request_receipt WHERE request_key=?",Integer.class,failedKey));
+        } finally {
+            sql.execute("DROP TRIGGER fail_plan_receipt");
+        }
+        assertEquals(201,call("POST",list,body,failedKey,0).statusCode());
+    }
+
+    @Test
+    void hiddenCatalogAndInvalidPlanTargetsDoNotAllocateRecords() throws Exception {
+        String hidden=key(),room=createRoom(), path=route(room)+"/plans",token=key();
+        sql.update("""
+            INSERT INTO catalog_item(id,name,item_type,known_conditions,source_kind,edition,rights)
+            VALUES(?,?,'ai',JSON_ARRAY(),'unknown','draft','unknown')
+
+            """,hidden,hidden);
+        try {
+            var candidate=Map.of("name",hidden,"type","ai","itemId",hidden);
+            var change=Map.of("kind","add","role","private","candidate",candidate);
+            var draft=Map.of("baseRevision",0,"changes",List.of(change));
+            var result=call("POST",path,json.writeValueAsString(draft),token,0);
+            assertEquals(404,result.statusCode(),result.body());
+            assertFalse(result.body().contains(hidden));
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM change_plan WHERE environment_id=?",Integer.class,room));
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM request_receipt WHERE request_key=?",Integer.class,token));
+        } finally {
+            sql.update("DELETE FROM catalog_item WHERE id=?",hidden);
+        }
+        var link=createAsset();
+        var plan=planReply(call("POST",path,"{\"baseRevision\":0,\"changes\":[]}",token,0),201);
+        spaces.link(room,new EnvironmentService.Link(link,"actor"),key(),0);
+        var draftPath="/plans/"+plan.path("id").asText();
+        assertEquals("stale",planReply(call("GET",draftPath,null,key(),0),200).path("state").asText());
+        assertEquals(409,call("DELETE",draftPath,null,key(),0).statusCode());
+        var remove=Map.of("kind","remove","targetId",link);
+        var refresh=Map.of("baseRevision",1,"refreshBase",true,"changes",List.of(remove),
+                "assetRevisions",Map.of(link,0));
+        var saved=planReply(call("PATCH",draftPath,json.writeValueAsString(refresh),key(),0),200);
+        assertEquals("comparable",saved.path("state").asText());
+        spaces.detach(room,link,1);
+        var stale=planReply(call("GET",draftPath,null,key(),0),200);
+        assertEquals("stale",stale.path("state").asText());
+        assertEquals(saved.path("lines"),stale.path("lines"));
+        assertEquals(404,call("PATCH",draftPath,json.writeValueAsString(Map.of("changes",List.of(remove),
+                "baseRevision",2,"refreshBase",true,"assetRevisions",Map.of())),key(),1).statusCode());
+        assertEquals(stale,planReply(call("GET",draftPath,null,key(),0),200));
+    }
+
     @Test
     void ownerAndConstraints() throws Exception {
         String other=key(), space=createRoom(), asset=key();

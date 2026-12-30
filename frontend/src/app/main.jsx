@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {BrowserRouter, Routes, Route, NavLink, Link, Navigate, useMatch} from 'react-router'
 import {Pixel} from '../shared/Pixel'
 import {MotionConfig,motion,useReducedMotion} from 'motion/react'
+import {Plans} from '../pages/Plans'
 import {Home, Assets, Environments} from '../pages/Library'
 import {Catalog} from '../pages/Catalog'
 import {useLibrary} from '../features/library'
@@ -30,6 +31,7 @@ function App(){
       <Route path="/" element={<Home/>}/>
       <Route path="/assets" element={<Assets/>}/>
       <Route path="/environments" element={<Environments/>}/>
+      <Route path="/environments/:roomId/plans/:planId?" element={<Plans/>}/>
       <Route path="/catalog/:itemId?" element={<Catalog/>}/>
       <Route path="*" element={<Navigate to="/" replace/>}/>
     </Routes>

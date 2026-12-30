@@ -67,8 +67,12 @@ public class CatalogService {
     }
 
     public Item item(String id) {
+        return visibleItem(id).orElseThrow(Problem::missing);
+    }
+
+    public java.util.Optional<Item> visibleItem(String id) {
         var plain=CatalogQuery.parse(new org.springframework.util.LinkedMultiValueMap<>(),true);
-        return view(repository.findVisible(Checks.id(id),plain).orElseThrow(Problem::missing));
+        return repository.findVisible(Checks.id(id),plain).map(this::view);
     }
 
     private Item view(CatalogItem row) {

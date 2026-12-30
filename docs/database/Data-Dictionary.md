@@ -49,3 +49,7 @@ V6__analysis_inputs.sql은 asset.charges에 JSON 배열과 environment.evidence�
 ## 09.5 · 호환성 근거 적용 범위
 
 V6 environment.evidence의 proofs 원소에 선택 속성 coverage를 둔다. 키는 연결된 실제 자산 UUID, 값은 근거에 기재된 model과 versions다. 원본 모델·버전에서 자동 복사하지 않는다. 이전 행에는 이 값이 없어도 조회할 수 있다. 기존 데이터 갱신과 스키마 이관은 없다.
+
+## Phase 09.6 · 변경 계획
+
+V7 change_plan의 기본키는 id다. workspace_id와 environment_id는 환경 복합 외래키로 삭제를 제한한다. name과 id는 목록 정렬에 사용한다. revision은 계획 버전이다. body JSON에 환경·자산 기준값, 변경안, 후보 출처·조건·예정 비용과 결정을 저장한다.

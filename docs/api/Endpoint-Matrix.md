@@ -66,3 +66,7 @@ F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지�
 ## 09.5 · 현재 환경 분석
 
 F05~07 현재 분석 GET 세 건을 활성화해 14개에서 17개로 확장했다. 환경 단건 하위 compatibility, costs, fulfillment가 대상이다. 기존 자산 등록·수정과 환경 수정으로 입력한다. changeplan은 대기다. [요청과 검수](../reports/Phase-09.5.md).
+
+## Phase 09.6 · 변경 계획
+
+기존 17건에 GET·POST /environments/{environmentId}/plans, GET·PATCH·DELETE /plans/{planId}, POST /plans/{planId}/decisions를 더해 23건을 실행했다. [상세 계약](openapi.yaml)

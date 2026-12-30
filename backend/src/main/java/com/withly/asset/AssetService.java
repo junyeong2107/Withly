@@ -145,6 +145,39 @@ public class AssetService {
         return view(repository.saveAndFlush(row));
     }
 
+    public record Origin(String kind,String rights,java.time.LocalDate checkedOn,String edition,String region,
+                         List<String> conditions) {}
+    public record Preview(Input input,Origin source) {}
+
+    public boolean sameListing(Input previous,Origin saved) {
+        var visible=catalog.visibleItem(previous.itemId());
+        if (visible.isEmpty()) return false;
+        var item=visible.get();
+        return item.name().equals(previous.name()) && item.type().equals(previous.type())
+                && java.util.Objects.equals(item.version(),previous.version()) && saved.equals(origin(item));
+    }
+
+    private Origin origin(CatalogService.Item item) {
+        var s=item.source();
+        return new Origin(s.kind(),s.rights(),s.checkedOn(),s.edition(),s.region(),item.conditions());
+    }
+
+    // Same validation as registration, without persisting or creating a receipt.
+    public Preview preview(Input input) {
+        var row=new Asset(workspace.id(),input.name(),input.type());
+        apply(row,input);
+        Origin source=null;
+        if (row.itemId!=null) {
+            var item=catalog.item(row.itemId);
+            if (!item.name().equals(row.name) || row.version!=null && !row.version.equals(item.version()))
+                throw Problem.invalid();
+            row.version=item.version();
+            source=origin(item);
+        }
+        return new Preview(new Input(row.name,row.kind,row.itemId,row.manufacturer,row.model,row.version,
+                row.edition,row.planName,row.possession,row.subscription,input.charges()),source);
+    }
+
     public View get(String id) {
         return repository.findByWorkspaceIdAndId(workspace.id(),Checks.id(id))
                 .map(this::view).orElseThrow(Problem::missing);

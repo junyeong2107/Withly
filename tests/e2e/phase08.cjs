@@ -20,14 +20,13 @@ function verify(value, schema){
   if(value===null && schema.nullable) return
   if(schema.type==='boolean') assert.equal(typeof value,'boolean')
   if(schema.minProperties) assert(Object.keys(value).length>=schema.minProperties)
-  if(schema.oneOf){
-    const matches=schema.oneOf.filter(branch=>{
-      try { verify(value,branch);return true }
-      catch(error){if(error.code!=='ERR_ASSERTION') throw error;return false}
-    })
-    assert.equal(matches.length,1)
-    return
+  function matches(branch){
+    try { verify(value,branch);return true }
+    catch(error){if(error.code!=='ERR_ASSERTION') throw error;return false}
   }
+  if(schema.oneOf) assert.equal(schema.oneOf.filter(matches).length,1)
+  if(schema.anyOf) assert(schema.anyOf.some(matches))
+  if(schema.not) assert(!matches(schema.not))
   if(schema.$ref) return verify(value,contract.components.schemas[schema.$ref.split('/').pop()])
   if(schema.type==='array'){
     assert(Array.isArray(value))
@@ -35,7 +34,7 @@ function verify(value, schema){
     if(schema.minItems) assert(value.length>=schema.minItems)
     return value.forEach(item => verify(item,schema.items))
   }
-  if(schema.type==='object'){
+  if(schema.type==='object' || schema.required || schema.properties){
     assert(value && typeof value==='object' && !Array.isArray(value))
     for(const key of schema.required || []) assert(Object.hasOwn(value,key),key)
     for(const [key,item] of Object.entries(value)){
@@ -86,7 +85,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],['compatibility','costs','fulfillment'].includes(operation.operationId) ? '09.5' : method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
+  assert.equal(operation['x-phase'],template.includes('/plans') ? '09.6' : ['compatibility','costs','fulfillment'].includes(operation.operationId) ? '09.5' : method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -168,6 +167,23 @@ async function probeContract(client,tag){
   assert.deepEqual(await send('post',links,201,headers,link),attached)
   await send('post',links,409,{...headers,...match(1)},link,'KEY_REUSED')
   await send('post',links,409,{...token(),...match(1)},link,'INVALID_STATE')
+  const planPath='environments/'+room.id+'/plans'
+  const planKey=token()
+  const draft={name:'scope '+tag,baseRevision:1,changes:[]}
+  const plan=await send('post',planPath,201,planKey,draft)
+  const detail='plans/'+plan.id
+  assert.deepEqual(await send('post',planPath,201,planKey,draft),plan)
+  assert.deepEqual(await send('get',detail,200),plan)
+  assert.deepEqual(await send('get',planPath,200),[plan])
+  const saved=await send('patch',detail,200,match(0),{...draft,changes:[{kind:'remove',targetId:asset.id}]})
+  assert.equal(saved.revision,1)
+  assert.equal(saved.lines[0].before.id,asset.id)
+  const closed=await send('post',detail+'/decisions',200,{...token(),...match(1)},{action:'cancel'})
+  assert.equal(closed.state,'cancelled')
+  assert.equal(closed.decisions[0].revision,2)
+  const loose=await send('post',planPath,201,token(),draft)
+  await send('delete','plans/'+loose.id,204,match(0))
+  await send('get','plans/'+loose.id,404,{},undefined,'NOT_FOUND')
   const current=await send('get','environments/'+room.id+'?view=current',200)
   assert.deepEqual(current.environment,attached)
   assert.deepEqual(current.references,[{asset,role:link.role,shared:[]}])
@@ -589,7 +605,7 @@ async function run(){
   await probeContract(mobile.request,tag)
   await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,17)
+  assert.equal(observed.size,23)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{
