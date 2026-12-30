@@ -23,3 +23,9 @@ app/main → pages/Library → features/Forms → features/library → features/
 - app/main → pages/Catalog → features/catalog.useCatalog → shared/api. 검색어·유형·정렬·페이지 위치는 URL, 직전 커서와 포커스 복귀 대상은 라우터 상태, 한 페이지 결과·시도 횟수는 화면 훅이 소유한다. 유형만 현재 화면에 재사용한다. 이전 요청은 AbortController로 취소하고 뒤늦은 응답을 무시한다. shared의 page는 Next-Cursor를 반환하고 list는 같은 함수를 반복한다. /catalog 직접 진입 시 보유 목록 조회를 생략한다.
 - GET → CatalogController → CatalogService → CatalogRepository → catalog_item. 유형은 공통 열거 코드 네 개로 Service에서 조회한다. items와 item은 동일한 공개 조건을 사용한다. common의 Listing, Checks, Problem을 재사용한다. 자산·환경·요청 영수증 서비스 호출, 상호 참조와 외부 호출이 없다. 기존의 asset → catalog는 미래 참조 방향이다.
 - 기존 Gradle·npm 잠금 및 빌드 의존성을 유지한다. ORM 매핑, Spring Data, 브라우저 URL과 기존 Motion·React Router를 재사용한다. 새 직접·전이 라이브러리, 별도 전역 저장소, 수집기는 없다. 화면 계층의 순환·미연결 모듈과 서버의 모듈 간 직접 import은 frontend/tests/boundaries.test.js의 실행 경로 및 소스 검사로 확인한다. 런타임 전체 호출 그래프 분석은 범위 밖이다.
+
+## Phase 09.1 · 검색 조건과 공개 목록
+
+기존 승인 경계 안에서 Catalog 화면의 폼·결과·근거가 하나의 경로 컴포넌트에 집중되던 문제를 줄였다. 새 상태 라이브러리나 카탈로그 전용 앱은 불필요했다. pages/Catalog는 라우팅·재시도 연결, features/CatalogFilters는 입력·접힘, catalogQuery는 URL 조합, catalog는 요청 수명, CatalogResults는 페이지·선택 초점, CatalogDetails는 조건과 출처를 맡는다. shared/api와 Pixel은 하위 공용 진입점이다. 라이브러리 자산 및 환경 상태를 검색에 복제하지 않는다. 선택·복귀 기록은 라우터 상태, 공유 가능한 조건은 주소가 기준이다.
+
+서버는 catalog 안에서 Controller → Query 및 Service → Repository → MySQL 경계를 유지한다. Query는 Listing과 공개 선택지 값만 받아 검증한다. CatalogOptions는 불변 응답 자료이며 CatalogItem 영속성 참조는 Repository 안에 있다. 업무 모듈 간 의존과 의존성 파일의 변화는 없다. [검증](../reports/Catalog-Discovery.md)

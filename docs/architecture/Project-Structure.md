@@ -13,3 +13,7 @@ prototypes/phase-06.5/concept-01~03은 각각 index.html과 src를 소유한다.
 ## 09.1 · 승인된 catalog 경계 사용
 
 com.withly.catalog 안에서 CatalogController가 HTTP의 질의·헤더를 다루고 CatalogService가 읽기 전용 트랜잭션에서 유형, 노출 가능 표본과 근거를 Item·Source·Category로 변환한다. CatalogRepository는 단건·페이지 조회만 선언한다. CatalogItem은 수정 추적을 비활성화한 영속 개체다. V2는 catalog_item 하나만 만든다. 기존 계획의 서비스·테이블을 앞당기지 않는다. [호출 방향](Dependency-Map.md) · [실행 근거](../reports/Phase-09.1.md)
+
+## 09.1 · 확장 위치
+
+카탈로그만 페이지와 기존 features에 나눴다. URL 계산을 컴포넌트 없이 시험할 수 있다. 하위 페이지·기능의 계층과 각 책임은 [의존 지도](Dependency-Map.md), 역참조·재시도 검수는 [개발 근거](../reports/Catalog-Discovery.md)에서 확인한다. 별도의 UI 패키지와 업무 모듈을 도입하지 않는다.
