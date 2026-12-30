@@ -6,6 +6,7 @@ public final class Checks {
     private Checks() {}
 
     public static String id(String input) {
+        if (input == null) throw Problem.invalid();
         try {
             String canonical = UUID.fromString(input).toString();
             if (canonical.equalsIgnoreCase(input)) return canonical;

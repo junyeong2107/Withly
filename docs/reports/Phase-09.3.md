@@ -22,3 +22,12 @@
 - 실제 Chrome과 Vite에서 빈 환경 저장, 보유 자산 두 개 연결, 다른 환경 역할 확인, 이름·목적·역할 및 작업 조건과 사용 자산 등록, 관계 유형 변경, 새로고침과 선택 유지, 조건 비우기, 해제 취소·확정, 작업 제거를 실행했다. revision 0에서 6까지 진행했고 원본 자산과 다른 환경의 GET 응답은 동일했다. 중복 환경 이름과 외부 동시 수정으로 실패했을 때 입력 초안을 유지하고 원본을 덮어쓰지 않았다. 다시 조회 후 선택한 환경과 서버 목적을 재확인했다. 브라우저 예외 0건. 경계·계약 Node 3개 통과.
 
 09.3은 로컬 검토 대기다. 원격 CI와 전체 Chrome 회귀는 미실행이다. 환경 평가, 호환성·비용 판정, 변경 계획 및 생애주기 이력은 후속 승인 범위다.
+
+## 공통 식별자 검증 · 기준 6bdf3d5
+
+실제 Spring Boot HTTP에서 POST /api/v1/environments/{environmentId}/assets의 assetId에 JSON null을 전달하면 UUID 변환 중 예외가 발생해 500 SAVE_FAILED로 응답했다(SharedAssetTest.java:206). Checks.id에서 변환 전 null을 거부하도록 수정했다.
+
+- assetIdentifiersInEnvironmentRequests에서 null, 빈 문자열, bad-id, 축약형 1-2-3-4-5는 모두 400 INVALID_INPUT이다. 대문자 UUID는 201이며 기존 소문자 ID로 연결됐다.
+- 환경 PATCH의 roles[].assetId, tasks[].assetIds[] 원소, relations[].fromAssetId와 toAssetId에 각각 null을 보냈다. 네 요청 모두 400 INVALID_INPUT이고 환경 revision은 1로 유지됐다.
+- ownerAndConstraints와 configurationRejectsOtherWorkspacesAndUnlinkedReferences를 포함해 격리 MySQL에서 3건 통과(실패·오류·건너뜀 0). 소유 범위 밖의 404 정책을 유지했다.
+- UTF-8 작업 트리와 스테이징 검사 통과. 로컬 시험 범위는 위 세 메서드다.

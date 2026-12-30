@@ -198,6 +198,32 @@ class SharedAssetTest {
     }
 
     @Test
+    void assetIdentifiersInEnvironmentRequests() throws Exception {
+        String room=createRoom(), id=createAsset(), path="/environments/"+room;
+        String link="{\"assetId\":%s,\"role\":\"reader\"}";
+        for(String value:List.of("null","\"\"","\"bad-id\"","\"1-2-3-4-5\"")){
+            var result=call("POST",path+"/assets",link.formatted(value),key(),0);
+            assertEquals(400,result.statusCode(),result.body());
+            assertEquals("INVALID_INPUT",json.readTree(result.body()).path("code").asText());
+        }
+        var ok=call("POST",path+"/assets",link.formatted("\""+id.toUpperCase(Locale.ROOT)+"\""),key(),0);
+        assertEquals(201,ok.statusCode(),ok.body());
+        assertEquals(id,spaces.get(room).assets().getFirst().assetId());
+
+        String base="{\"name\":\""+room+"\",\"purpose\":\"reading\",";
+        for(String field:List.of(
+                "\"roles\":["+link.formatted("null")+"]",
+                "\"tasks\":[{\"name\":\"read\",\"conditions\":[],\"assetIds\":[null]}]",
+                "\"relations\":[{\"fromAssetId\":null,\"toAssetId\":\""+id+"\",\"kind\":\"uses\"}]",
+                "\"relations\":[{\"fromAssetId\":\""+id+"\",\"toAssetId\":null,\"kind\":\"uses\"}]")){
+            var result=call("PATCH",path,base+field+"}",key(),1);
+            assertEquals(400,result.statusCode(),result.body());
+            assertEquals("INVALID_INPUT",json.readTree(result.body()).path("code").asText());
+        }
+        assertEquals(1,spaces.get(room).revision());
+    }
+
+    @Test
     void contractsAndErrors() throws Exception {
         String first=key();
         String body="{\"name\":\"한글 의자 🪑\",\"type\":\"physical\"}";
