@@ -33,3 +33,7 @@ app/main → pages/Library → features/Forms → features/library → features/
 ## 09.2 · 보유 자산 관리
 
 EnvironmentService.link → AssetService.requireActive 및 AssetService.register/edit → CatalogService.item만 업무 경계를 넘는다. 환경 연결과 보관은 같은 소유 자산 행에 쓰기 잠금을 잡는다. 카탈로그 역참조와 신규 의존성은 없다. Library → AssetEditor/AssetDetail → library → libraryApi. 상세는 shared/api로 재조회한다.
+
+## 09.3 · 환경 구성과 공유 역할
+
+EnvironmentController.configure → EnvironmentService.configure → 환경 저장소의 작업 공간별 잠금 → 목적과 기존 연결·작업·관계 검증 → AssetService.requireActive(신규 참조 ID 순서) → flush → View로 이어진다. 이름·역할과 조건 목록은 같은 트랜잭션에 저장한다. 자산 원본은 조회·잠금만 한다. Library → Forms.Room → Configuration → library.save → libraryApi가 단건 PATCH를 전송한다. 연결 POST와 해제 DELETE는 별도 경로다. 기존 Jackson과 Hibernate를 사용한다.

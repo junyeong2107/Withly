@@ -85,7 +85,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
+  assert.equal(operation['x-phase'],method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -171,6 +171,10 @@ async function probeContract(client,tag){
   assert.equal(stale.currentRevision,1)
   await send('delete',removal,204,match(1))
   await send('delete',removal,404,match(2),undefined,'NOT_FOUND')
+  const configured=await send('patch','environments/'+room.id,200,match(2),
+    {...setup,tasks:[{name:tag,conditions:[],assetIds:[]}],relations:[]})
+  assert.equal(configured.revision,3)
+  assert.deepEqual(configured.tasks,[{name:tag,conditions:[],assetIds:[]}])
   const path='assets/'+asset.id
   const updated=await send('patch',path,200,match(0),{model:tag,subscription:false})
   assert.equal(updated.revision,1)
@@ -572,7 +576,7 @@ async function run(){
   await probeContract(mobile.request,tag)
   await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,13)
+  assert.equal(observed.size,14)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

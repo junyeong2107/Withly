@@ -31,3 +31,7 @@ catalog_item.item_type은 기존 네 코드다. catalog_kind.id와 catalog_purpo
 ## 09.2 · 보유 자산 관리
 
 V4__asset_details는 asset에 manufacturer, model, version, edition, plan_name, possession, subscription(미확인 NULL), item_id와 archived(기존 행 false)를 추가한다. catalog_item.id와 동일한 utf8mb4_0900_as_ci 외래키로 삭제를 제한한다. 같은 모델은 여러 행을 허용한다. revision은 JPA 버전이며 membership과 request_receipt는 보존한다.
+
+## 09.3 · 환경 구성과 공유 역할
+
+V5는 environment.task_data와 relation_data를 JSON 배열로 추가한다. 이전 환경은 빈 배열로 읽고 기존 revision과 membership은 유지한다. Task는 name, conditions, assetIds이며 미확인은 conditions=[]다. 방향 관계는 fromAssetId, toAssetId, kind로 한정한다. 멤버별 현재 역할은 membership.role_name에만 저장한다. 환경 단위 잠금 안에서 소유 범위와 멤버를 검사한다. JSON 내부 참조의 무결성은 서비스가 검사하므로 직접 SQL로 구성을 변경하지 않는다. 연결 해제는 작업과 무관한 참조를 보존하고 해당 자산 ID와 양 끝 관련 관계만 제거한다.

@@ -4,6 +4,9 @@ import com.withly.asset.AssetService;
 import com.withly.common.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -16,17 +19,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class EnvironmentService {
     public record Setup(String purpose, String name) {}
     public record Link(String assetId,String role) {}
+    public record Task(String name,List<String> conditions,List<String> assetIds) {}
+    public record Relation(String fromAssetId,String toAssetId,String kind) {}
+    public record Configuration(String purpose,String name,List<Task> tasks,List<Relation> relations,List<Link> roles) {}
     public record View(String id,String name,String purpose,long revision,List<Link> assets,
-                       List<String> tasks,List<String> relations) {}
+                       List<Task> tasks,List<Relation> relations) {}
 
     private final EnvironmentRepository environments;
     private final PurposeRepository purposes;
     private final AssetService assets;
     private final Workspace scope;
     private final Receipts receipts;
+    private final ObjectMapper json;
 
     public EnvironmentService(EnvironmentRepository environments, PurposeRepository purposes,
-                              AssetService assets, Workspace scope, Receipts receipts) {
+                              AssetService assets, Workspace scope, Receipts receipts, ObjectMapper json) {
+        this.json=json;
         this.environments=environments;
         this.purposes=purposes;
         this.assets=assets;
@@ -42,15 +50,7 @@ public class EnvironmentService {
             purposes.ensure(scope.id(),purpose);
             Purpose goal=purposes.findByWorkspaceIdAndName(scope.id(),purpose);
             var created = environments.save(new Environment(scope.id(),name,goal));
-            try {
-                // Resolve the workspace/name race before recording the successful response.
-                environments.flush();
-            } catch (DataIntegrityViolationException failure) {
-                if (failure.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode()==1062) {
-                    throw Problem.conflict("INVALID_STATE","다른 환경 이름을 입력하세요.",null);
-                }
-                throw failure;
-            }
+            flush();
             return view(created);
         });
     }
@@ -70,9 +70,32 @@ public class EnvironmentService {
         return ids.stream().map(byId::get).toList();
     }
 
+    private void flush() {
+        try {
+            environments.flush();
+        } catch (DataIntegrityViolationException failure) {
+            if (failure.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode()==1062) {
+                throw Problem.conflict("INVALID_STATE","다른 환경 이름을 입력하세요.",null);
+            }
+            throw failure;
+        }
+    }
+
+    private List<Task> tasks(Environment e) {
+        return List.of(json.readValue(e.taskData,Task[].class));
+    }
+
+    private List<Relation> relations(Environment e) {
+        return List.of(json.readValue(e.relationData,Relation[].class));
+    }
+
+    private List<Link> links(Environment e) {
+        return e.links.stream().map(m->new Link(m.assetId,m.roleName)).toList();
+    }
+
     private View view(Environment e) {
-        var links=e.links.stream().map(m->new Link(m.assetId,m.roleName)).toList();
-        return new View(e.id,e.name,e.purpose.name(),e.revision,links,List.of(),List.of());
+        var links=links(e);
+        return new View(e.id,e.name,e.purpose.name(),e.revision,links,tasks(e),relations(e));
     }
 
     @Transactional
@@ -88,7 +111,89 @@ public class EnvironmentService {
 
     @Transactional
     public void detach(String id,String assetId,long version) {
-        modify(id,version,env->env.remove(Checks.id(assetId)));
+        String target=Checks.id(assetId);
+        modify(id,version,env->{
+            env.remove(target);
+            var remaining=tasks(env).stream().map(t->new Task(t.name(),t.conditions(),
+                    t.assetIds().stream().filter(a->!a.equals(target)).toList())).toList();
+            env.taskData=json.writeValueAsString(remaining);
+            env.relationData=json.writeValueAsString(relations(env).stream()
+                    .filter(r->!r.fromAssetId().equals(target) && !r.toAssetId().equals(target)).toList());
+        });
+    }
+
+    private String member(Environment env,String input) {
+        String id=Checks.id(input);
+        if (env.links.stream().noneMatch(m->m.assetId.equals(id))) throw Problem.missing();
+        return id;
+    }
+
+    private Task task(Environment env,Task input) {
+        if (input==null || input.conditions()==null || input.assetIds()==null) throw Problem.invalid();
+        var conditions=input.conditions().stream().map(s->Checks.text(s,200)).toList();
+        var ids=input.assetIds().stream().map(id->member(env,id)).toList();
+        if (new HashSet<>(ids).size()!=ids.size()) throw Problem.invalid();
+        return new Task(Checks.text(input.name(),100),conditions,ids);
+    }
+
+    private Relation relation(Environment env,Relation input) {
+        if (input==null || input.kind()==null ||
+                !Set.of("installed","connected","depends","uses").contains(input.kind())) throw Problem.invalid();
+        String from=member(env,input.fromAssetId()), to=member(env,input.toAssetId());
+        if (from.equals(to)) throw Problem.invalid();
+        return new Relation(from,to,input.kind());
+    }
+
+    private void roles(Environment env,List<Link> roles) {
+        if (roles==null) return;
+        Set<String> seen=new HashSet<>();
+        for (var link:roles) {
+            if (link==null) throw Problem.invalid();
+            String id=member(env,link.assetId());
+            if (!seen.add(id)) throw Problem.invalid();
+            var row=env.links.stream().filter(m->m.assetId.equals(id)).findFirst().orElseThrow();
+            row.roleName=Checks.text(link.role(),80);
+        }
+    }
+
+    @Transactional
+    public View configure(String id,Configuration input,long version) {
+        return modify(id,version,env->{
+            var old=view(env);
+            String goal=Checks.text(input.purpose(),120);
+            String name=Checks.text(input.name(),100);
+            if (!old.purpose().equals(goal)) {
+                purposes.ensure(scope.id(),goal);
+                env.purpose=purposes.findByWorkspaceIdAndName(scope.id(),goal);
+            }
+            roles(env,input.roles());
+            var tasks=input.tasks()==null ? old.tasks() : input.tasks().stream().map(t->task(env,t)).toList();
+            var edges=input.relations()==null ? old.relations() : input.relations().stream().map(r->relation(env,r)).toList();
+            if (new HashSet<>(edges).size()!=edges.size()) throw Problem.invalid();
+
+            // Lock only new references, in stable order. Existing archived links can remain.
+            var added=new java.util.TreeSet<String>();
+            var previous=new java.util.ArrayList<>(old.tasks());
+            for (var task:tasks) {
+                var prior=previous.stream().filter(t->t.name().equals(task.name())).findFirst().orElse(null);
+                previous.remove(prior);
+                for (String asset:task.assetIds()) {
+                    if (prior==null || !prior.assetIds().contains(asset)) added.add(asset);
+                }
+            }
+            for (var edge:edges) {
+                if (!old.relations().contains(edge)) {
+                    added.add(edge.fromAssetId());
+                    added.add(edge.toAssetId());
+                }
+            }
+            added.forEach(assets::requireActive);
+            env.name=name;
+            if (!tasks.equals(old.tasks())) env.taskData=json.writeValueAsString(tasks);
+            if (!edges.equals(old.relations())) env.relationData=json.writeValueAsString(edges);
+            if (!old.name().equals(name) || !old.purpose().equals(goal) || !old.assets().equals(links(env))
+                    || !tasks.equals(old.tasks()) || !edges.equals(old.relations())) env.revision++;
+        });
     }
 
     private View modify(String id,long expected, Consumer<Environment> change) {
@@ -97,6 +202,7 @@ public class EnvironmentService {
             throw Problem.conflict("STALE_BASE","환경 구성이 변경되었습니다. 다시 조회하세요.",env.revision);
         }
         change.accept(env);
+        flush();
         return view(env);
     }
 }

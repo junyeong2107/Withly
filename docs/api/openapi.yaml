@@ -791,8 +791,8 @@
       },
       "patch": {
         "operationId": "configure",
-        "summary": "작업과관계수정",
-        "description": "F01·07 P02·08 T01·06 environment",
+        "summary": "환경 이름·목적·역할·작업·관계 수정",
+        "description": "이름과 목적은 필수. roles는 연결된 자산별 부분 수정. tasks와 relations는 생략 시 유지하고 배열을 전달하면 각각 교체한다. 미연결 참조는 404, 만료된 If-Match는 409.",
         "parameters": [
           {
             "name": "environmentId",
@@ -800,7 +800,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -809,13 +809,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "pattern": "^\"[0-9]{1,18}\"$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "작업과관계수정",
+            "description": "현재구성",
             "content": {
               "application/json": {
                 "schema": {
@@ -825,24 +825,26 @@
             },
             "headers": {
               "ETag": {
+                "required": true,
+                "description": "응답 revision을 큰따옴표로 묶은 값",
                 "schema": {
                   "type": "string",
-                  "pattern": "\\S"
+                  "pattern": "^\"[0-9]+\"$"
                 }
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "409": {
-            "$ref": "#/components/responses/Error409"
+            "$ref": "#/components/responses/Phase08Error409"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
         "requestBody": {
@@ -855,7 +857,7 @@
             }
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.3"
       }
     },
     "/environments/{environmentId}/assets": {
@@ -2537,21 +2539,26 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "conditions": {
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "pattern": "\\S",
+              "maxLength": 200
+            },
+            "description": "빈 배열은 아직 확인하지 못한 조건을 나타낸다."
           },
           "assetIds": {
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "\\S"
-            }
+              "pattern": "\\S",
+              "format": "uuid"
+            },
+            "uniqueItems": true
           }
         }
       },
@@ -2586,11 +2593,13 @@
         "properties": {
           "fromAssetId": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "format": "uuid"
           },
           "toAssetId": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "format": "uuid"
           },
           "kind": {
             "type": "string",
@@ -2613,23 +2622,36 @@
         "properties": {
           "purpose": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 120
           },
           "name": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "tasks": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Task"
-            }
+            },
+            "description": "필수 작업 목록. 빈 배열은 모두 제거한다."
           },
           "relations": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Relation"
-            }
+            },
+            "uniqueItems": true,
+            "description": "같은 출발·대상·유형의 중복과 자기 참조 금지"
+          },
+          "roles": {
+            "type": "array",
+            "description": "연결된 자산별 역할 부분 변경. 동일 ID 중복 금지",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "uniqueItems": true
           }
         }
       },

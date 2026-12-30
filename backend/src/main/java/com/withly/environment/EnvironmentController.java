@@ -3,6 +3,8 @@ package com.withly.environment;
 import com.withly.common.Checks;
 import com.withly.common.Listing;
 import com.withly.environment.EnvironmentService.View;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +33,25 @@ class EnvironmentController {
     @GetMapping("/{environmentId}")
     ResponseEntity<View> environment(@PathVariable String environmentId) {
         return result(200,service.get(environmentId));
+    }
+
+    // Setter validation rejects explicit null while omitted collections retain their previous values.
+    static class Patch {
+        public String name;
+        public String purpose;
+        @JsonSetter(nulls=Nulls.FAIL)
+        public List<EnvironmentService.Link> roles;
+        @JsonSetter(nulls=Nulls.FAIL)
+        public List<EnvironmentService.Task> tasks;
+        @JsonSetter(nulls=Nulls.FAIL)
+        public List<EnvironmentService.Relation> relations;
+    }
+
+    @PatchMapping("/{environmentId}")
+    ResponseEntity<View> configure(@PathVariable String environmentId,
+            @RequestBody Patch input,@RequestHeader("If-Match") String match) {
+        var data=new EnvironmentService.Configuration(input.purpose,input.name,input.tasks,input.relations,input.roles);
+        return result(200,service.configure(Checks.id(environmentId),data,Checks.revision(match)));
     }
 
     @PostMapping("/{environmentId}/assets")

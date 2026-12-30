@@ -16,6 +16,12 @@ class Environment {
     Purpose purpose;
     // Membership changes, not global changes, advance the comparison basis.
     long revision;
+    @Column(columnDefinition="json")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    String taskData="[]";
+    @Column(columnDefinition="json")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    String relationData="[]";
     @OneToMany(mappedBy="environment", cascade=CascadeType.PERSIST, orphanRemoval=true)
     @OrderBy("id")
     List<Membership> links=new ArrayList<>();

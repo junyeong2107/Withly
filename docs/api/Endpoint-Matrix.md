@@ -13,9 +13,9 @@ F02·10 P02 T02·09 asset | GET /assets/{assetId} | 보유상세 | - | Asset | 2
 F02·10 P02 T02·09 asset | PATCH /assets/{assetId} | 입력정정 | AssetPatch | Asset | 200
 F02·10 P02 T02·09 asset | DELETE /assets/{assetId} | 보관 | - | - | 204
 F01 P01 T01·02 environment | GET /environments | 목적별조회 | - | *Environment | 200
-F01 P01 T01·02 environment | POST /environments | 환경시작 | Setup | Environment | 201
+F01 P01 T01·02 environment | POST /environments | 환경시작 | EnvironmentCreation | Environment | 201
 F01·07 P02·08 T01·06 environment | GET /environments/{environmentId} | 현재구성 | - | Environment | 200
-F01·07 P02·08 T01·06 environment | PATCH /environments/{environmentId} | 작업과관계수정 | Setup | Environment | 200
+F01·07 P02·08 T01·06 environment | PATCH /environments/{environmentId} | 이름·목적·역할·작업·관계 수정 | Setup | Environment | 200
 F02 P01 T02 environment | POST /environments/{environmentId}/assets | 역할연결 | Link | Environment | 201
 F02 P01 T02 environment | DELETE /environments/{environmentId}/assets/{assetId} | 환경에서분리 | - | - | 204
 F04 P03 T04 changeplan | GET /environments/{environmentId}/plans | 계획목록 | - | *Plan | 200
@@ -54,3 +54,7 @@ F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지�
 ## 09.2 · 보유 자산 관리
 
 실행 범위는 08의 8개, 09.1의 3개, 09.2의 editAsset 및 archive로 13개다. 자산 POST는 AssetRegistration, PATCH는 AssetPatch, DELETE는 204다. [입력 정책](API-Conventions.md).
+
+## 09.3 · 환경 구성과 공유 역할
+
+실행 중인 14개는 08의 8개, 09.1의 탐색 3개, 09.2의 자산 2개, 09.3의 configure 1개다. PATCH /environments/{environmentId}는 Setup → Environment와 ETag를 반환한다. POST /environments는 EnvironmentCreation을 유지한다. [필드와 오류](API-Conventions.md).

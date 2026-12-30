@@ -53,5 +53,9 @@ test('asset updates and archival extend the existing API',()=>{
   const asset = paths['/assets/{assetId}']
   assert.deepEqual([asset.patch,asset.delete].map(op=>[op.operationId,op['x-phase']]),
     [['editAsset','09.2'],['archive','09.2']])
-  assert.equal(operations.filter(op=>op['x-phase']==='09').length,19)
+  const configure=paths['/environments/{environmentId}'].patch
+  assert.equal(configure['x-phase'],'09.3')
+  assert.equal(configure.operationId,'configure')
+  assert.equal(configure.requestBody.content['application/json'].schema.$ref,'#/components/schemas/Setup')
+  assert.equal(operations.filter(op=>op['x-phase']==='09').length,18)
 })

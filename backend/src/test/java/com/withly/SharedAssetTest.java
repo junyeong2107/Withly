@@ -94,6 +94,92 @@ class SharedAssetTest {
         assertEquals(400,call("POST","/assets",json.writeValueAsString(body),key(),0).statusCode());
     }
 
+    private String route(String id) { return "/environments/"+id; }
+
+    @Test
+    void configurationIsScopedAndDetachIsLocal() throws Exception {
+        String a=createAsset(), b=createAsset(), first=createRoom(), second=createRoom();
+        var link=new EnvironmentService.Link(a,"first");
+        spaces.link(first,link,key(),0);
+        spaces.link(first,new EnvironmentService.Link(b,"target"),key(),1);
+        var shared=spaces.link(second,new EnvironmentService.Link(a,"other"),key(),0);
+        var task=new EnvironmentService.Task("read",List.of(),List.of(a,b));
+        var kinds=List.of("installed","connected","depends","uses");
+        var edges=kinds.stream().map(k->new EnvironmentService.Relation(a,b,k)).toList();
+        var role=new EnvironmentService.Link(a,"reader");
+        var data=new EnvironmentService.Configuration(key(),key(),List.of(task),edges,List.of(role));
+        var reply=call("PATCH",route(first),json.writeValueAsString(data),key(),2);
+        assertEquals(200,reply.statusCode(),reply.body());
+        assertEquals("\"3\"",reply.headers().firstValue("ETag").orElseThrow());
+        var result=spaces.get(first);
+        assertEquals(data.purpose(),result.purpose());
+        assertEquals(data.name(),result.name());
+        assertEquals(edges,result.relations());
+        assertTrue(result.assets().contains(role));
+        assertEquals(List.of(task),result.tasks());
+        assertEquals(result,json.readValue(call("GET",route(first),null,key(),0).body(),EnvironmentService.View.class));
+        assertEquals(200,call("PATCH",route(first),json.writeValueAsString(data),key(),3).statusCode());
+        assertEquals(3,spaces.get(first).revision());
+
+        String duplicate=json.writeValueAsString(new EnvironmentService.Configuration(key(),key(),List.of(),
+                List.of(edges.get(0),edges.get(0)),List.of(link)));
+        assertEquals(400,call("PATCH",route(first),duplicate,key(),3).statusCode());
+        assertEquals(result,spaces.get(first));
+        var duplicateName=new EnvironmentService.Configuration(key(),shared.name(),List.of(),List.of(),List.of(link));
+        assertEquals(409,call("PATCH",route(first),json.writeValueAsString(duplicateName),key(),3).statusCode());
+        assertEquals(result,spaces.get(first));
+        assets.archive(a,0);
+        var extra=new EnvironmentService.Configuration(data.purpose(),data.name(),List.of(task,
+                new EnvironmentService.Task("new",List.of(),List.of(a))),edges,List.of());
+        assertEquals(409,call("PATCH",route(first),json.writeValueAsString(extra),key(),3).statusCode());
+        assertEquals(result,spaces.get(first));
+        spaces.detach(first,a,3);
+        var remaining=spaces.get(first);
+        assertEquals(4,remaining.revision());
+        assertEquals(List.of(b),remaining.tasks().get(0).assetIds());
+        assertTrue(remaining.relations().isEmpty());
+        assertEquals(shared,spaces.get(second));
+        assertEquals("archived",assets.get(a).status());
+    }
+
+    @Test
+    void configurationRejectsOtherWorkspacesAndUnlinkedReferences() throws Exception {
+        String id=createRoom(), other=key(), asset=key(), goal=key(), foreign=key();
+        sql.update("INSERT INTO workspace(id) VALUES (?)",other);
+        sql.update("INSERT INTO asset(id,workspace_id,name,kind) VALUES(?,?,?,?)",asset,other,"private","ai");
+        sql.update("INSERT INTO purpose(id,workspace_id,name) VALUES(?,?,?)",goal,other,"private");
+        sql.update("INSERT INTO environment(id,workspace_id,purpose_id,name) VALUES(?,?,?,?)",foreign,other,goal,"private");
+        String base="{\"name\":\"safe\",\"purpose\":\"test\"";
+        assertEquals(400,call("PATCH",route(id),base+",\"tasks\":null}",key(),0).statusCode());
+        assertEquals(404,call("PATCH",route(foreign),base+"}",key(),0).statusCode());
+        for(String target:List.of(asset,createAsset())){
+            for(String field:List.of(
+                    "\"tasks\":[{\"name\":\"x\",\"conditions\":[],\"assetIds\":[\""+target+"\"]}]",
+                    "\"roles\":[{\"assetId\":\""+target+"\",\"role\":\"x\"}]",
+                    "\"relations\":[{\"fromAssetId\":\""+target+"\",\"toAssetId\":\""+key()+"\",\"kind\":\"uses\"}]")){
+                assertEquals(404,call("PATCH",route(id),base+","+field+"}",key(),0).statusCode());
+            }
+        }
+        assertEquals(0,spaces.get(id).revision());
+    }
+
+    @Test
+    void simultaneousConfigurationUsesOneRevision() throws Exception {
+        String room=createRoom();
+        var start=new CountDownLatch(1);
+        try(var pool=Executors.newFixedThreadPool(2)){
+            Callable<Integer> run=()->{
+                start.await();
+                return call("PATCH",route(room),json.writeValueAsString(new EnvironmentService.Setup(key(),key())),key(),0).statusCode();
+            };
+            var a=pool.submit(run);
+            var b=pool.submit(run);
+            start.countDown();
+            assertEquals(List.of(200,409),Stream.of(a.get(10,TimeUnit.SECONDS),b.get(10,TimeUnit.SECONDS)).sorted().toList());
+        }
+        assertEquals(1,spaces.get(room).revision());
+    }
+
     private String key(){ return UUID.randomUUID().toString(); }
     private String createAsset(){
         return assets.register(new AssetService.Input("공용 의자 🎶","physical"),key()).id();

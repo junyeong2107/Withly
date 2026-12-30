@@ -2,6 +2,7 @@ import React, {useRef, useState} from 'react'
 import {AnimatePresence, motion, useIsPresent, useReducedMotion} from 'motion/react'
 import {Link} from 'react-router'
 import {useLibrary} from './library'
+import {Configuration} from './Configuration'
 import {Pixel} from '../shared/Pixel'
 
 export const types = {physical:'실물',software:'소프트웨어',service:'디지털 서비스',ai:'AI 도구'}
@@ -63,14 +64,19 @@ export function Entry({path,action,revision,children,open=false,onClose}){
 export function Room({room,assets,rooms,review}){
   const {save,busy} = useLibrary()
   const path = 'environments/' + room.id + '/assets'
+  const [editing,setEditing]=useState(false)
   const available = assets.filter(item => item.status!=='archived' && !room.assets.some(link => link.assetId === item.id))
   function detach(id){
-    if (window.confirm('이 환경에서만 연결을 해제할까요? 원본 자산과 다른 환경의 연결은 유지됩니다.')) {
+    const tasks=room.tasks.filter(task=>task.assetIds.includes(id)).map(task=>task.name)
+    const edges=room.relations.filter(edge=>edge.fromAssetId===id || edge.toAssetId===id)
+    const impact='작업 '+(tasks.join(', ') || '없음')+' · 관계 '+edges.length+'개. 작업은 남고 이 자산의 작업 연결과 관련 관계는 삭제됩니다.\n'
+    if (window.confirm(impact+'이 환경에서만 연결을 해제할까요? 원본 자산과 다른 환경의 연결은 유지됩니다.')) {
       save(path + '/' + id, undefined, room.revision)
     }
   }
   return <article aria-label={room.name} className="work">
     <div className="scene"><h2>{room.name}</h2><p>{room.purpose}</p></div>
+    <Configuration key={room.revision} room={room} assets={assets} editing={editing} setEditing={setEditing}/>
     {review && <p>연결을 해제하면 이 환경의 역할만 사라집니다. 함께 쓰는 환경의 역할은 그대로 유지됩니다.</p>}
     <h3>{review?'변경 전 연결 확인':'구성 자산'} · {room.assets.length}</h3>
     {!room.assets.length && <p className="empty">연결한 자산이 없습니다.</p>}
@@ -82,12 +88,12 @@ export function Room({room,assets,rooms,review}){
         <div><strong>{asset?.status==='archived' && '[보관] '}{asset?.name || '다시 조회하세요'}</strong>
           <p>역할 · <span>{role}</span></p>
           {others.length>0 && <div className="relations">함께 사용 {others.map(other=>
-            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name}</Link>)}</div>}
+            <Link key={other.id} to={'?room='+other.id+(review?'&review=1':'')}>{other.name} · {other.assets.find(link=>link.assetId===assetId).role}</Link>)}</div>}
         </div>
-        <button className="detach" disabled={busy} onClick={() => detach(assetId)}>연결 해제</button>
+        <button className="detach" disabled={busy || editing} onClick={() => detach(assetId)}>연결 해제</button>
       </div>
     })}
-    {available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>
+    {!editing && available.length > 0 && <Entry path={path} action="자산 연결" revision={room.revision}>
       <label>보유 자산<select name="assetId" required defaultValue="">
         <option disabled value="">선택하세요</option>
         {available.map(item => <option key={item.id} value={item.id}>{item.name} · {types[item.type]} · {item.id.slice(0,6)}</option>)}

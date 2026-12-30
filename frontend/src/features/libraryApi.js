@@ -14,7 +14,7 @@ export async function writeLibrary(path, data, revision) {
   if (data === undefined) return request(path, {method:'DELETE', headers})
 
   const body = JSON.stringify(data)
-  if (revision !== undefined && path.startsWith('assets/')) {
+  if (revision !== undefined && /^(assets|environments)\/[^/]+$/.test(path)) {
     headers['Content-Type'] = 'application/json'
     return request(path, {method:'PATCH', headers, body})
   }
