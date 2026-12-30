@@ -35,3 +35,7 @@ V4__asset_details는 asset에 manufacturer, model, version, edition, plan_name, 
 ## 09.3 · 환경 구성과 공유 역할
 
 V5는 environment.task_data와 relation_data를 JSON 배열로 추가한다. 이전 환경은 빈 배열로 읽고 기존 revision과 membership은 유지한다. Task는 name, conditions, assetIds이며 미확인은 conditions=[]다. 방향 관계는 fromAssetId, toAssetId, kind로 한정한다. 멤버별 현재 역할은 membership.role_name에만 저장한다. 환경 단위 잠금 안에서 소유 범위와 멤버를 검사한다. JSON 내부 참조의 무결성은 서비스가 검사하므로 직접 SQL로 구성을 변경하지 않는다. 연결 해제는 작업과 무관한 참조를 보존하고 해당 자산 ID와 양 끝 관련 관계만 제거한다.
+
+## 09.4 · 현재 환경 상태 조회
+
+환경, 목적, membership, 자산을 MySQL REPEATABLE READ 단일 읽기 트랜잭션에서 조합한다. 작업·조건과 관계는 V5의 task_data 및 relation_data에 저장된 방향과 순서를 유지한다. 현재 값은 별도 테이블로 복제하지 않는다. 환경 revision은 구성 변경의 기준이고 자산 revision은 모델·버전·보유 정보와 보관 변경의 기준이다. 연결된 보관 행도 포함한다. 다른 작업 공간은 환경, 연결 및 자산 조회에서 각각 제외한다.

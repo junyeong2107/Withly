@@ -103,7 +103,10 @@ async function inspect(response, explicit){
     assert.match(headers['content-type'],/^application\/json/)
     const value = await response.json()
     verify(value,result.content['application/json'].schema)
-    if(result.headers?.ETag) assert.equal(headers.etag,'"'+value.revision+'"')
+    if(status===200 && template==='/environments/{environmentId}' && url.searchParams.get('view')==='current'){
+      assert.equal(headers.etag,undefined)
+      assert.match(headers['cache-control'],/no-store/)
+    } else if(result.headers?.ETag) assert.equal(headers.etag,'"'+value.revision+'"')
     if(headers['next-cursor']) assert.equal(headers['next-cursor'],value.at(-1).id)
     if(response.ok()) observed.add(operation.operationId)
     return value
@@ -164,6 +167,9 @@ async function probeContract(client,tag){
   assert.deepEqual(await send('post',links,201,headers,link),attached)
   await send('post',links,409,{...headers,...match(1)},link,'KEY_REUSED')
   await send('post',links,409,{...token(),...match(1)},link,'INVALID_STATE')
+  const current=await send('get','environments/'+room.id+'?view=current',200)
+  assert.deepEqual(current.environment,attached)
+  assert.deepEqual(current.references,[{asset,role:link.role,shared:[]}])
   const removal=links+'/'+asset.id
   await send('delete',removal,400,{},undefined,'INVALID_INPUT')
   await send('delete',removal,400,{'if-match':'1'},undefined,'INVALID_INPUT')

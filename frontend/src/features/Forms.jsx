@@ -3,6 +3,7 @@ import {AnimatePresence, motion, useIsPresent, useReducedMotion} from 'motion/re
 import {Link} from 'react-router'
 import {useLibrary} from './library'
 import {Configuration} from './Configuration'
+import {CurrentState} from './CurrentState'
 import {Pixel} from '../shared/Pixel'
 
 export const types = {physical:'실물',software:'소프트웨어',service:'디지털 서비스',ai:'AI 도구'}
@@ -76,6 +77,7 @@ export function Room({room,assets,rooms,review}){
   }
   return <article aria-label={room.name} className="work">
     <div className="scene"><h2>{room.name}</h2><p>{room.purpose}</p></div>
+    <CurrentState room={room} editing={editing}/>
     <Configuration key={room.revision} room={room} assets={assets} editing={editing} setEditing={setEditing}/>
     {review && <p>연결을 해제하면 이 환경의 역할만 사라집니다. 함께 쓰는 환경의 역할은 그대로 유지됩니다.</p>}
     <h3>{review?'변경 전 연결 확인':'구성 자산'} · {room.assets.length}</h3>

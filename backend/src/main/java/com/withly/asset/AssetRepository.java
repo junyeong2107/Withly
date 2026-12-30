@@ -9,6 +9,7 @@ import org.springframework.data.repository.Repository;
 interface AssetRepository extends Repository<Asset,String> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<Asset> findLockedByWorkspaceIdAndId(String workspaceId, String id);
+    List<Asset> findByWorkspaceIdAndIdIn(String workspaceId,List<String> ids);
     Asset saveAndFlush(Asset row);
     Optional<Asset> findByWorkspaceIdAndId(String workspaceId, String id);
 

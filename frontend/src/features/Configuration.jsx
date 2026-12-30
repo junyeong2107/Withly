@@ -1,7 +1,7 @@
 import React, {useState} from 'react'
 import {useLibrary} from './library'
 
-const kinds={installed:'설치됨',connected:'연결됨',depends:'의존함',uses:'사용함'}
+export const kinds={installed:'설치됨',connected:'연결됨',depends:'의존함',uses:'사용함'}
 
 function removeAt(rows,index){
   return rows.filter((_,i)=>i!==index)

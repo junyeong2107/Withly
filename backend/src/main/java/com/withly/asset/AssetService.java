@@ -129,6 +129,11 @@ public class AssetService {
                 .map(this::view).orElseThrow(Problem::missing);
     }
 
+    public List<View> referenced(List<String> ids) {
+        if (ids.isEmpty()) return List.of();
+        return repository.findByWorkspaceIdAndIdIn(workspace.id(),ids).stream().map(this::view).toList();
+    }
+
     public List<View> list(Listing query) {
         String anchor=query.cursor()==null?"":get(query.cursor()).name();
         return repository.search(workspace.id(),query.q(),query.cursor(),anchor,query.sort(),

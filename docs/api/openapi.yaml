@@ -754,22 +754,41 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current"
+              ]
+            },
+            "description": "저장된 환경과 현재 자산 정보를 같은 기준에서 조회"
           }
         ],
         "responses": {
           "200": {
-            "description": "현재구성",
+            "description": "기본 Environment 또는 view=current의 CurrentConfiguration. 현재 상태는 no-store이며 environment.revision과 references[].asset.id 및 revision을 함께 사용한다.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Environment"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Environment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CurrentConfiguration"
+                    }
+                  ]
                 }
               }
             },
             "headers": {
               "ETag": {
-                "required": true,
-                "description": "응답 revision을 큰따옴표로 묶은 값",
+                "required": false,
+                "description": "기본 조회에서만 필수. 환경 revision을 쌍따옴표로 감싼 수정 기준",
                 "schema": {
                   "type": "string",
                   "pattern": "^\"[0-9]+\"$"
@@ -3539,6 +3558,74 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        }
+      },
+      "SharedUsage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environmentId",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "role": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 80
+          }
+        }
+      },
+      "CurrentReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset",
+          "role",
+          "shared"
+        ],
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/Asset"
+          },
+          "role": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 80
+          },
+          "shared": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedUsage"
+            }
+          }
+        }
+      },
+      "CurrentConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environment",
+          "references"
+        ],
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentReference"
+            }
           }
         }
       }

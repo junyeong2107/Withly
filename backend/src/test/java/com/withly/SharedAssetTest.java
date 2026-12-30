@@ -305,6 +305,63 @@ class SharedAssetTest {
         assertEquals(count-1,Collections.frequency(codes,409),codes.toString());
     }
 
+    private com.withly.environment.CurrentConfiguration.State currentState(String room) throws Exception {
+        var reply=call("GET",route(room)+"?view=current",null,key(),0);
+        assertEquals(200,reply.statusCode(),reply.body());
+        assertEquals("no-store",reply.headers().firstValue("Cache-Control").orElseThrow());
+        assertTrue(reply.headers().firstValue("ETag").isEmpty());
+        return json.readValue(reply.body(),com.withly.environment.CurrentConfiguration.State.class);
+    }
+
+    @Test
+    void currentStateTracksSharedAssetRevisions() throws Exception {
+        String first=createRoom(), second=createRoom(), a=createAsset(), b=createAsset();
+        var empty=currentState(first);
+        assertEquals(spaces.get(first),empty.environment());
+        assertTrue(empty.references().isEmpty());
+        assertEquals(400,call("GET",route(first)+"?view=draft",null,key(),0).statusCode());
+        spaces.link(first,new EnvironmentService.Link(a,"reader"),key(),0);
+        spaces.link(first,new EnvironmentService.Link(b,"screen"),key(),1);
+        var other=spaces.link(second,new EnvironmentService.Link(a,"writer"),key(),0);
+        var task=new EnvironmentService.Task("edit",List.of(),List.of(a));
+        var edge=new EnvironmentService.Relation(a,b,"uses");
+        var saved=spaces.configure(first,new EnvironmentService.Configuration(key(),key(),List.of(task),
+                List.of(edge),null),2);
+        var base=currentState(first);
+        assertEquals(saved,base.environment());
+        assertEquals(2,base.references().size());
+        var shared=base.references().stream().filter(r->r.asset().id().equals(a)).findFirst().orElseThrow();
+        assertEquals("reader",shared.role());
+        assertEquals(List.of(new com.withly.environment.CurrentConfiguration.Usage(second,other.name(),"writer")),shared.shared());
+        assertNull(shared.asset().model());
+        assertNull(shared.asset().subscription());
+        assertEquals(0,shared.asset().revision());
+
+        String patch=json.writeValueAsString(Map.of("model","M1","version","2","possession","nearby","subscription",false));
+        assertEquals(200,call("PATCH","/assets/"+a,patch,key(),0).statusCode());
+        for (String id:List.of(first,second)) {
+            var snapshot=currentState(id);
+            assertEquals(id.equals(first)?saved:other,snapshot.environment());
+            var latest=snapshot.references().stream().filter(r->r.asset().id().equals(a)).findFirst().orElseThrow().asset();
+            assertEquals(assets.get(a),latest);
+            assertEquals(1,latest.revision());
+            assertEquals("M1",latest.model());
+            assertEquals("2",latest.version());
+            assertEquals("nearby",latest.possession());
+            assertEquals(Boolean.FALSE,latest.subscription());
+        }
+        assets.archive(b,0);
+        var current=currentState(first);
+        assertEquals(saved,current.environment());
+        var archived=current.references().stream().filter(r->r.asset().id().equals(b)).findFirst().orElseThrow();
+        assertEquals("archived",archived.asset().status());
+        assertEquals(1,archived.asset().revision());
+        assertTrue(archived.shared().isEmpty());
+        var ordinary=call("GET",route(first),null,key(),0);
+        assertEquals("\"3\"",ordinary.headers().firstValue("ETag").orElseThrow());
+        assertEquals(saved,json.readValue(ordinary.body(),EnvironmentService.View.class));
+    }
+
     @Test
     void ownerAndConstraints() throws Exception {
         String other=key(), space=createRoom(), asset=key();
@@ -316,6 +373,7 @@ class SharedAssetTest {
         sql.update("INSERT INTO membership VALUES(UUID(),?,?,?,?)",other,foreign,asset,"hidden");
         String link=json.writeValueAsString(new EnvironmentService.Link(createAsset(),"new"));
         for(var reply:List.of(call("GET",route,"",key(),0),
+                call("GET",route+"?view=current",null,key(),0),
                 call("GET","/environments?cursor="+foreign,"",key(),0),
                 call("POST",route+"/assets",link,key(),0),
                 call("DELETE",route+"/assets/"+asset,"",key(),0))){

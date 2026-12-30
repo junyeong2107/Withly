@@ -14,7 +14,7 @@ F02·10 P02 T02·09 asset | PATCH /assets/{assetId} | 입력정정 | AssetPatch 
 F02·10 P02 T02·09 asset | DELETE /assets/{assetId} | 보관 | - | - | 204
 F01 P01 T01·02 environment | GET /environments | 목적별조회 | - | *Environment | 200
 F01 P01 T01·02 environment | POST /environments | 환경시작 | EnvironmentCreation | Environment | 201
-F01·07 P02·08 T01·06 environment | GET /environments/{environmentId} | 현재구성 | - | Environment | 200
+F01·07 P02·08 T01·06 environment | GET /environments/{environmentId} | 현재구성 | view 선택 | Environment 또는 CurrentConfiguration | 200
 F01·07 P02·08 T01·06 environment | PATCH /environments/{environmentId} | 이름·목적·역할·작업·관계 수정 | Setup | Environment | 200
 F02 P01 T02 environment | POST /environments/{environmentId}/assets | 역할연결 | Link | Environment | 201
 F02 P01 T02 environment | DELETE /environments/{environmentId}/assets/{assetId} | 환경에서분리 | - | - | 204
@@ -58,3 +58,7 @@ F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지�
 ## 09.3 · 환경 구성과 공유 역할
 
 실행 중인 14개는 08의 8개, 09.1의 탐색 3개, 09.2의 자산 2개, 09.3의 configure 1개다. PATCH /environments/{environmentId}는 Setup → Environment와 ETag를 반환한다. POST /environments는 EnvironmentCreation을 유지한다. [필드와 오류](API-Conventions.md).
+
+## 09.4 · 현재 환경 상태 조회
+
+실행 작업 14개를 유지한다. 환경 단건 GET에서 view를 생략하면 Environment와 ETag를 반환한다. view=current는 CurrentConfiguration(environment, references)를 반환한다. [조회 기준](API-Conventions.md).

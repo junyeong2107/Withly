@@ -8,6 +8,21 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.Repository;
 
 interface EnvironmentRepository extends Repository<Environment,String> {
+    @Query("""
+        select m.assetId as assetId, e.id as environmentId, e.name as name, m.roleName as role
+        from Membership m join m.environment e
+        where m.workspaceId=:owner and e.workspaceId=:owner and e.id<>:room and m.assetId in :ids
+        order by e.name,e.id
+        """)
+    List<Usage> shared(String owner,String room,List<String> ids);
+
+    interface Usage {
+        String getAssetId();
+        String getEnvironmentId();
+        String getName();
+        String getRole();
+    }
+
     Environment save(Environment entity);
     void flush();
     Optional<Environment> findByWorkspaceIdAndId(String workspaceId,String id);

@@ -1,6 +1,7 @@
 package com.withly.environment;
 
 import com.withly.common.Checks;
+import com.withly.common.Problem;
 import com.withly.common.Listing;
 import com.withly.environment.EnvironmentService.View;
 import com.fasterxml.jackson.annotation.JsonSetter;
@@ -13,7 +14,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/environments")
 class EnvironmentController {
     private final EnvironmentService service;
-    EnvironmentController(EnvironmentService service) { this.service=service; }
+    private final CurrentConfiguration current;
+
+    EnvironmentController(EnvironmentService service,CurrentConfiguration current) {
+        this.service=service;
+        this.current=current;
+    }
 
     private ResponseEntity<View> result(int code, View view) {
         return ResponseEntity.status(code).eTag(String.valueOf(view.revision())).body(view);
@@ -31,7 +37,13 @@ class EnvironmentController {
     }
 
     @GetMapping("/{environmentId}")
-    ResponseEntity<View> environment(@PathVariable String environmentId) {
+    ResponseEntity<?> environment(@PathVariable String environmentId,
+                                  @RequestParam(required=false) String view) {
+        if (view!=null) {
+            if (!view.equals("current")) throw Problem.invalid();
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(current.read(environmentId));
+        }
         return result(200,service.get(environmentId));
     }
 

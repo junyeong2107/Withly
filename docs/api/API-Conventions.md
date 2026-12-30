@@ -41,3 +41,9 @@ S03에서 환경 기준 4에 교체 후보와 전환비를 넣고 비교 시작 
 PATCH /environments/{environmentId}는 최신 단건 ETag를 If-Match로 받고 200 본문과 새 ETag를 반환한다. name과 purpose는 필수다. roles는 기존 연결에 대한 부분 변경이며 생략·빈 배열은 유지한다. tasks와 relations는 각 목록을 보낼 때만 교체한다. 빈 배열은 전부 해제하며 null은 400이다. 작업의 conditions가 비면 미확인으로 둔다. assetIds는 환경에 연결된 ID만 허용한다. fromAssetId → toAssetId와 kind를 합쳐 동일 방향·유형 중복과 자기 참조를 차단한다. 보관된 자산의 기존 참조는 유지하되 다른 작업이나 관계로 새로 연결할 수 없다. 작업 이름은 보관 참조를 대조하는 기준이다. 조건 변경은 가능하다.
 
 형식·중복 400, 소유 범위 밖 또는 미연결 404, 중복 이름·새 보관 참조·오래된 기준 409. STALE_BASE에는 currentRevision을 포함한다. 목록 순서나 실제 값이 바뀌면 한 번만 revision을 증가시킨다. 같은 값으로 다시 저장하면 유지한다. 기존 POST와 연결·해제 경로는 계속 사용한다.
+
+## 09.4 · 현재 환경 상태 조회
+
+GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같은 Asset 필드를 참조별로 제공한다. references에는 이 환경의 역할과 다른 환경의 식별자·이름·역할(shared)만 함께 담는다. 연결이 없는 환경은 200과 references=[]다. 잘못된 view는 400, 소유 범위 밖은 404다. 실패 시 이전 응답으로 대체하지 않는다.
+
+수정 시에는 기본 GET의 ETag를 그대로 사용한다. 현재 상태는 Cache-Control: no-store를 사용하고 ETag를 발급하지 않는다. 환경 revision만으로 공유 자산의 변경을 알 수 없기 때문이다. 같은 환경을 대조할 때 environment.id와 revision, 자산 ID별 revision을 함께 확인한다. 배열 순서를 식별자로 사용하지 않는다. 다른 환경의 표시 이름·역할은 이 기준에 포함되지 않으므로 연결 정보는 조회 시 다시 읽는다.

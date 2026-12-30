@@ -37,3 +37,9 @@ EnvironmentService.link → AssetService.requireActive 및 AssetService.register
 ## 09.3 · 환경 구성과 공유 역할
 
 EnvironmentController.configure → EnvironmentService.configure → 환경 저장소의 작업 공간별 잠금 → 목적과 기존 연결·작업·관계 검증 → AssetService.requireActive(신규 참조 ID 순서) → flush → View로 이어진다. 이름·역할과 조건 목록은 같은 트랜잭션에 저장한다. 자산 원본은 조회·잠금만 한다. Library → Forms.Room → Configuration → library.save → libraryApi가 단건 PATCH를 전송한다. 연결 POST와 해제 DELETE는 별도 경로다. 기존 Jackson과 Hibernate를 사용한다.
+
+## 09.4 · 현재 환경 상태 조회
+
+Room → CurrentState → shared/api.request → EnvironmentController → CurrentConfiguration.read로 이어진다. 기존 EnvironmentService.get으로 소유권과 환경을 확인한 뒤 AssetService.referenced와 EnvironmentRepository.shared가 같은 작업 공간의 자산과 다른 환경별 역할만 일괄 조회한다. 자산 모듈 내부 저장소는 공개하지 않는다. 환경의 작업·방향 관계와 AssetService.View를 재사용한다. 모듈이나 의존성을 추가하지 않았다.
+
+향후 analysis와 changeplan은 공개 읽기 서비스의 State를 입력으로 사용할 수 있다. 사용자 입력 초안과 조회 결과는 분리하며 가상 변경을 이 조회에 덧씌우지 않는다. 평가·계획을 저장하거나 판정하는 호출은 없다.
