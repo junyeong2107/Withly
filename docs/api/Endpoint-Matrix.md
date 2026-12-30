@@ -45,4 +45,8 @@ openapi.yaml의 x-phase 08은 자산·환경 목록과 개별 조회, 각각 등
 
 ## 09.1 · 실행 중인 읽기 계약
 
-위 F03의 search → CatalogService.search, item → CatalogService.item, categories → CatalogService.categories를 구현했다. [매개변수·응답](API-Conventions.md) · [OpenAPI](openapi.yaml) · [검증](../reports/Phase-09.1.md). 실행 중인 작업은 08의 8개와 09.1의 3개다. 나머지 21개는 후속 승인 대상이다.
+위 F03의 search → CatalogService.search, item → CatalogService.item, categories → CatalogService.categories(기본) 또는 CatalogService.explore(view=explore)를 구현했다. [매개변수·응답](API-Conventions.md) · [OpenAPI](openapi.yaml) · [검증](../reports/Phase-09.1.md). 실행 중인 작업은 08의 8개와 09.1의 3개다. 나머지 21개는 후속 승인 대상이다.
+
+## 09.1 · 읽기 동작 세 개의 확장
+
+F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지원한다. categories의 기본 응답은 Category 배열이고 view=explore 단독이면 CatalogExplorer다. item은 같은 후보의 원본 DTO다. 기존 11개 작업 유지. [상세 계약](openapi.yaml) · [시험](../reports/Catalog-Discovery.md)

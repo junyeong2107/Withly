@@ -14,7 +14,7 @@
       "get": {
         "operationId": "search",
         "summary": "표본검색",
-        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다.",
+        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다. q는 공백과 대소문자를 무시한 이름·버전·관련어의 리터럴 부분 일치. type, kind, purpose는 같은 키 OR, 키 사이 AND. type이 있으면 모든 kind의 상위가 포함돼야 한다. 알 수 없는 값과 계층 충돌은 400, 현재 조건에 없는 UUID 커서는 404.",
         "parameters": [
           {
             "name": "q",
@@ -24,7 +24,7 @@
               "pattern": "\\S",
               "maxLength": 100
             },
-            "description": "이름 또는 모델·버전 리터럴 부분 검색. 양끝 공백을 제거한다."
+            "description": "공백과 대소문자를 제외한 이름·모델·버전·관련 검색어의 리터럴 부분 일치. 빈 입력은 키 생략."
           },
           {
             "name": "cursor",
@@ -60,14 +60,54 @@
           {
             "name": "type",
             "in": "query",
+            "description": "유형 코드. 한 값은 기존 type 형식이다. 같은 유형 축에서 반복하면 합집합을 조회한다.",
+            "style": "form",
+            "explode": true,
             "schema": {
-              "type": "string",
-              "enum": [
-                "physical",
-                "software",
-                "ai",
-                "service"
-              ]
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "physical",
+                  "software",
+                  "ai",
+                  "service"
+                ]
+              }
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "세부 분류 코드",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "description": "이용 목적 코드",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
             }
           }
         ],
@@ -150,7 +190,7 @@
       "get": {
         "operationId": "categories",
         "summary": "유형조회",
-        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다.",
+        "description": "F03 P10 T03 catalog · 읽기 전용. 자체 가상 표본만 공개한다. 작업 공간의 실제 자산과 독립적이다. view=explore 단독이면 공개 표본과 연결된 선택지와 검색 예시를 반환한다. 응답에 집계와 비공개 전용 분류를 싣지 않는다.",
         "parameters": [
           {
             "name": "q",
@@ -197,6 +237,17 @@
               ],
               "default": "id"
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "description": "다른 필드와 함께 사용할 수 없다. 생략하면 기존 Category 배열.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "explore"
+              ]
+            }
           }
         ],
         "responses": {
@@ -205,10 +256,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Category"
-                  }
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Category"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/CatalogExplorer"
+                    }
+                  ]
                 }
               }
             },
@@ -3221,6 +3279,90 @@
             "maxLength": 100
           }
         }
+      },
+      "ExploreLabel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogKind": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parent"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogExplorer": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreLabel"
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogKind"
+            }
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreLabel"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "required": [
+          "types",
+          "kinds",
+          "purposes",
+          "examples"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {

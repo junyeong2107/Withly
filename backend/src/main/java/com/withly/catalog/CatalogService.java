@@ -7,7 +7,6 @@ import com.withly.common.Problem;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,19 +46,29 @@ public class CatalogService {
         return TYPES.stream().filter(c->c.id().equals(id)).findFirst().orElseThrow(Problem::invalid);
     }
 
-    public List<Item> search(Listing query,String type) {
-        if (type!=null) category(type);
-        String anchor=query.cursor()==null ? "" : visible(query.cursor(),type,query.q()).name;
-        return repository.search(type,query.q(),query.sort(),query.cursor(),anchor,
-                PageRequest.of(0,query.limit()+1)).stream().map(this::view).toList();
+    public CatalogOptions explore() {
+        var kinds=repository.visibleKinds();
+        return new CatalogOptions(typesFor(kinds),kinds,repository.visiblePurposes(),repository.examples());
+    }
+
+    private List<CatalogOptions.Label> typesFor(List<CatalogOptions.Kind> kinds) {
+        return TYPES.stream().filter(t->kinds.stream().anyMatch(k->k.parent().equals(t.id())))
+                .map(t->new CatalogOptions.Label(t.id(),t.name())).toList();
+    }
+
+    public List<Item> search(CatalogQuery query) {
+        var branches = query.types().isEmpty() && query.kinds().isEmpty()
+                ? List.<CatalogOptions.Kind>of() : repository.visibleKinds();
+        var goals = query.purposes().isEmpty() ? List.<CatalogOptions.Label>of() : repository.visiblePurposes();
+        query.validate(typesFor(branches),branches,goals);
+        var cursor=query.page().cursor();
+        var anchor=cursor==null ? null : repository.findVisible(cursor,query).orElseThrow(Problem::missing);
+        return repository.search(query,anchor).stream().map(this::view).toList();
     }
 
     public Item item(String id) {
-        return view(visible(Checks.id(id),null,""));
-    }
-
-    private CatalogItem visible(String id,String type,String q) {
-        return repository.findVisible(id,type,q).orElseThrow(Problem::missing);
+        var plain=CatalogQuery.parse(new org.springframework.util.LinkedMultiValueMap<>(),true);
+        return view(repository.findVisible(Checks.id(id),plain).orElseThrow(Problem::missing));
     }
 
     private Item view(CatalogItem row) {

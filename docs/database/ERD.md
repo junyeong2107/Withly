@@ -30,3 +30,7 @@ erDiagram
 ## 09.1 실제 적용
 
 위 CatalogItem과 Asset의 관계는 목표 모델이다. [V2](../../backend/src/main/resources/db/migration/V2__catalog.sql)는 독립적인 catalog_item에 검수 근거를 함께 저장한다. 업무 테이블로 향하는 외래키와 반대 방향의 FK는 없다. 자산·환경·연결과 V1의 요청 이력은 그대로 유지한다. [열 정의](Data-Dictionary.md) · [공개 제한](Data-Integrity.md)
+
+### 09.1 · 조회 전용 확장
+
+catalog_item 1:N catalog_term. catalog_item N:M catalog_kind는 catalog_item_kind를, catalog_item N:M catalog_purpose는 catalog_item_purpose를 통한다. 상위 코드는 catalog_item.item_type과 catalog_kind.item_type에서 일치해야 한다. 목적은 여러 상위 유형을 가로지른다. 환경의 purpose 표와 catalog_purpose는 독립된 식별 공간이다. 연결 분류·목적의 표시명 변경은 URL의 안정 코드에 영향을 주지 않는다.

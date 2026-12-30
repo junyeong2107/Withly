@@ -23,3 +23,7 @@ V1__shared_assets.sql 기준 workspace는 서버가 지정한다. purpose를 범
 
 - id는 정규 UUID, name은 이름, item_type은 physical·software·ai·service다. 카테고리 id는 같은 코드이고 한글 이름은 CatalogService의 네 가지 고정 값이다. version은 모델 또는 버전으로 누락 가능하다. 같은 이름의 서로 다른 모델은 별도 id를 쓴다. known_conditions는 확인된 조건을 담은 JSON 문자열 배열이다. 빈 배열이면 조건 미확인이다.
 - V2 표본의 source_kind는 fixture, rights는 자체 작성 · 가상 검수용이다. checked_on은 확인일, edition은 근거 판본, region은 적용 지역이다. 자료 자체를 검수 근거로 삼아 외부 URL이 없다. 선택값 미확인 시 응답에서 생략한다. 공개 여부 released는 내부 열이다. 공개 상태와 재배포 권한이 모두 확인된 자체 가상 표본만 현재 범위에서 노출할 수 있다. 개인 근거와 실제 제품 자료의 공개 절차는 별도다.
+
+## 09.1 탐색 · V3 (상단의 유형 고정 및 표본 수는 V2 이력)
+
+catalog_item.item_type은 기존 네 코드다. catalog_kind.id와 catalog_purpose.id는 각 축의 소문자 코드다. catalog_kind.item_type은 상위 1개다. catalog_item_kind의 (item_id, kind_id)와 catalog_item_purpose의 (item_id, purpose_id)는 각각 복합 기본키다. 전자는 item_type까지 두 부모와 각각 대조한다. V3의 catalog_item(id,item_type) 고유 인덱스는 이 외래키를 지원한다. 역방향 인덱스는 선택 분류부터 공개 항목을 찾는다. catalog_term(item_id,term)은 직접 작성한 별칭이다. 원본 공개 여부와 권리·근거·판본·검증일·지역 및 조건은 catalog_item에 남긴다. 미확인은 null 또는 빈 조건으로 보존한다. 검수 예시는 실제로 조회할 수 있는 공개 term에서 선택한다. [검수 설계](../reports/Catalog-Discovery.md)

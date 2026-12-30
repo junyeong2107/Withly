@@ -76,11 +76,11 @@ class CatalogTest {
     @Test
     void traversalAndTies() throws Exception {
         for(String path:List.of(ITEMS,"/categories")){
-            assertEquals(get(path),get(path+"?sort=id&limit=100"));
+            assertEquals(get(path+"?sort=id&limit=20"),get(path));
             for(String sort:List.of("id","name")){
                 var ids=new LinkedHashSet<String>();
                 String cursor="";
-                var all=get(path+"?sort="+sort);
+                var all=get(path+"?limit=100&sort="+sort);
                 for(var row:all){
                     var reply=read(path+"?sort="+sort+"&limit=1"+cursor,200);
                     var page=json.readTree(reply.body());
@@ -132,7 +132,67 @@ class CatalogTest {
                     ()->db.update("UPDATE catalog_item SET released=1 WHERE id=?",id));
             assertEquals(3819,((java.sql.SQLException)rejected.getMostSpecificCause()).getErrorCode());
         } finally {
+            db.update("DELETE FROM catalog_term WHERE item_id=?",id);
+            db.update("DELETE FROM catalog_item_kind WHERE item_id=?",id);
+            db.update("DELETE FROM catalog_item_purpose WHERE item_id=?",id);
+            db.update("DELETE FROM catalog_kind WHERE id='draft-only'");
+            db.update("DELETE FROM catalog_purpose WHERE id='hidden-only'");
             db.update("DELETE FROM catalog_item WHERE id=?",id);
         }
+    }
+
+    @Test
+    void discoveryFiltersAndPaginationUseTheWholePublicSet() throws Exception {
+        var menu=get("/categories?view=explore");
+        assertEquals(4,menu.path("types").size());
+        assertEquals(20,menu.path("kinds").size());
+        assertEquals(6,menu.path("purposes").size());
+        assertEquals(6,menu.path("examples").size());
+        for(var example:menu.path("examples")) assertFalse(get(ITEMS+search(example.asString())).isEmpty());
+        for(var kind:menu.path("kinds")) {
+            String parent=kind.path("parent").asString();
+            var hits=get(ITEMS+"?kind="+kind.path("id").asString());
+            assertFalse(hits.isEmpty());
+            for(var hit:hits) assertEquals(parent,hit.path("type").asString());
+        }
+        for(var purpose:menu.path("purposes")) {
+            assertFalse(get(ITEMS+"?purpose="+purpose.path("id").asString()).isEmpty());
+        }
+        assertEquals(get(ITEMS+search("영상 편집")),get(ITEMS+search(" 영상   편 집 ")));
+        assertEquals(get(ITEMS+search("CloudStorage")),get(ITEMS+search("cLOud  storage")));
+        assertFalse(get(ITEMS+search("CloudStorage")).isEmpty());
+        assertEquals(1,get(ITEMS+search("NT-1")).size());
+        assertTrue(get(ITEMS+"?kind=camera&purpose=living").isEmpty());
+        var types=new HashSet<String>();
+        var ids=new HashSet<String>();
+        for (var i:get(ITEMS+"?purpose=media&limit=100")) {
+            assertTrue(ids.add(i.path("id").asString()));
+            types.add(i.path("type").asString());
+        }
+        assertEquals(Set.of("physical","software","ai","service"),types);
+        String filter="?type=physical&type=software&kind=camera&kind=editor&purpose=music&purpose=media";
+        for(var order:List.of("id","name")) {
+            String first=ITEMS+filter+"&sort="+order;
+            var whole=get(first);
+            assertTrue(whole.size()>=4);
+            int position=0;
+            String key="";
+            do {
+                var response=read(first+"&limit=2"+key,200);
+                for(var item:json.readTree(response.body())) assertEquals(whole.get(position++),item);
+                key=response.headers().firstValue("Next-Cursor").map(id->"&cursor="+id).orElse("");
+                assertTrue(position<=whole.size());
+            } while(!key.isEmpty());
+            assertEquals(whole.size(),position);
+        }
+        for(String bad:List.of("type=missing","type=ai&type=","kind=no-such","purpose=unknown","purpose=",
+                "type=ai&kind=editor","q=a&q=b","type=ai,software","kind=CAMERA","kind=%25","kind=camera&sort=price")) {
+            read(ITEMS+"?"+bad,400);
+        }
+        assertEquals(get(ITEMS+"?kind=camera"),get(ITEMS+"?kind=camera&kind=camera"));
+        read("/categories?view=explore&sort=id",400);
+        read("/categories?view=hidden",400);
+        String hiddenAnchor=get(ITEMS+"?kind=camera").get(0).path("id").asString();
+        read(ITEMS+"?purpose=study&cursor="+hiddenAnchor,404);
     }
 }
