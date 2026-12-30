@@ -1,4 +1,4 @@
-async function send(path, options = {}) {
+export async function send(path, options = {}) {
   const response = await fetch('/api/v1/' + path, options)
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))

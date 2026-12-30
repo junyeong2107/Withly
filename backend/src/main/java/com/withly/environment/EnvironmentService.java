@@ -22,8 +22,12 @@ public class EnvironmentService {
     public record Task(String name,List<String> conditions,List<String> assetIds) {}
     public record Relation(String fromAssetId,String toAssetId,String kind) {}
     public record Configuration(String purpose,String name,List<Task> tasks,List<Relation> relations,List<Link> roles) {}
+    public record Proof(String target,String requirement,String outcome,String note,
+                        Source source,String nextCheck,String ruleVersion) {}
+    public record Evidence(long environmentRevision,Map<String,Long> assetRevisions,List<Proof> proofs) {}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record View(String id,String name,String purpose,long revision,List<Link> assets,
-                       List<Task> tasks,List<Relation> relations) {}
+                       List<Task> tasks,List<Relation> relations,Evidence evidence) {}
 
     private final EnvironmentRepository environments;
     private final PurposeRepository purposes;
@@ -95,7 +99,8 @@ public class EnvironmentService {
 
     private View view(Environment e) {
         var links=links(e);
-        return new View(e.id,e.name,e.purpose.name(),e.revision,links,tasks(e),relations(e));
+        return new View(e.id,e.name,e.purpose.name(),e.revision,links,tasks(e),relations(e),
+                e.evidence==null?null:json.readValue(e.evidence,Evidence.class));
     }
 
     @Transactional
@@ -154,6 +159,39 @@ public class EnvironmentService {
             var row=env.links.stream().filter(m->m.assetId.equals(id)).findFirst().orElseThrow();
             row.roleName=Checks.text(link.role(),80);
         }
+    }
+
+    @Transactional
+    public View recordEvidence(String id,long revision,Evidence input,String name,String purpose) {
+        return modify(id,revision,env->{
+            var view=view(env);
+            if (!view.name().equals(name) || !view.purpose().equals(purpose) || input.environmentRevision()!=revision
+                    || input.proofs()==null || input.proofs().size()>500 || input.assetRevisions()==null) throw Problem.invalid();
+            var ids=view.assets().stream().map(Link::assetId).toList();
+            var versions=assets.referenced(ids).stream().collect(Collectors.toMap(AssetService.View::id,AssetService.View::revision));
+            if (!versions.equals(input.assetRevisions())) throw Problem.conflict("STALE_BASE","자산 정보를 다시 조회하세요.",revision);
+            Set<String> allowed=new HashSet<>();
+            for (int i=0;i<view.relations().size();i++) allowed.add("R:"+i);
+            for (int i=0;i<view.tasks().size();i++) {
+                var t=view.tasks().get(i);
+                for (int j=0;j<t.conditions().size();j++)
+                    for (String asset:t.assetIds()) allowed.add("T:"+i+":"+j+":"+asset);
+            }
+            for (var proof:input.proofs()) {
+                if (proof==null || proof.target()==null || !allowed.contains(proof.target()) ||
+                        proof.outcome()==null || !Set.of("pass","fail","conditional","excluded","ended","unknown","success","failure")
+                                .contains(proof.outcome()) || proof.source()==null) throw Problem.invalid();
+                Checks.text(proof.requirement(),200);
+                Checks.text(proof.note(),400);
+                Checks.text(proof.ruleVersion(),50);
+                if (proof.nextCheck()!=null) Checks.text(proof.nextCheck(),200);
+                if (proof.outcome().equals("conditional") && proof.nextCheck()==null) throw Problem.invalid();
+            }
+            if (input.proofs().isEmpty() && env.evidence==null) return;
+            env.revision++;
+            env.evidence=input.proofs().isEmpty()?null:
+                    json.writeValueAsString(new Evidence(env.revision,versions,input.proofs()));
+        });
     }
 
     @Transactional

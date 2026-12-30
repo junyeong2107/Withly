@@ -17,6 +17,9 @@ class Asset {
     String planName;
     String possession;
     Boolean subscription;
+    @Column(columnDefinition="json")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    String charges;
     boolean archived;
     @Version long revision;
 

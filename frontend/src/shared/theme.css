@@ -259,3 +259,10 @@ header nav a svg,.primary svg{width:18px;height:18px}
   @keyframes enter{from{opacity:.65;transform:translateY(5px)}}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.analysis :is(p,strong,summary,li,label,h4){overflow-wrap:anywhere}
+.analysis fieldset{display:grid;gap:12px;min-width:0}
+.analysis summary{cursor:pointer;padding-block:12px;font-weight:600}
+.analysis button{justify-self:start}
+.analysis ul{list-style:disc;padding-inline-start:20px}
+.analysis .detail{margin-block:10px;border-inline-start:2px solid var(--line)}
+.analysis label{display:block;min-width:0}

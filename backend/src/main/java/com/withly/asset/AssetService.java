@@ -4,6 +4,7 @@ import com.withly.common.*;
 import com.withly.catalog.CatalogService;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;
@@ -15,7 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AssetService {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Input(String name, String type, String itemId, String manufacturer, String model,
-                        String version, String edition, String planName, String possession, Boolean subscription) {
+                        String version, String edition, String planName, String possession, Boolean subscription,List<Charge> charges) {
+        public Input(String name,String type,String itemId,String manufacturer,String model,String version,
+                     String edition,String planName,String possession,Boolean subscription) {
+            this(name,type,itemId,manufacturer,model,version,edition,planName,possession,subscription,null);
+        }
         public Input(String name,String type) {
             this(name,type,null,null,null,null,null,null,null,null);
         }
@@ -23,13 +28,15 @@ public class AssetService {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record View(String id,String name,String type,long revision,String status,String itemId,
                        String manufacturer,String model,String version,String edition,String planName,
-                       String possession,Boolean subscription) {}
+                       String possession,Boolean subscription,List<Charge> charges) {}
+    private final ObjectMapper json;
     private final CatalogService catalog;
     private final AssetRepository repository;
     private final Workspace workspace;
     private final Receipts receipts;
 
-    public AssetService(AssetRepository repository, Workspace workspace, Receipts receipts, CatalogService catalog) {
+    public AssetService(AssetRepository repository, Workspace workspace, Receipts receipts, CatalogService catalog, ObjectMapper json) {
+        this.json=json;
         this.catalog=catalog;
         this.repository=repository;
         this.workspace=workspace;
@@ -65,6 +72,11 @@ public class AssetService {
         row.planName=optional(input.planName());
         row.possession=optional(input.possession());
         row.subscription=input.subscription();
+        if (input.charges()!=null) {
+            if (input.charges().size()>100 || input.charges().stream().anyMatch(java.util.Objects::isNull))
+                throw Problem.invalid();
+            row.charges=json.writeValueAsString(input.charges());
+        }
     }
 
     private Asset lock(String id) {
@@ -104,8 +116,17 @@ public class AssetService {
         var row=current(id,revision);
         active(row);
         if (!patch.isObject() || patch.isEmpty() || !Set.of("name","type","itemId","manufacturer",
-                "model","version","edition","planName","possession","subscription").containsAll(patch.propertyNames()))
+                "model","version","edition","planName","possession","subscription","charges").containsAll(patch.propertyNames()))
             throw Problem.invalid();
+        List<Charge> charges=null;
+        if (patch.has("charges")) {
+            if (!patch.get("charges").isArray()) throw Problem.invalid();
+            try {
+                charges=java.util.Arrays.asList(json.treeToValue(patch.get("charges"),Charge[].class));
+            } catch (tools.jackson.core.JacksonException failure) {
+                throw Problem.invalid();
+            }
+        }
         Boolean subscription=row.subscription;
         if (patch.has("subscription")) {
             var value=patch.get("subscription");
@@ -120,7 +141,7 @@ public class AssetService {
         apply(row,new Input(field(patch,"name",row.name),type,retain?null:itemId,
                 field(patch,"manufacturer",row.manufacturer),field(patch,"model",row.model),
                 field(patch,"version",row.version),field(patch,"edition",row.edition),
-                field(patch,"planName",row.planName),field(patch,"possession",row.possession),subscription));
+                field(patch,"planName",row.planName),field(patch,"possession",row.possession),subscription,charges));
         return view(repository.saveAndFlush(row));
     }
 
@@ -142,6 +163,7 @@ public class AssetService {
 
     private View view(Asset row) {
         return new View(row.id,row.name,row.kind,row.revision,row.archived?"archived":"owned",row.itemId,
-                row.manufacturer,row.model,row.version,row.edition,row.planName,row.possession,row.subscription);
+                row.manufacturer,row.model,row.version,row.edition,row.planName,row.possession,row.subscription,
+                row.charges==null?null:List.of(json.readValue(row.charges,Charge[].class)));
     }
 }

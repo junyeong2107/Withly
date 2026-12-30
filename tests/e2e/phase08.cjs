@@ -39,8 +39,9 @@ function verify(value, schema){
     assert(value && typeof value==='object' && !Array.isArray(value))
     for(const key of schema.required || []) assert(Object.hasOwn(value,key),key)
     for(const [key,item] of Object.entries(value)){
-      assert(Object.hasOwn(schema.properties,key) || schema.additionalProperties !== false,key)
-      if(Object.hasOwn(schema.properties,key)) verify(item,schema.properties[key])
+      if(Object.hasOwn(schema.properties || {},key)) verify(item,schema.properties[key])
+      else if(typeof schema.additionalProperties==='object') verify(item,schema.additionalProperties)
+      else assert.notEqual(schema.additionalProperties,false,key)
     }
     return
   }
@@ -85,7 +86,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
+  assert.equal(operation['x-phase'],['compatibility','costs','fulfillment'].includes(operation.operationId) ? '09.5' : method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -181,6 +182,12 @@ async function probeContract(client,tag){
     {...setup,tasks:[{name:tag,conditions:[],assetIds:[]}],relations:[]})
   assert.equal(configured.revision,3)
   assert.deepEqual(configured.tasks,[{name:tag,conditions:[],assetIds:[]}])
+  const analysis='environments/'+room.id+'/'
+  assert.deepEqual(await send('get',analysis+'compatibility',200),[])
+  const cost=await send('get',analysis+'costs?start=2026-01-01&endExclusive=2027-01-01',200)
+  assert.equal(cost.status,'partial')
+  const work=await send('get',analysis+'fulfillment',200)
+  assert.equal(work[0].status,'미충족')
   const path='assets/'+asset.id
   const updated=await send('patch',path,200,match(0),{model:tag,subscription:false})
   assert.equal(updated.revision,1)
@@ -582,7 +589,7 @@ async function run(){
   await probeContract(mobile.request,tag)
   await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,14)
+  assert.equal(observed.size,17)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

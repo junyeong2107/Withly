@@ -363,6 +363,60 @@ class SharedAssetTest {
     }
 
     @Test
+    void savedAnalysisUsesCurrentSharedRevisionsAndOnlyDirectReferences() throws Exception {
+        String id=createRoom(), other=createRoom(), path=route(id);
+        String a=createAsset(), b=createAsset(), c=createAsset();
+        for (String asset:List.of(a,b,c)) {
+            assertEquals(200,call("PATCH","/assets/"+asset,"{\"model\":\"m\",\"version\":\"v1\"}",key(),0).statusCode());
+            spaces.link(id,new EnvironmentService.Link(asset,"tool"),key(),spaces.get(id).revision());
+        }
+        var shared=spaces.link(other,new EnvironmentService.Link(a,"remote"),key(),0);
+        var sharedTask=new EnvironmentService.Task("direct task",List.of(),List.of(a));
+        spaces.configure(other,new EnvironmentService.Configuration(shared.purpose(),shared.name(),List.of(sharedTask),null,null),1);
+        var task=new EnvironmentService.Task("compose",List.of("file"),List.of(a,b));
+        var view=spaces.configure(id,new EnvironmentService.Configuration(key(),key(),List.of(task),
+                List.of(new EnvironmentService.Relation(a,b,"uses"),new EnvironmentService.Relation(b,c,"depends")),null),3);
+        var source=new com.withly.common.Source("user","internal",null,java.time.LocalDate.of(2024,1,1),"v1","KR");
+        var proofs=List.of("R:0","T:0:0:"+a,"T:0:0:"+b).stream().map(target->
+                new EnvironmentService.Proof(target,"edition","pass","checked",source,null,"1")).toList();
+        var basis=new EnvironmentService.Evidence(4,Map.of(a,1L,b,1L,c,1L),proofs);
+        var payload=json.writeValueAsString(Map.of("name",view.name(),"purpose",view.purpose(),"evidence",basis));
+        var record=call("PATCH",path,payload,key(),4);
+        assertEquals(200,record.statusCode(),record.body());
+        var edges=call("GET",path+"/compatibility?limit=1",null,key(),0);
+        assertEquals(200,edges.statusCode(),edges.body());
+        assertEquals("호환",json.readTree(edges.body()).get(0).path("status").asText());
+        String cursor=edges.headers().firstValue("Next-Cursor").orElseThrow();
+        var page=call("GET",path+"/compatibility?cursor="+cursor,null,key(),0);
+        assertEquals("미확인",json.readTree(page.body()).get(0).path("status").asText());
+        var jobs=call("GET",path+"/fulfillment",null,key(),0);
+        var list=json.readTree(jobs.body());
+        assertEquals("충족",list.get(0).path("status").asText());
+        var impact=list.valueStream().filter(v->v.path("target").asText().contains(a.substring(0,6))).findFirst().orElseThrow();
+        assertTrue(impact.path("reason").asText().contains("direct task"));
+        assertFalse(impact.path("reason").asText().contains(c.substring(0,6)));
+        String due=path+"/costs?start=2025-01-01&endExclusive=2025-04-01";
+        var missing=call("GET",due,null,key(),0);
+        assertEquals("partial",json.readTree(missing.body()).path("status").asText());
+        var charge=new com.withly.common.Charge(key(),"monthly","KRW",source,"100",java.time.LocalDate.of(2025,1,31),null,null);
+        String update=json.writeValueAsString(Map.of("charges",List.of(charge),"version","v2"));
+        var changed=call("PATCH","/assets/"+a,update,key(),1);
+        assertEquals(200,changed.statusCode(),changed.body());
+        assertEquals(List.of(charge),assets.get(a).charges());
+        assertEquals(5,spaces.get(id).revision());
+        var latest=call("GET",path+"/compatibility",null,key(),0);
+        assertNotEquals(edges.headers().firstValue("Analysis-Base"),latest.headers().firstValue("Analysis-Base"));
+        assertEquals("미확인",json.readTree(latest.body()).get(0).path("status").asText());
+        assertEquals("미확인",json.readTree(call("GET",path+"/fulfillment",null,key(),0).body()).get(0).path("status").asText());
+        for (String room : List.of(id,other)) {
+            var result=call("GET",due.replace(id,room),null,key(),0);
+            assertEquals(300,json.readTree(result.body()).path("knownKRW").asInt());
+        }
+        assertEquals(400,call("GET",path+"/costs?start=2025-02-30&endExclusive=2025-03-01",null,key(),0).statusCode());
+        assertEquals(409,call("PATCH",path,payload.replace("environmentRevision\":4","environmentRevision\":5"),key(),5).statusCode());
+    }
+
+    @Test
     void ownerAndConstraints() throws Exception {
         String other=key(), space=createRoom(), asset=key();
         sql.update("INSERT INTO workspace(id) VALUES (?)",other);
@@ -374,6 +428,9 @@ class SharedAssetTest {
         String link=json.writeValueAsString(new EnvironmentService.Link(createAsset(),"new"));
         for(var reply:List.of(call("GET",route,"",key(),0),
                 call("GET",route+"?view=current",null,key(),0),
+                call("GET",route+"/compatibility",null,key(),0),
+                call("GET",route+"/fulfillment",null,key(),0),
+                call("GET",route+"/costs?start=2025-01-01&endExclusive=2026-01-01",null,key(),0),
                 call("GET","/environments?cursor="+foreign,"",key(),0),
                 call("POST",route+"/assets",link,key(),0),
                 call("DELETE",route+"/assets/"+asset,"",key(),0))){

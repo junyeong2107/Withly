@@ -43,3 +43,9 @@ EnvironmentController.configure → EnvironmentService.configure → 환경 저�
 Room → CurrentState → shared/api.request → EnvironmentController → CurrentConfiguration.read로 이어진다. 기존 EnvironmentService.get으로 소유권과 환경을 확인한 뒤 AssetService.referenced와 EnvironmentRepository.shared가 같은 작업 공간의 자산과 다른 환경별 역할만 일괄 조회한다. 자산 모듈 내부 저장소는 공개하지 않는다. 환경의 작업·방향 관계와 AssetService.View를 재사용한다. 모듈이나 의존성을 추가하지 않았다.
 
 향후 analysis와 changeplan은 공개 읽기 서비스의 State를 입력으로 사용할 수 있다. 사용자 입력 초안과 조회 결과는 분리하며 가상 변경을 이 조회에 덧씌우지 않는다. 평가·계획을 저장하거나 판정하는 호출은 없다.
+
+## 09.5 · 현재 환경 분석
+
+승인된 environment → analysis 방향을 구현했다. AnalysisController → EnvironmentAnalysis → CurrentConfiguration.read에서 같은 저장 상태를 얻는다. environment가 현재 소유 범위에서 공유 작업만 추가로 조회해 입력 레코드로 변환한다. 다른 업무 모듈의 저장소를 analysis에서 접근하지 않는다. Assessment는 관계 판단을 작업 판단에 전달하며 Costs는 조건 판정과 독립적으로 계산한다. 개인 결제와 입력 출처는 common의 Charge·Source 값으로 전달한다. 결제·근거 저장은 기존 asset·environment 트랜잭션을 유지한다.
+
+CurrentState → Analysis → AnalysisInputs와 AssetEditor → AnalysisInputs가 저장 및 조회를 나눈다. HTTP 응답 헤더를 확인하도록 shared/api의 기존 send를 공개했다. 기존 의존성에서만 구현했으며 새 패키지 설치, 버전·잠금 변경은 없다.

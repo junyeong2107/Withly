@@ -793,6 +793,13 @@
                   "type": "string",
                   "pattern": "^\"[0-9]+\"$"
                 }
+              },
+              "Analysis-Base": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "view=current 조회에서 환경 및 자산의 저장 기준을 확인한다."
               }
             }
           },
@@ -1563,7 +1570,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -1579,7 +1586,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -1596,7 +1603,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ]
             }
           }
         ],
@@ -1619,20 +1629,28 @@
                   "type": "string",
                   "pattern": "\\S"
                 }
+              },
+              "Analysis-Base": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "현재 환경 및 자산 revision 결합 기준"
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.5"
       }
     },
     "/environments/{environmentId}/costs": {
@@ -1647,7 +1665,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -1678,19 +1696,29 @@
                   "$ref": "#/components/schemas/Cost"
                 }
               }
+            },
+            "headers": {
+              "Analysis-Base": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "현재 환경 및 자산 revision 결합 기준"
+              }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.5"
       }
     },
     "/environments/{environmentId}/fulfillment": {
@@ -1705,7 +1733,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -1721,7 +1749,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "format": "uuid"
             }
           },
           {
@@ -1738,7 +1766,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "\\S"
+              "enum": [
+                "id",
+                "name"
+              ]
             }
           }
         ],
@@ -1761,20 +1792,28 @@
                   "type": "string",
                   "pattern": "\\S"
                 }
+              },
+              "Analysis-Base": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "현재 환경 및 자산 revision 결합 기준"
               }
             }
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Phase08Error400"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Phase08Error404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Phase08Error500"
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.5"
       }
     },
     "/events": {
@@ -2370,7 +2409,8 @@
         "properties": {
           "paymentKey": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 100
           },
           "kind": {
             "type": "string",
@@ -2384,7 +2424,7 @@
           },
           "amount": {
             "type": "string",
-            "pattern": "^[0-9]+([.][0-9]+)?$"
+            "pattern": "^[0-9]{1,20}([.][0-9]{1,16})?$"
           },
           "due": {
             "type": "string",
@@ -2392,20 +2432,22 @@
           },
           "quantity": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "^[0-9]{1,20}([.][0-9]{1,16})?$"
           },
           "unit": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "maxLength": 50
           },
           "currency": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "^[A-Z]{3}$"
           },
           "source": {
             "$ref": "#/components/schemas/Source"
           }
-        }
+        },
+        "description": "결제 참조와 실제 또는 확인한 예정일. usage의 quantity는 포함량 제외 후 청구 대상 수량, amount는 같은 unit의 단가. 다른 유형은 회차 금액이다."
       },
       "AssetInput": {
         "type": "object",
@@ -2465,6 +2507,14 @@
           "itemId": {
             "type": "string",
             "format": "uuid"
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Charge"
+            },
+            "maxItems": 100,
+            "description": "연결 환경에서 참조하는 자산별 결제 일정. 생략 유지, 빈 배열 전체 해제"
           }
         }
       },
@@ -2544,6 +2594,14 @@
               "owned",
               "archived"
             ]
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Charge"
+            },
+            "maxItems": 100,
+            "description": "연결 환경에서 참조하는 자산별 결제 일정. 생략 유지, 빈 배열 전체 해제"
           }
         }
       },
@@ -2671,8 +2729,12 @@
               "$ref": "#/components/schemas/Link"
             },
             "uniqueItems": true
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
           }
-        }
+        },
+        "description": "이름·목적과 evidence를 보낼 때 기존 구성 목록 변경과 분리한다. 최신 환경 및 연결 자산 버전 전체가 필요하다."
       },
       "Environment": {
         "type": "object",
@@ -2720,6 +2782,9 @@
             "items": {
               "$ref": "#/components/schemas/Link"
             }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
           }
         }
       },
@@ -3017,6 +3082,20 @@
           "nextCheck": {
             "type": "string",
             "pattern": "\\S"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "relation",
+              "task",
+              "impact"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proof"
+            }
           }
         }
       },
@@ -3026,7 +3105,10 @@
         "required": [
           "knownKRW",
           "missing",
-          "status"
+          "status",
+          "roundedKRW",
+          "rows",
+          "exactKRW"
         ],
         "properties": {
           "knownKRW": {
@@ -3047,8 +3129,83 @@
               "partial",
               "suspended"
             ]
+          },
+          "exactKRW": {
+            "type": "string",
+            "pattern": "^[0-9]+([.][0-9]+)?$"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "paymentKey": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "once",
+                    "monthly",
+                    "yearly",
+                    "usage",
+                    "recovery"
+                  ]
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "모르는 경우 생략"
+                },
+                "amount": {
+                  "type": "string",
+                  "nullable": true,
+                  "pattern": "^[0-9]+([.][0-9]+)?$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "included",
+                    "history",
+                    "duplicate",
+                    "fixture",
+                    "conflict",
+                    "unknown",
+                    "suspended",
+                    "recovery"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              },
+              "required": [
+                "asset",
+                "paymentKey",
+                "kind",
+                "currency",
+                "category",
+                "source"
+              ]
+            }
+          },
+          "roundedKRW": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
           }
-        }
+        },
+        "description": "원화 부분합은 마지막에 한 번만 반올림한다. suspended이면 통합 합산을 중지하고 확인 가능한 원화만 분리한다. exactKRW와 roundedKRW는 무손실 문자열이다."
       },
       "Report": {
         "type": "object",
@@ -3388,6 +3545,14 @@
           "itemId": {
             "type": "string",
             "format": "uuid"
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Charge"
+            },
+            "maxItems": 100,
+            "description": "연결 환경에서 참조하는 자산별 결제 일정. 생략 유지, 빈 배열 전체 해제"
           }
         }
       },
@@ -3558,6 +3723,14 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Charge"
+            },
+            "maxItems": 100,
+            "description": "연결 환경에서 참조하는 자산별 결제 일정. 생략 유지, 빈 배열 전체 해제"
           }
         }
       },
@@ -3628,6 +3801,91 @@
             }
           }
         }
+      },
+      "Proof": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "R:관계순번 또는 T:작업순번:조건순번:자산UUID (0부터)"
+          },
+          "requirement": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 200
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "conditional",
+              "excluded",
+              "ended",
+              "unknown",
+              "success",
+              "failure"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 400
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "nextCheck": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "ruleVersion": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "target",
+          "requirement",
+          "outcome",
+          "note",
+          "source",
+          "ruleVersion"
+        ]
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "environmentRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assetRevisions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proof"
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "environmentRevision",
+          "assetRevisions",
+          "proofs"
+        ]
       }
     },
     "responses": {

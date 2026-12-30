@@ -62,3 +62,7 @@ F03 search에서 기존 type 단일 호출과 반복 type·kind·purpose를 지�
 ## 09.4 · 현재 환경 상태 조회
 
 실행 작업 14개를 유지한다. 환경 단건 GET에서 view를 생략하면 Environment와 ETag를 반환한다. view=current는 CurrentConfiguration(environment, references)를 반환한다. [조회 기준](API-Conventions.md).
+
+## 09.5 · 현재 환경 분석
+
+F05~07 현재 분석 GET 세 건을 활성화해 14개에서 17개로 확장했다. 환경 단건 하위 compatibility, costs, fulfillment가 대상이다. 기존 자산 등록·수정과 환경 수정으로 입력한다. changeplan은 대기다. [요청과 검수](../reports/Phase-09.5.md).

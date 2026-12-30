@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react'
-import {request} from '../shared/api'
+import {send} from '../shared/api'
+import {Analysis} from './Analysis'
 import {kinds} from './Configuration'
 
 function SavedState({data}){
@@ -49,8 +50,11 @@ export function CurrentState({room,editing}){
     if (!open) return
     const controller=new AbortController()
     const {signal}=controller
-    request('environments/'+room.id+'?view=current',{signal,cache:'no-store'})
-      .then(data=>{if(!signal.aborted) setResult({room,attempt,data})})
+    send('environments/'+room.id+'?view=current',{signal,cache:'no-store'})
+      .then(async response=>{
+        const data=await response.json()
+        if(!signal.aborted) setResult({room,attempt,data,base:response.headers.get('Analysis-Base')})
+      })
       .catch(()=>{if(!signal.aborted) setResult({room,attempt,error:true})})
     return ()=>controller.abort()
   },[room,open,attempt])
@@ -63,7 +67,10 @@ export function CurrentState({room,editing}){
       <p>저장된 구성 기준 · {editing?'편집 중인 값은 저장 후 반영됩니다.':'공유 자산의 최신 정보는 다시 조회하세요.'}</p>
       {!latest && <p role="status">현재 상태 조회 중…</p>}
       {latest?.error && <p role="alert">현재 상태를 확인하지 못했습니다.</p>}
-      {latest?.data && <SavedState data={latest.data}/>}
+      {latest?.data && <>
+        <SavedState data={latest.data}/>
+        <Analysis data={latest.data} base={latest.base} editing={editing}/>
+      </>}
       {latest && <button onClick={()=>setAttempt(attempt+1)}>현재 상태 다시 조회</button>}
     </section>}
   </>

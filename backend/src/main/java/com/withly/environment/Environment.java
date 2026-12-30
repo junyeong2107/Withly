@@ -18,6 +18,9 @@ class Environment {
     long revision;
     @Column(columnDefinition="json")
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    String evidence;
+    @Column(columnDefinition="json")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     String taskData="[]";
     @Column(columnDefinition="json")
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)

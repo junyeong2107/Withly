@@ -41,8 +41,9 @@ class EnvironmentController {
                                   @RequestParam(required=false) String view) {
         if (view!=null) {
             if (!view.equals("current")) throw Problem.invalid();
+            var snapshot=current.read(environmentId);
             return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
-                    .body(current.read(environmentId));
+                    .header("Analysis-Base",EnvironmentAnalysis.basis(snapshot)).body(snapshot);
         }
         return result(200,service.get(environmentId));
     }
@@ -51,6 +52,8 @@ class EnvironmentController {
     static class Patch {
         public String name;
         public String purpose;
+        @JsonSetter(nulls=Nulls.FAIL)
+        public EnvironmentService.Evidence evidence;
         @JsonSetter(nulls=Nulls.FAIL)
         public List<EnvironmentService.Link> roles;
         @JsonSetter(nulls=Nulls.FAIL)
@@ -62,6 +65,11 @@ class EnvironmentController {
     @PatchMapping("/{environmentId}")
     ResponseEntity<View> configure(@PathVariable String environmentId,
             @RequestBody Patch input,@RequestHeader("If-Match") String match) {
+        if (input.evidence!=null) {
+            if (input.roles!=null || input.tasks!=null || input.relations!=null) throw Problem.invalid();
+            return result(200,service.recordEvidence(Checks.id(environmentId),Checks.revision(match),
+                    input.evidence,input.name,input.purpose));
+        }
         var data=new EnvironmentService.Configuration(input.purpose,input.name,input.tasks,input.relations,input.roles);
         return result(200,service.configure(Checks.id(environmentId),data,Checks.revision(match)));
     }

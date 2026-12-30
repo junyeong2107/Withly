@@ -47,3 +47,11 @@ PATCH /environments/{environmentId}는 최신 단건 ETag를 If-Match로 받고 
 GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같은 Asset 필드를 참조별로 제공한다. references에는 이 환경의 역할과 다른 환경의 식별자·이름·역할(shared)만 함께 담는다. 연결이 없는 환경은 200과 references=[]다. 잘못된 view는 400, 소유 범위 밖은 404다. 실패 시 이전 응답으로 대체하지 않는다.
 
 수정 시에는 기본 GET의 ETag를 그대로 사용한다. 현재 상태는 Cache-Control: no-store를 사용하고 ETag를 발급하지 않는다. 환경 revision만으로 공유 자산의 변경을 알 수 없기 때문이다. 같은 환경을 대조할 때 environment.id와 revision, 자산 ID별 revision을 함께 확인한다. 배열 순서를 식별자로 사용하지 않는다. 다른 환경의 표시 이름·역할은 이 기준에 포함되지 않으므로 연결 정보는 조회 시 다시 읽는다.
+
+## 09.5 · 현재 환경 분석
+
+기준 경로는 /api/v1/environments/{environmentId}다. GET /compatibility는 방향 관계, GET /fulfillment는 작업과 직접 영향(각각 task, impact) Finding 목록이다. q, sort=id 또는 name, limit(1~100), cursor 및 Next-Cursor를 사용한다. GET /costs?start=2024-01-01&endExclusive=2024-04-01은 두 날짜를 필수로 받는다. 잘못된 날짜와 역전·동일 기간은 400, 다른 작업 공간은 404다. 모두 저장된 상태만 읽는다.
+
+현재 구성과 세 응답의 Analysis-Base가 같을 때만 조합한다. 기준은 환경 ID·revision과 정렬된 자산 ID·revision이다. 다른 공유 환경의 표시 역할과 작업은 직접 조회 시 다시 읽는다. 분석 응답을 If-Match 값으로 쓰지 않는다. PATCH 환경에서 name, purpose, evidence를 함께 보내며 tasks, relations, roles와 분리한다. evidence는 environmentRevision, 연결 자산 전체의 assetRevisions, proofs 배열이다. R:i는 관계, T:i:j:assetId는 작업·조건·자산이다. 인덱스는 0부터 시작한다. 모든 근거를 함께 교체하며 빈 배열로 지운다. 오래된 기준은 409다.
+
+자산 POST 및 PATCH는 charges를 받는다. 생략 시 기존 결제를 유지하고 빈 배열은 해제한다. 자산 수정은 If-Match 기준이다. due는 실제 또는 확인된 예정일, amount는 회차 금액(usage는 단가), quantity는 포함량을 뺀 청구 수량, unit은 동일한 과금 단위다. 금액·수량은 십진 문자열이다. status가 complete면 기간 합계, partial이면 확인한 부분, suspended면 통화 혼합으로 전체 합산 보류다. knownKRW 외에 exactKRW와 roundedKRW를 문자열로 제공한다. missing과 rows에는 빠진 항목·중복·충돌·이력·회수·출처를 구분한다.

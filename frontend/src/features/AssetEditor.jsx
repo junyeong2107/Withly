@@ -1,6 +1,7 @@
 import React, {useState} from 'react'
 import {useLocation, useNavigate} from 'react-router'
 import {types} from './Forms'
+import {Charges} from './AnalysisInputs'
 import {useLibrary} from './library'
 import {request} from '../shared/api'
 
@@ -101,10 +102,12 @@ export function AssetDetail({asset,links}){
         <dt>구독</dt><dd>{subscription(detail.subscription)}</dd>
       </dl>
       {detail.status==='owned' && <>
+        <button disabled={busy} onClick={()=>setMode('charges')}>비용 입력 · {detail.charges?.length || 0}건</button>
         <button disabled={busy} onClick={()=>setMode('edit')}>수정</button>
         <button disabled={busy} onClick={()=>setMode('archive')}>보관</button>
       </>}
     </>}
+    {mode==='charges' && <Charges asset={detail} done={()=>setMode('')}/>}
     {mode==='edit' && <AssetEditor asset={detail} onDone={()=>setMode('')}/>}
     {mode==='archive' && <div>
       <p>환경 {links.length}개의 역할은 유지됩니다. 보관 후 수정과 새 연결이 제한됩니다.</p>
