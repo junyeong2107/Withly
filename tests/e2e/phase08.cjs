@@ -450,13 +450,22 @@ async function catalogChecks(page,url){
       await page.getByRole('heading',{name:'정보 출처'}).waitFor()
       assert(page.url().includes('/catalog/'+item.id+'?'))
       await page.getByText(item.source.rights,{exact:true}).waitFor()
-      if(item.source.checkedOn) await page.getByText(item.source.checkedOn,{exact:true}).waitFor()
-      if(!item.version) await page.getByText(/모델·버전 미확인/).waitFor()
+      if(item.source.checkedOn){
+        const [year,month,day]=item.source.checkedOn.split('-').map(Number)
+        await page.getByText(year+'년 '+month+'월 '+day+'일',{exact:true}).waitFor()
+      }
+      if(!item.version){
+        const field={physical:'모델',software:'버전',ai:'모델·버전',service:'서비스 판본'}[type]
+        await page.getByText(field+' 미확인').waitFor()
+      }
       if(item.source.checkedOn && new Date(item.source.checkedOn).getTime()<Date.now()-366*86400000) await page.getByText(/확인 후 1년/).waitFor()
       if(!item.conditions.length) await page.getByText('조건 미확인').waitFor()
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.getByText('목록으로',{exact:true}).click()
       await show.waitFor()
+      // Results and category names arrive independently after returning from detail.
+      const typeName=menu.types.find(t=>t.id===type).name
+      await page.locator('.chosen button:not(.clear-filters)').filter({hasText:typeName}).waitFor()
       assert.equal(new URL(page.url()).searchParams.get('type'),type)
       assert.equal(await page.locator('.chosen button:not(.clear-filters)').count(),1)
       assert(await show.evaluate(node=>document.activeElement===node))
@@ -474,12 +483,12 @@ async function catalogChecks(page,url){
   await search.press('Enter')
   await page.waitForURL(url=>url.searchParams.get('q')==='SL-3')
   assert.equal((await searchResponse).status(),200)
-  await page.getByText('SL-3',{exact:true}).waitFor()
+  await page.getByText('모델 · SL-3',{exact:true}).waitFor()
   await articles.nth(1).waitFor({state:'detached'})
-  await articles.first().getByText('SL-3',{exact:true}).waitFor()
+  await articles.first().getByText('모델 · SL-3',{exact:true}).waitFor()
   assert.equal(await articles.count(),1)
   await page.getByLabel('정렬',{exact:true}).selectOption('id')
-  await page.getByText('SL-3',{exact:true}).waitFor()
+  await page.getByText('모델 · SL-3',{exact:true}).waitFor()
   await exploreChecks(page,url,menu)
   assert(calls.every(([method,path])=>method==='GET' && path.includes('/api/v1/catalog/')))
   assert.deepEqual(await owned(),before)
