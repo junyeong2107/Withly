@@ -1,10 +1,10 @@
-const idName=/[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}/i
+const idName=/^(?:[a-z]+-)?[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i
 export const productTypes={physical:'물리적 제품',software:'일반 소프트웨어',ai:'AI 도구',service:'디지털 서비스'}
 export function titleOf(item,group=[],fallback='자산'){
   if(!item) return '조회 필요'
-  const generic=idName.test(item.name)
+  const generic=idName.test(item.name?.trim())
   const title=generic ? (productTypes[item.type] || fallback)+' · 이름 확인 필요' : item.name
-  const peers=group.filter(a=>generic?idName.test(a.name)&&a.type===item.type:a.name===item.name)
+  const peers=group.filter(a=>generic?idName.test(a.name?.trim())&&a.type===item.type:a.name===item.name)
   if(!generic && peers.length<2) return title
   const qualifier=a=>[a.manufacturer,a.model,a.version,a.role,a.purpose,a.edition,a.planName].map(human).filter(Boolean).join(' · ')
   const same=peers.filter(a=>qualifier(a)===qualifier(item))
@@ -21,7 +21,7 @@ export function money(value,currency){
   return amount+(currency==='KRW'?'원':' '+currency)
 }
 export function human(text){
-  return text?.replace(/\s*\[[a-f0-9]{6}\]/gi,'').replace(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/gi,'이름 확인 필요')
+  return typeof text==='string' && idName.test(text.trim()) ? '이름 확인 필요' : text
 }
 export const itemLabels={physical:'모델',software:'버전',ai:'모델·버전',service:'서비스 판본'}
 export const scopes={physical:'설치와 사용 조건',software:'실행과 지원 조건',ai:'기능과 이용 범위',service:'이용 방식과 제약'}

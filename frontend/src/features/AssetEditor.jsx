@@ -1,3 +1,4 @@
+import {ProductFields,fields,factsFor,productInfo} from '../shared/ProductInfo'
 import {NameInput} from '../shared/NameInput'
 import {titleOf,productTypes,dateLabel,money,human,itemLabels,scopes,guide} from '../shared/ui'
 import React, {useState} from 'react'
@@ -7,8 +8,6 @@ import {Charges} from './AnalysisInputs'
 import {useLibrary} from './library'
 import {request} from '../shared/api'
 
-const fields = {manufacturer:'제조사', model:'모델', version:'버전', edition:'에디션', planName:'요금제', possession:'실제 보유 상태'}
-const relevant=(type,key)=>key==='possession' || (type==='physical'?['manufacturer','model']:['ai','software'].includes(type)?['version','edition','model']:['planName','version']).includes(key)
 const subscription = value => value == null ? '미확인' : value ? '구독 중' : '구독 안 함'
 
 export function AssetEditor({asset,onDone}){
@@ -20,15 +19,17 @@ export function AssetEditor({asset,onDone}){
   const [name,setName] = useState(initial.name || '')
   const [type,setType] = useState(initial.type || 'physical')
   const [notice,setNotice] = useState('')
-  const [model,setModel] = useState(initial.model || '')
+  const [info,changeInfo]=useState(initial)
+  const model=info.model || ''
   const matches = asset ? [] : assets.filter(a=>a.status==='owned' && a.type===type &&
     ((initial.itemId && a.itemId===initial.itemId) || (model.trim() && a.model?.toLowerCase()===model.trim().toLowerCase()) || a.name.toLowerCase()===name.trim().toLowerCase()))
   function close(){
     if(state?.candidate && !asset) navigate(pathname,{replace:true})
     setOpen(false)
-    setModel('')
+    changeInfo({})
     setName('')
     setType('physical')
+    changeInfo({})
     onDone()
   }
   async function submit(event){
@@ -61,17 +62,11 @@ export function AssetEditor({asset,onDone}){
       <fieldset disabled={busy}>
         <p className="help-line">이름과 유형은 필수입니다. 모델이나 버전을 모르면 비워 두세요.</p>
         {initial.itemId && <label><input type="checkbox" name="unlink"/> 카탈로그 연결 제외 · 실제 정보를 확인하세요</label>}
-        <label>자산 이름<NameInput placeholder="예: 거실 독서등" name="name" original={initial.name} value={name} onChange={setName}/></label>
+        <label>자산 이름 · {productInfo(type).name}<NameInput placeholder="예: 거실 독서등" name="name" original={initial.name} value={name} onChange={setName}/></label>
         <label>유형<select name="type" value={type} onChange={e=>setType(e.target.value)}>
           {Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}
         </select></label>
-        <details open={Boolean(asset || initial.version)}><summary>상세 정보 (선택)</summary>
-          {Object.entries(fields).map(([key,label])=><label key={key}>{label}
-            <input name={key} maxLength={100} defaultValue={initial[key] || ''} onChange={key==='model'?e=>setModel(e.target.value):undefined}/></label>)}
-          <label>구독 여부<select name="subscription" defaultValue={String(initial.subscription ?? '')}>
-            <option value="">미확인</option><option value="true">구독 중</option><option value="false">구독 안 함</option>
-          </select></label>
-        </details>
+        <ProductFields actual value={{...info,type}} change={(key,value)=>changeInfo({...info,[key]:value})}/>
         {matches.length>0 && <p>같은 자산이라면 기존 상세에서 환경을 연결하세요. 별개라면 저장하세요.
           {matches.map(a=><a key={a.id} href={'#asset-'+a.id}>{titleOf(a,assets)}</a>)}</p>}
         <div className="actions"><button className="primary">저장</button>
@@ -103,7 +98,7 @@ export function AssetDetail({asset,links}){
     {mode==='error' && <p role="alert">상세 조회 실패 · 다시 선택하세요.</p>}
     {mode==='view' && <>
       <p className="help-line">{detail.status==='owned'?'보유 중':'보관 중'} · {links.length?'연결된 환경 '+links.length+'개':'연결된 환경 없음'}</p>
-      <dl className="evidence">{Object.entries(fields).filter(([key])=>detail[key] || relevant(detail.type,key)).map(([key,label])=>
+      <dl className="evidence">{factsFor(detail).map(([key,label])=>
         <React.Fragment key={key}><dt>{label}</dt><dd>{human(detail[key]) || '미입력'}</dd></React.Fragment>)}
         {(detail.type!=='physical'||detail.subscription!=null) && <><dt>구독</dt><dd>{subscription(detail.subscription)}</dd></>}
       </dl>

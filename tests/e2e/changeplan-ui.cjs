@@ -71,6 +71,7 @@ async function run(browser){
  await catalog.selectOption({index:1})
  row=await add('update')
  await row.getByLabel('기준 자산').selectOption(c.id)
+ if(!await row.getByLabel('버전',{exact:true}).isVisible()) await row.locator('summary').filter({hasText:'추가 정보'}).click()
  await row.getByLabel('버전',{exact:true}).fill('vNext')
  row=await add('add')
  await row.getByLabel('가상 역할').fill('Workspace')

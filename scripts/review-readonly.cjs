@@ -8,7 +8,7 @@ assert(folder && [port,backend].every(x=>/^[1-9]\d{3,4}$/.test(x)&&Number(x)<=65
 const dist=path.resolve(folder)
 const local='http://127.0.0.1:'+backend
 const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
-const screens=new RegExp('^/(?:assets|environments(?:/'+uuid+'/plans(?:/'+uuid+')?)?|catalog(?:/'+uuid+')?)?/?$')
+const screens=new RegExp('^/(?:assets|environments(?:/'+uuid+'/plans(?:/(?:new|'+uuid+'))?)?|catalog(?:/'+uuid+')?)?/?$')
 const data=new RegExp('^/api/v1/(?:catalog/(?:categories|items(?:/'+uuid+')?)|assets(?:/'+uuid+')?|environments(?:/'+uuid+'(?:/(?:compatibility|costs|fulfillment|plans))?)?|plans/'+uuid+')$')
 
 const types={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.woff2':'font/woff2'}
@@ -22,6 +22,7 @@ const app=['text/html; charset=utf-8',fs.readFileSync(path.join(dist,'index.html
 for(const [,src] of app[1].toString().matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g))assert(files.has(src))
 const service=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store, max-age=0')
+  res.setHeader('X-Withly-Review','read-only')
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Content-Type-Options','nosniff')

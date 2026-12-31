@@ -10,6 +10,14 @@ import {useLibrary} from '../features/library'
 import '../shared/theme.css'
 
 function App(){
+  const [review,setReview]=React.useState(false)
+  useEffect(()=>{
+    const controller=new AbortController()
+    fetch('/',{method:'HEAD',signal:controller.signal,cache:'no-store'})
+      .then(r=>setReview(r.headers.get('X-Withly-Review')==='read-only'))
+      .catch(()=>{}) // This optional notice does not grant write access.
+    return ()=>controller.abort()
+  },[])
   const refresh = useLibrary(state => state.refresh)
   const inCatalog = useMatch('/catalog/*') !== null
   useEffect(() => {
@@ -27,6 +35,9 @@ function App(){
           </NavLink>)}
       </nav>
     </header>
+    {review && <p role="status" className="wrap review-notice">
+      읽기 전용 검수 화면입니다. 양식을 열고 입력할 수 있지만 저장·수정·삭제는 할 수 없습니다.
+    </p>}
     <Routes>
       <Route path="/" element={<Home/>}/>
       <Route path="/assets" element={<Assets/>}/>

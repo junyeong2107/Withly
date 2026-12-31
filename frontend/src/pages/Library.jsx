@@ -96,7 +96,7 @@ export function Environments(){
             <button key={room.id} aria-pressed={active.id===room.id} onClick={()=>select(room.id)}>
               {active.id===room.id && <motion.i layoutId={reduce ? undefined : 'room-marker'}
                 transition={{duration:0.19,ease:'easeOut'}}/>}
-              <Pixel name="leaf"/>{titleOf(room,environments,'환경')}<span>{room.assets.length}</span>
+              <Pixel name="leaf"/>{titleOf(room,environments,'환경')}<span>{room.assets.length}개</span>
             </button>)}</div>
           <label className="picker">환경 선택<select value={active.id} onChange={e=>select(e.target.value)}>
             {environments.map(room=><option key={room.id} value={room.id}>{titleOf(room,environments,'환경')} ({room.assets.length})</option>)}
@@ -106,8 +106,8 @@ export function Environments(){
       {active ? <section className="workspace">
         <Link to={review?'?room='+active.id:'?room='+active.id+'&review=1'}>{review?'구성으로':'변경 전 연결 검토'}</Link>
         <Link className="primary" to={'/environments/'+active.id+'/plans'}>변경 계획</Link>
-        <p className="help-line">공유 중인 역할을 살펴보고, 가상 계획에서 교체할 후보를 정하세요.</p>
-        <Room key={active.id+':'+active.revision} room={active} rooms={environments} assets={assets} review={review}/>
+        <p className="help-line">{review?'여러 환경에서 함께 쓰는 자산과 역할을 살펴본 뒤 변경 계획을 만드세요.':'변경 계획에서 후보와 예상 비용을 검토할 수 있습니다. 실제 환경은 유지됩니다.'}</p>
+        <Room key={active.id+':'+active.revision+':'+review} room={active} rooms={environments} assets={assets} review={review}/>
       </section> : <section className="scene"><h2>생성한 환경이 없습니다.</h2><p>환경 만들기에서 도구를 함께 쓸 목적을 적어 보세요.</p></section>}
     </div>
   </Collection>

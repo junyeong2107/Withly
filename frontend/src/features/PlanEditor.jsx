@@ -1,3 +1,4 @@
+import {ProductFields,productInfo} from '../shared/ProductInfo'
 import {NameInput} from '../shared/NameInput'
 import {titleOf,productTypes,dateLabel,money,human,itemLabels,scopes,guide} from '../shared/ui'
 import React,{useState} from 'react'
@@ -7,8 +8,6 @@ import {page} from '../shared/api'
 
 export const changes={add:'추가',remove:'제거',replace:'교체',update:'업데이트'}
 const modes={catalog:'카탈로그',existing:'보유 자산',manual:'직접 입력'}
-const fields={manufacturer:'제조사',model:'모델',version:'버전',edition:'에디션',planName:'요금제',possession:'보유 조건'}
-const priorities={physical:['manufacturer','model'],software:['version','edition'],ai:['model','version'],service:['planName','version']}
 const itemName=(a,items)=>titleOf(a,items)+' · '+types[a.type]
 const inputFields=a=>({name:a.name,type:a.type,model:a.model,version:a.version,manufacturer:a.manufacturer,
   edition:a.edition,planName:a.planName,possession:a.possession,subscription:a.subscription})
@@ -37,7 +36,7 @@ function CatalogChoice({candidate,choose}){
     <label>항목 검색<input disabled={loading} value={query} maxLength={100}
       onChange={e=>{setQuery(e.target.value);setOptions([]);setCursor('');setError('')}}
       onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();search(false)}}}/></label>
-    <button type="button" disabled={loading} onClick={()=>search(false)}>카탈로그 검색</button>
+    <button type="button" disabled={loading} onClick={()=>search(false)}>{loading?'후보 조회 중…':'카탈로그 검색'}</button>
     {error && <p role="status">{error}</p>}
     <label>공개 항목<select value={candidate?.itemId || ''} required onChange={e=>{
       const item=options.find(o=>o.id===e.target.value)
@@ -53,7 +52,7 @@ function CatalogChoice({candidate,choose}){
         <strong>{types[o.type]} · {o.name}</strong>
         <p>{itemLabels[o.type]} · {o.version || '미확인'}</p>
         <p>{scopes[o.type]} · {o.conditions?.join(' / ') || '미확인'}</p>
-        {o.source?.kind==='fixture' && <small>가상 검수 자료</small>}
+        {o.source?.kind==='fixture' && <small>가상 자료 · 실제 구매 조건은 공급처에 확인하세요.</small>}
       </div>)}
     {cursor && <button type="button" disabled={loading} onClick={()=>search(true)}>후보 더 보기</button>}
   </>
@@ -83,29 +82,24 @@ function Proposal({change,update,owned,baseline}){
       selectMode(e.target.value)
       update({kind,targetId,role:change.role,candidate:e.target.value==='manual'?{type:'physical'}:undefined})
     }}>{Object.entries(modes).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>}
+    {editing && <p className="help-line">이름과 유형은 그대로 두고 버전이나 이용 조건을 바꿔 보세요.</p>}
+    {mode==='existing' && !available.length && <p role="status">현재 환경 밖에 재사용할 자산이 없습니다. 직접 입력이나 카탈로그를 선택해 주세요.</p>}
     {mode==='existing' ? <label>재사용할 자산<select required value={existingId || ''} onChange={e=>update({...change,existingId:e.target.value,proposedCharges:undefined})}>
       <option value="">연결되지 않은 보유 자산 선택</option>
       {existingId && !available.some(a=>a.id===existingId) && <option disabled value={existingId}>후보를 다시 지정하세요</option>}
-      {available.map(a=><option key={a.id} value={a.id}>{itemName(a,owned)}</option>)}
+      {available.map(a=><option key={a.id} value={a.id}>{itemName(a,available)}</option>)}
     </select></label> : <>
       {mode==='catalog' ? <CatalogChoice candidate={candidate} choose={setCandidate}/> :
         <>
-          <label>후보 이름<NameInput name="candidateName" original={editing?target?.name:''} readOnly={editing}
+          <label>후보 이름 · {productInfo(candidate?.type || target?.type).name}<NameInput name="candidateName" original={editing?target?.name:''} readOnly={editing}
             value={candidate?.name || ''} onChange={value=>setCandidate({...candidate,name:value || undefined})}/></label>
           <label>후보 유형<select disabled={editing} value={candidate?.type || target?.type || 'physical'} onChange={field('type')}>
             {Object.entries(types).map(([type,title])=><option key={type} value={type}>{title}</option>)}
           </select></label>
         </>}
       {candidate && <>
-        {Object.entries(fields).sort(([a],[b])=>{
-          const preferred=priorities[candidate.type] || []
-          return Number(preferred.includes(b))-Number(preferred.includes(a))
-        }).map(([key,name])=><label key={key}>{name}<input maxLength={100}
-          readOnly={mode==='catalog' && key==='version'} value={candidate[key] || ''} onChange={field(key)}/></label>)}
-        <label>구독 여부<select value={String(candidate.subscription ?? '')}
-          onChange={e=>setCandidate({...candidate,subscription:e.target.value===''?undefined:e.target.value==='true'})}>
-          <option value="">미확인</option><option value="true">구독</option><option value="false">미구독</option>
-        </select></label>
+        <ProductFields value={candidate} lockVersion={mode==='catalog'}
+          change={(key,value)=>setCandidate({...candidate,[key]:value===''?undefined:value})}/>
         {mode==='manual' && <details><summary>직접 입력 자료의 출처</summary>
           <SourceFields source={change.source || blankSource()} update={source=>put('source',source)}/>
         </details>}
@@ -120,14 +114,15 @@ function Proposal({change,update,owned,baseline}){
 }
 
 export function PlanEditor({saved,baseline,owned,submit,close,busy}){
-  const [name,setName]=useState(saved?.name || baseline.name)
-  const [rows,setRows]=useState(saved?.changes || [])
+  const [name,setName]=useState(saved?.name || titleOf(baseline,[],'환경'))
+  // The React key belongs to the edit session, never to the saved change.
+  const [rows,setRows]=useState(()=>(saved?.changes || []).map(change=>({key:crypto.randomUUID(),change})))
   function update(i,change){
-    setRows(rows.map((r,j)=>i===j?change:r))
+    setRows(rows.map((r,j)=>i===j?{...r,change}:r))
   }
   function save(event){
     event.preventDefault()
-    const operations=rows.map(row=>({...row,conditions:row.conditions?.map(s=>s.trim()).filter(Boolean)}))
+    const operations=rows.map(({change:row})=>({...row,conditions:row.conditions?.map(s=>s.trim()).filter(Boolean)}))
     submit({name,changes:operations,baseRevision:baseline.revision})
   }
   return <form className="entry configuration analysis" onSubmit={save}>
@@ -135,7 +130,7 @@ export function PlanEditor({saved,baseline,owned,submit,close,busy}){
       <legend>{saved?'계획 수정':'새 변경 계획'}</legend>
       <label>계획 이름<NameInput original={saved?.name || baseline.name} value={name} onChange={setName}/></label>
       <p>가상 계획 · 저장해도 내 자산과 환경은 달라지지 않습니다.</p>
-      {rows.map((row,i)=><fieldset key={i} className="proposal-fields">
+      {rows.map(({key,change:row},i)=><fieldset key={key} className="proposal-fields">
         <legend>변경 {i+1} · {changes[row.kind]}</legend>
         <p className="help-line">{{
           add:'어떤 역할을 더할지 정하고 사용할 후보를 고르세요.',
@@ -155,12 +150,12 @@ export function PlanEditor({saved,baseline,owned,submit,close,busy}){
           <option value="">대상 선택</option>
           {baseline.assets.map(a=><option key={a.id} value={a.id}>{itemName(a,baseline.assets)} · {a.role}</option>)}
         </select></label>}
-        {row.kind!=='remove' && <Proposal key={[i,row.kind,row.targetId || ''].join(':')}
+        {row.kind!=='remove' && <Proposal key={[row.kind,row.targetId || ''].join(':')}
           change={row} update={value=>update(i,value)} owned={owned} baseline={baseline.assets}/>}
-        <button type="button" onClick={()=>setRows(rows.filter((_,j)=>i!==j))}>이 변경 빼기</button>
+        <button type="button" aria-label={'이 변경 빼기 · '+(i+1)+'번째'} onClick={()=>setRows(rows.filter((_,j)=>i!==j))}>이 변경 빼기</button>
       </fieldset>)}
       {!rows.length && <p className="help-line">이름만 저장하면 초안이 됩니다. 구성을 바꿔 보려면 변경 항목을 추가하세요.</p>}
-      <button type="button" disabled={rows.length>=50} onClick={()=>setRows([...rows,{kind:'add',candidate:{type:'physical'}}])}>변경 항목 추가</button>
+      <button type="button" disabled={rows.length>=50} onClick={()=>setRows([...rows,{key:crypto.randomUUID(),change:{kind:'add',candidate:{type:'physical'}}}])}>변경 항목 추가</button>
       <div className="actions">
         <button className="primary">{saved?'수정 저장':'계획 저장'}</button>
         <button type="button" onClick={close}>편집 취소</button>

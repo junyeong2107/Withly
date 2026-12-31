@@ -12,8 +12,7 @@ function SavedState({data}){
     return ref ? titleOf(ref.asset,references.map(r=>r.asset))+' · '+ref.role : '미확인'
   }
   return <>
-    <h3>{titleOf(environment,[],'환경')}</h3>
-    <p>목적 · {human(environment.purpose)}</p>
+    <h3>현재 저장 상태</h3>
     <p className="help-line">다른 환경과 함께 쓰는 자산 {references.filter(r=>r.shared.length).length}개 · 보관 중 {references.filter(r=>r.asset.status==='archived').length}개</p>
     <h3>구성 자산 · {references.length}</h3>
     {!references.length && <p>연결된 자산이 없는 빈 환경입니다.</p>}
@@ -45,12 +44,10 @@ function SavedState({data}){
   </>
 }
 
-export function CurrentState({room,editing}){
-  const [open,setOpen]=useState(false)
+export function CurrentState({room,mode}){
   const [attempt,setAttempt]=useState(0)
   const [result,setResult]=useState(null)
   useEffect(()=>{
-    if (!open) return
     const controller=new AbortController()
     const {signal}=controller
     send('environments/'+room.id+'?view=current',{signal,cache:'no-store'})
@@ -60,21 +57,16 @@ export function CurrentState({room,editing}){
       })
       .catch(()=>{if(!signal.aborted) setResult({room,attempt,error:true})})
     return ()=>controller.abort()
-  },[room,open,attempt])
+  },[room,attempt])
   const latest=result?.room===room && result.attempt===attempt ? result : null
-  return <>
-    <button aria-expanded={open} onClick={()=>{setResult(null);setOpen(!open)}}>
-      {open?'현재 상태 닫기':'현재 상태 보기'}
-    </button>
-    {open && <section aria-label="현재 저장 상태" className="snapshot">
-      <p>저장된 구성 기준 · {editing?'편집 중인 값은 저장 후 반영됩니다.':'공유 자산의 최신 정보는 다시 조회하세요.'}</p>
-      {!latest && <p role="status">현재 상태 조회 중…</p>}
-      {latest?.error && <p role="alert">현재 상태를 확인하지 못했습니다.</p>}
-      {latest?.data && <>
-        <SavedState data={latest.data}/>
-        <Analysis data={latest.data} base={latest.base} editing={editing}/>
-      </>}
-      {latest && <button onClick={()=>setAttempt(attempt+1)}>현재 상태 다시 조회</button>}
-    </section>}
-  </>
+  return <section aria-label={mode==='state'?'현재 저장 상태':'환경 분석'} className="snapshot">
+    <div className="bar">
+      <span>저장된 구성으로 확인합니다. 다른 환경에서 자산을 수정했다면 다시 조회하세요.</span>
+      <button disabled={!latest} onClick={()=>setAttempt(attempt+1)}>현재 상태 다시 조회</button>
+    </div>
+    {!latest && <p role="status">현재 상태 조회 중…</p>}
+    {latest?.error && <p role="alert">현재 상태를 확인하지 못했습니다. 다시 조회해 주세요.</p>}
+    {latest?.data && (mode==='state' ? <SavedState data={latest.data}/> :
+      <Analysis data={latest.data} base={latest.base}/>)}
+  </section>
 }

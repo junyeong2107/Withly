@@ -268,7 +268,14 @@ async function exploreChecks(page,url,menu){
   if(!await byName(menu.types[0].name).isVisible()) await click(toggle)
   const label=(axis,id)=>menu[axis].find(x=>x.id===id).name
   const pick=async (axis,id)=>{
-    const button=page.locator("fieldset").getByRole("button",{name:label(axis,id),exact:true})
+    if(axis==='kinds'){
+      const parent=menu.kinds.find(k=>k.id===id).parent
+      const branch=byName(label('types',parent)+' 세부 분류')
+      if(await branch.getAttribute('aria-expanded')==='false') await click(branch)
+    }
+    const caption=axis==='types'?label(axis,id):axis==='purposes'?'목적 · '+label(axis,id):
+      label('types',menu.kinds.find(k=>k.id===id).parent)+' 세부 분류 · '+label(axis,id)
+    const button=page.locator("fieldset").getByRole("button",{name:caption,exact:true})
     await click(button)
     await page.waitForURL(u=>u.searchParams.getAll({types:'type',kinds:'kind',purposes:'purpose'}[axis]).includes(id))
   }
@@ -306,7 +313,11 @@ async function exploreChecks(page,url,menu){
   assert(expected.length>=4)
   assert.deepEqual(rows,expected.slice(0,3))
   const chips=page.locator('.chosen button:not(.clear-filters)')
-  const names=[...filters].map(([axis,id])=>label({type:'types',kind:'kinds',purpose:'purposes'}[axis],id)+' 조건 해제')
+  const removeName=(axis,id)=>{
+    const parent=axis==='kind' ? label('types',menu.kinds.find(k=>k.id===id).parent)+' 세부' : axis==='type'?'종류':'목적'
+    return parent+' · '+label({type:'types',kind:'kinds',purpose:'purposes'}[axis],id)+' 조건 해제'
+  }
+  const names=[...filters].map(([axis,id])=>removeName(axis,id))
   for(const name of names) await page.getByRole('button',{name,exact:true}).waitFor()
   assert.equal(await chips.count(),6)
   assert.deepEqual((await chips.evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label')))).sort(),names.sort())
@@ -325,7 +336,7 @@ async function exploreChecks(page,url,menu){
   await click(page.locator('main>a').first())
   await page.waitForURL(previous)
   await page.waitForFunction(()=>document.activeElement.classList.contains('catalog-link'))
-  await click(page.getByRole('button',{name:label('kinds','editor')+' 조건 해제',exact:true}))
+  await click(page.getByRole('button',{name:removeName('kind','editor'),exact:true}))
   await loaded(q=>!q.has('cursor') && q.getAll('kind').length===1)
   assert.equal(new URL(page.url()).searchParams.getAll('purpose').length,2)
   await page.locator('.chosen select').selectOption('id')
@@ -543,7 +554,7 @@ async function run(){
       await route.abort()
     } else await route.continue()
   })
-  const nameInput = page.getByRole('textbox',{name:'자산 이름',exact:true})
+  const nameInput = page.getByRole('textbox',{name:/^자산 이름 · /})
   async function submitAsset(name){
     if(await page.getByText('자산 등록',{exact:true}).getAttribute('aria-expanded')==='false') await page.getByText('자산 등록',{exact:true}).click()
     await nameInput.fill(name)

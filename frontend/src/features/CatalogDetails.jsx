@@ -16,12 +16,13 @@ export function Details({item,types}){
     </ul> : <p>조건 미확인</p>}
     <Link to="/assets" state={{candidate:{itemId:item.id,name:item.name,type:item.type,version:item.version}}}>내 자산 등록 정보 확인</Link>
     </section><section><h2>정보 출처</h2>
+    <p>검수 표본은 연습용입니다. 표시된 이용 허락 범위를 넘어 공유하지 마세요.</p>
     <dl className="evidence">
-      <dt>근거</dt><dd>{source.kind==='fixture' ? '위들리 가상 검수 자료' : '미확인'}</dd>
+      <dt>출처</dt><dd>{source.kind==='fixture' ? '위들리 가상 검수 자료' : '미확인'}</dd>
       <dt>확인 날짜</dt><dd>{dateLabel(source.checkedOn) || '미확인'}</dd>
       <dt>자료 판본</dt><dd>{source.edition || '미확인'}</dd>
       <dt>적용 지역</dt><dd>{source.region || '미확인'}</dd>
-      <dt>이용 범위</dt><dd>{source.rights}</dd>
+      <dt>이용 범위</dt><dd>{source.rights || '허용 범위 미확인'}</dd>
     </dl>
     {old && <p className="mt-3 font-bold">확인 후 1년이 지난 자료입니다. 현재 조건은 다시 확인하세요.</p>}
   </section></article>

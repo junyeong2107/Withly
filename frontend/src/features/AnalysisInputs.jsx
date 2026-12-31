@@ -22,6 +22,7 @@ export function SourceFields({source,update,proof=false}){
       onChange={change('url')}/></label>
     <label>{proof?'근거 자료 판본':'적용 모델·판본'}<input required={proof} maxLength={200} value={source.edition || ''} onChange={change('edition')}/></label>
     <label>적용 지역<input required={proof} maxLength={80} value={source.region || ''} onChange={change('region')}/></label>
+    <p className="help-line">비공개 자료는 권리자가 허락하기 전까지 다른 사람에게 배포하지 마세요. 확인한 범위만 적으세요.</p>
     <label>자료 이용 범위<input required maxLength={100} value={source.rights} onChange={change('rights')}/></label>
   </>
 }
@@ -32,9 +33,9 @@ export function blankSource(){
 
 export function Rows({rows,setRows,render,add,label}){
   return <>
-    {rows.map((row,i)=><div key={i} className="input-group">
+    {rows.map((row,i)=><div key={i} className="input-group" role="group" aria-label={label+' '+(i+1)}>
       {render(row,value=>setRows(rows.map((r,j)=>j===i?value:r)))}
-      <button type="button" onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>{label} 삭제</button>
+      <button type="button" aria-label={label+' 삭제 · '+(i+1)+'번째'} onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>{label} 삭제</button>
     </div>)}
     <button type="button" onClick={()=>setRows([...rows,add()])}>{label} 추가</button>
   </>

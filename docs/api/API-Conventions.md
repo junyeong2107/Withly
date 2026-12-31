@@ -65,3 +65,7 @@ GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같�
 ## Phase 09.6 · 변경 계획
 
 생성과 결정 POST는 Idempotency-Key를 사용한다. 수정·삭제·결정은 계획 ETag를 If-Match에 전달한다. baseRevision은 환경 버전이며 공유 자산과 보유 후보 버전도 대조한다. PATCH에서 refreshBase를 명시해야 기준을 갱신한다. 직접 입력·카탈로그 비용은 candidate.charges, 보유 후보 예정 비용은 proposedCharges에 둔다.
+
+## 09.6.2 · 표시와 저장 경계
+
+기간 비용 응답의 자산 표기는 조회 기준 구성의 이름과 ID로 조합한 전체 키와 대조한다. 화면용 이름과 비용 확인 상태는 저장하지 않는다. 계획 편집 행의 React 키는 변경 요청에 포함하지 않는다. 검수 서버의 plans/new는 HTML 경로이며 API 허용 범위는 그대로다.

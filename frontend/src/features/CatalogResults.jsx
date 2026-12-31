@@ -3,12 +3,21 @@ import React, {useEffect, useRef} from 'react'
 import {Link, useLocation} from 'react-router'
 import {Pixel} from '../shared/Pixel'
 
-export function Results({data,types,params,search}){
+export function Results({data,types,params,search,selected,restore}){
   const {state}=useLocation()
   const history=state?.previous || []
-  const selected=state?.selected
   const focus=useRef(null)
-  useEffect(()=>{focus.current?.focus()},[selected])
+  useEffect(()=>{
+    if(!focus.current) return
+    const spot=restore.current
+    if(spot?.search===search && spot.id===selected){
+      window.scrollTo({top:spot.top,behavior:'instant'})
+      focus.current.focus({preventScroll:true})
+      const rect=focus.current.getBoundingClientRect()
+      if(rect.top<0 || rect.bottom>innerHeight) focus.current.scrollIntoView({block:'center'})
+    }else focus.current.focus()
+    restore.current=null
+  },[selected,search,restore])
   if(!data.rows.length) return <p role="status" className="empty">검색 결과가 없습니다. 다른 단어로 검색하거나 선택한 조건을 하나씩 해제해 보세요.</p>
   const next=new URLSearchParams(params)
   if(data.next) next.set('cursor',data.next)
@@ -21,6 +30,10 @@ export function Results({data,types,params,search}){
         {row.source?.kind==='fixture' && <small>가상 표본</small>}
       </div>
       <Link ref={selected===row.id ? focus : null} className="catalog-link"
+        onClick={event=>{
+          if(!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+            restore.current={id:row.id,search,top:window.scrollY}
+        }}
         to={'/catalog/'+row.id+search} state={{previous:history}}
         aria-label={row.name+' '+(row.version || '')+' 상세 보기'}>상세 보기</Link>
     </article>)}

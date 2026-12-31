@@ -35,6 +35,7 @@ function TaskFields({task,options,update}){
 function RelationFields({edge,options,update}){
   const locked=options.some(o=>o.archived && [edge.fromAssetId,edge.toAssetId].includes(o.id))
   return <fieldset disabled={locked}>
+    <legend>관계 방향</legend>
     {['fromAssetId','toAssetId'].map(key=><label key={key}>{key==='fromAssetId'?'출발 자산':'대상 자산'}
       <select required value={edge[key]} onChange={e=>update({...edge,[key]:e.target.value})}>
         <option value="">선택하세요</option>
@@ -71,13 +72,15 @@ export function Configuration({room,assets,editing,setEditing}){
   }
   if(!editing) return <>
     <button disabled={busy} onClick={()=>setEditing(true)}>환경 구성 수정</button>
-    <h3>필수 작업 · {room.tasks.length}</h3>
+    <h3>필수 작업</h3>
+    {!room.tasks.length && <p>아직 필수 작업이 없습니다. 환경 구성을 수정해 작업과 조건을 추가하세요.</p>}
     {room.tasks.map((task,i)=><div className="note-line" key={i}>
       <strong>{human(task.name)}</strong>
       <p>조건 · {task.conditions.join(' / ') || '미확인'}</p>
       <p>사용 자산 · {task.assetIds.map(label).join(', ') || '미연결'}</p>
     </div>)}
-    <h3>자산 관계 · {room.relations.length}</h3>
+    <h3>자산 관계</h3>
+    {!room.relations.length && <p>{options.length<2?'두 자산을 연결한 뒤 관계를 정할 수 있습니다.':'환경 구성 수정에서 함께 쓰는 자산의 관계를 정하세요.'}</p>}
     {room.relations.map((r,i)=><p key={i}>출발 {label(r.fromAssetId)} · {kinds[r.kind]} · 대상 {label(r.toAssetId)}</p>)}
   </>
   return <form className="entry configuration" onSubmit={submit}>
@@ -91,13 +94,13 @@ export function Configuration({room,assets,editing,setEditing}){
       <h3>필수 작업</h3>
       {tasks.map((task,i)=><div className="note-line" key={i}>
         <TaskFields task={task} options={options} update={t=>setTasks(replaceAt(tasks,i,t))}/>
-        <button type="button" onClick={()=>setTasks(removeAt(tasks,i))}>작업 제거</button>
+        <button type="button" aria-label={'작업 제거 · '+(i+1)+'번째'} onClick={()=>setTasks(removeAt(tasks,i))}>작업 제거</button>
       </div>)}
       <button type="button" onClick={()=>setTasks([...tasks,{name:'',conditions:[],assetIds:[]}])}>작업 추가</button>
       <h3>자산 관계</h3>
       {relations.map((edge,i)=><div className="note-line" key={i}>
         <RelationFields edge={edge} options={options} update={r=>setRelations(replaceAt(relations,i,r))}/>
-        <button type="button" onClick={()=>setRelations(removeAt(relations,i))}>관계 제거</button>
+        <button type="button" aria-label={'관계 제거 · '+(i+1)+'번째'} onClick={()=>setRelations(removeAt(relations,i))}>관계 제거</button>
       </div>)}
       {options.filter(o=>!o.archived).length>=2 ?
         <button type="button" onClick={()=>setRelations([...relations,{fromAssetId:'',toAssetId:'',kind:'installed'}])}>관계 추가</button>
