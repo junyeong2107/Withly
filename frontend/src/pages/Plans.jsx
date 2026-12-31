@@ -1,3 +1,4 @@
+import {productInfo} from '../shared/ProductInfo'
 import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React,{useEffect,useState} from 'react'
 import {Link,useNavigate,useParams} from 'react-router'
@@ -41,7 +42,7 @@ function Delta({data,index}){
           const from=display(before,key),to=display(after,key)
           if(update && from===to) return null
           if(before?.[key]==null && after[key]==null && !['name','type','role'].includes(key)) return null
-          return <React.Fragment key={key}><dt>{label}</dt><dd>{before?from+' → ':''}{to}</dd></React.Fragment>
+          return <React.Fragment key={key}><dt>{productInfo(after.type).labels[key] || label}</dt><dd>{before?from+' → ':''}{to}</dd></React.Fragment>
         })}
       </dl>
       {catalog && <p>{[dateLabel(catalog.checkedOn),catalog.region,catalog.edition,...catalog.conditions].filter(Boolean).join(' · ')}</p>}
@@ -121,7 +122,7 @@ function Detail({plan,live,owned,execute,basePath,busy}){
       {live.references.map(({asset,role})=><p key={asset.id}>{titleOf(asset,owned)} · {role}</p>)}
       {plan.changes.filter(c=>c.existingId).map(c=>{
         const row=owned.find(a=>a.id===c.existingId)
-        return <p key={c.existingId}>후보 · {row?titleOf(row,owned):'접근 불가'} · {row?.version || '버전 미확인'}</p>
+        return <p key={c.existingId}>후보 · {row?titleOf(row,owned):'접근 불가'} · {row?.model || row?.version || row?.planName || '세부 정보 미입력'}</p>
       })}
       <div className="actions">
         <button className="primary" disabled={busy} onClick={renew}>현재 기준으로 갱신</button>

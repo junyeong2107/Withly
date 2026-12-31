@@ -9,7 +9,7 @@ export function Details({item,types}){
   cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1)
   const old = source.checkedOn && source.checkedOn < cutoff.toISOString().slice(0,10)
   return <article className="catalog-facts">
-    <section><Pixel name={item.type}/><p>{types.find(t=>t.id===item.type)?.name} · {item.version ? itemLabels[item.type]+' · '+item.version : '모델·버전 미확인'}</p>
+    <section><Pixel name={item.type}/><p>{types.find(t=>t.id===item.type)?.name} · {item.version ? itemLabels[item.type]+' · '+item.version : itemLabels[item.type]+' 미확인'}</p>
     <h2 className="mt-5">{scopes[item.type]}</h2>
     {conditions.length ? <ul className="list-disc pl-5">
       {conditions.map(condition=><li key={condition}>{condition}</li>)}

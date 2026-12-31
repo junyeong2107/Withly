@@ -1,3 +1,4 @@
+import {factsFor} from '../shared/ProductInfo'
 import {titleOf,productTypes,human} from '../shared/ui'
 import React, {useEffect, useState} from 'react'
 import {send} from '../shared/api'
@@ -20,9 +21,9 @@ function SavedState({data}){
       <small>{productTypes[asset.type]}</small><strong>{titleOf(asset,references.map(r=>r.asset))}</strong>
       <p>이 환경의 역할 · {human(role)}</p>
       <dl className="evidence">
-        {(asset.type==='physical'||asset.model) && <><dt>모델</dt><dd>{asset.model || '미입력'}</dd></>}
-        {(asset.type!=='physical'||asset.version) && <><dt>버전</dt><dd>{asset.version || '미입력'}</dd></>}
-        <dt>보유 상태</dt><dd>{asset.possession || '미입력'}</dd>
+        {factsFor(asset).map(([key,label])=><React.Fragment key={key}>
+          <dt>{label}</dt><dd>{asset[key] || '미입력'}</dd>
+        </React.Fragment>)}
         <dt>보관 상태</dt><dd>{asset.status==='archived'?'보관됨':'보관 안 함'}</dd>
         {(asset.type!=='physical'||asset.subscription!=null) && <><dt>구독 여부</dt><dd>{asset.subscription==null?'미확인':asset.subscription?'구독 중':'구독 안 함'}</dd></>}
       </dl>

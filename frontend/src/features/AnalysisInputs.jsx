@@ -22,7 +22,7 @@ export function SourceFields({source,update,proof=false}){
       onChange={change('url')}/></label>
     <label>{proof?'근거 자료 판본':'적용 모델·판본'}<input required={proof} maxLength={200} value={source.edition || ''} onChange={change('edition')}/></label>
     <label>적용 지역<input required={proof} maxLength={80} value={source.region || ''} onChange={change('region')}/></label>
-    <p className="help-line">비공개 자료는 권리자가 허락하기 전까지 다른 사람에게 배포하지 마세요. 확인한 범위만 적으세요.</p>
+    <p className="help-line">이용 범위를 모르면 미확인으로 남기세요. 비공개 자료는 권리자가 허락하기 전까지 다른 사람에게 배포하지 마세요. 확인한 범위만 적으세요.</p>
     <label>자료 이용 범위<input required maxLength={100} value={source.rights} onChange={change('rights')}/></label>
   </>
 }

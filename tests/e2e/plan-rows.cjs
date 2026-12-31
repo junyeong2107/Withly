@@ -71,6 +71,16 @@ await btn('변경 항목 추가')
 await rows.last().getByLabel('후보 입력 방식').selectOption('catalog')
 await rows.last().getByLabel('후보 입력 방식').selectOption('manual')
 await rows.last().getByRole('button',{name:/^이 변경 빼기 · /}).click()
+const last=rows.last()
+await last.getByText('직접 입력 자료의 출처').click()
+await last.locator('details').filter({hasText:'직접 입력 자료의 출처'}).getByLabel('자료 이용 범위').fill('검수용 원본')
+for(const method of ['existing','catalog','manual']) await last.getByLabel('후보 입력 방식').selectOption(method)
+for(const kind of ['replace','remove','update','add']){
+ await last.getByLabel('변경 유형').selectOption(kind)
+ if(kind!=='add') await last.getByLabel('기준 자산').selectOption(connected.id)
+}
+assert.equal(await last.getByLabel('버전',{exact:true}).inputValue(),'5.0')
+assert.equal(await last.getByLabel('모델명',{exact:true}).inputValue(),'제조본')
 const res=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/plans'))
 await btn('계획 저장')
 const r=await res
@@ -89,6 +99,8 @@ for(const [i,role] of ['후보','보유','수동'].entries()){
  assert.deepEqual((row.proposedCharges||row.candidate.charges).map(x=>x.paymentKey),[role+' 결제 1',role+' 결제 2'])
  assert(!Object.hasOwn(sent.changes[i],'key'))
 }
+assert.equal(sent.changes[2].source.rights,'검수용 원본')
+assert.equal(plan.changes[2].source.rights,'검수용 원본')
 assert.equal(plan.changes[2].candidate.model,'제조본')
 assert.equal(plan.changes[2].candidate.version,'5.0')
 await p.reload()

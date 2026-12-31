@@ -2,7 +2,7 @@
 
 작업 전 로컬과 원격 main의 기준은 aed60ccb989b740c1e3934e5179b3964a02249ac였다. 실제 보유 자산을 바꾸지 않고 목적별 구성과 가상 후보를 살펴볼 수 있도록 입력과 표시 경계를 정리했다. 저장 시험은 격리 MySQL과 Spring Boot, React, Chrome을 연결해 실행했다. 외부 검수는 별도 가상 데이터로 조회만 했다.
 
-## 결함별 판정
+## 기존 결함별 판정 · 최초 검수 기록
 
 ### P1-01 · 로컬 충족
 
@@ -46,9 +46,73 @@ AnalysisInputs.jsx, Analysis.jsx, Library.jsx, shared/theme.css와 관련 양식
 
 격리 서버에 연결한 로컬 프런트 포트를 PORT로 지정한다. tests/e2e에서 period-charges.cjs, repeated-fields.cjs, plan-rows.cjs, catalog-restore.cjs를 각각 node 파일명 PORT로 실행한다. 저장 시험은 가상 자료를 생성한다. 실제 사용자 DB와 외부 검수 서버에서는 실행하지 않는다.
 
-## 통합 결과
+## 최초 통합 결과 · 원격 실행 이전
 
 - 충족. Chrome에서 1920·1440·1280·1024·768·430·390·360px로 27개 화면 상태와 기간 비용 결과·실패·복수 후보 양식을 확인했다. 문서 가로 넘침, 자식 경계 초과, 비정상 세로 줄바꿈과 이름 없는 입력이 검출되지 않았다. [abcdef] 표시는 직접 입력한 시험 이름이었다. 모든 폭에서 전체 업무를 반복하지 않았다.
 - 충족. 실제 저장 및 재조회, 공유 자산 시험과 기존 23개 HTTP 계약 근거를 사용했다. Node 7건과 Vite 빌드 통과. API·Flyway V1~V7·의존성 변경 없음. 기존 비교 제한과 실제 결제 분리를 유지했다.
 - 충족. [기존 Cloudflare HTTPS](https://bikes-tract-thru-roland.trycloudflare.com/)에서 HTML과 정적 파일 7개가 로컬 빌드와 바이트 단위로 일치했다. 홈·카탈로그 목록과 상세·자산·환경·계획 목록과 신규·상세 8개 경로에서 HEAD, 직접 GET, 새로고침 200. 메뉴와 계획 만들기 이동, 한글 입력, 390px 후보 유형 변경, 상세 복귀와 분석을 조작했다. 자산·환경·계획 조회 200, 전자책 단말기 · 비용 미입력 표시. 비허용 경로 8개 404, 쓰기 4종 405, 메서드 우회 헤더 400, CSP와 nosniff 확인.
 - 미검증. 원격 CI의 이전 실행은 실패다. 이번 수정은 로컬에만 있으며 원격 재실행과 사용자 독립 검수는 남아 있다. 전체 Chrome 안정화와 비교 개발은 이번 범위에 해당하지 않는다.
+
+## 추가 검수 · c8f62f4 이후 최종 판정
+
+이 절이 위의 최초 검수 결과보다 우선한다. [기준 실행](https://github.com/junyeong2107/Withly/actions/runs/52920750378)에서 서버 시험과 빌드는 성공했다. Chrome의 두 상태 안내가 하나의 선택자에 걸려 strict mode violation이 발생했다. 처리 중과 조건에 맞는 자산 2개가 함께 노출된 시점이다. 로컬 후속 수정은 미푸시 상태며 원격 성공은 미검증이다.
+
+### P1
+
+- 01 트리거와 롤백 충족. 기준 실행의 서버 성공과 위의 MySQL 증거를 재사용한다. 시험 권한과 워크플로는 변경하지 않았다. 신규 선택자 결함은 로컬 충족. tests/e2e/phase08.cjs에서 시작과 종료 모두 처리 중 문구로 status를 한정했다. 격리 Chrome에서 최초 조회 실패, 차단 중 로딩 확인, POST 201 후 응답 유실, 별건 저장, 첫 키 재전송과 이름 재검색 1건을 확인했다. 3개 요청의 첫·마지막 키가 일치하고 가운데 키는 달랐다.
+- 02 충족. 기존 경로 수정 유지. 외부 Chrome 최종 빌드에서 8경로 GET·HEAD·새로고침 200, 잘못된 8경로 404, 쓰기 4종 405와 우회 헤더 400이었다.
+- 03 충족. 외부 단말기 명칭과 비용 미입력을 재확인했다. 실제 0원 및 부분 합계는 기존 계산 시험을 재사용했다. 같은 이름의 가상 자산 여러 개 중 실제 선택된 상세 응답 ID를 기준으로 모델만 편집해 UUID 원본과 구분자 포함 이름이 유지됨을 확인했다. 최초 시험 준비 중 기본 페이지에 자료가 없어 격리 목록 범위를 늘렸다.
+- 04 충족. PlanEditor.jsx의 후보 방식·변경 유형·기준 선택이 행 자체를 다시 만들어 사용자의 초안을 지웠다. 편집 세션의 행 키와 유형별로 입력을 복원하고 활성 변경만 전송한다. 삭제 후 인접 입력 또는 추가 버튼으로 초점을 이동한다. tests/e2e/plan-rows.cjs에서 앞·중간 삭제 및 재추가, 직접→보유→카탈로그→직접, 교체→제거→업데이트→추가를 거쳐 모델·버전·조건·비용·역할·출처를 확인했다. 처음에는 결제 출처를 수정하고 후보 출처를 검사해 실패했다. 직접 입력 자료 영역으로 범위를 좁힌 후 전송과 GET 양쪽의 이용 범위가 일치했다. repeated-fields.cjs에서 결제·판정·작업·관계가 일치했다. changeplan-ui.cjs와 plan-utf8.cjs로 계획 수정·보류·재개·기준 갱신·취소, 한글과 비용, 실제 구성 불변을 확인했다. 선택 전환용 값은 편집 종료 시 폐기한다.
+
+### P2
+
+- 01 충족. CatalogResults.jsx와 CatalogDetails.jsx의 정보가 없을 때 선택한 유형의 명칭을 쓴다. CurrentState.jsx의 모델·버전 중심 표기를 ProductInfo의 주 정보와 저장된 추가 속성으로 교체했다. Plans.jsx의 변경 전후 항목명과 보유 후보 설명도 맞췄다. 네 종류의 등록·변경 및 카탈로그 연계, 후보 저장·재편집을 격리 Chrome에서 확인했다. 최초 후보 시험이 이전 포트의 자료를 찾아 실패해 동일 격리 DB의 생성 환경으로 지정했다.
+- 02 충족. 현재 상태의 자산 세부 정보, 공유 역할, 작업·관계 및 분석 뷰를 대조했다. Analysis.jsx에서 서버 연결 실패를 날짜 오류처럼 안내하던 문구를 바로잡았다. 503 모의 응답과 실제 재조회 성공을 구분했다. 빈 상태와 중첩 방지 근거는 최초 검수와 이번 current·environment·configuration·analysis·failure 자료를 함께 사용한다.
+- 03 충족. catalog-restore.cjs에서 1440·390px, 목적과 같은 이름인 세부 분류, 연속 정렬, 초기화, 빈 결과, 다음·이전, 브라우저 뒤로 가기와 상세 복귀를 시험했다. 원래 스크롤 1058·1648px와 복귀 위치가 일치했다. phase08.cjs의 exploreChecks에서 복수 축과 잘못된 계층을 확인했다. 검색 정책과 URL은 유지했다.
+- 04 브라우저에서 충족. AnalysisInputs.jsx의 자료 이용 범위, 역할 안내, 조회 오류, 반복 행의 그룹과 키보드 초점을 점검했다. 터치 에뮬레이션과 실제 단말은 구분한다. 실기기·보조공학 장치·사용자 독립 검수는 미검증이다.
+
+### 독립 검수용 원자료
+
+저장소 루트 .tmp/Withly-09.6.2-review.zip을 풀어 index.html에서 상태와 폭을 선택한다. 아래 자료는 Codex가 실행했으며 외부 검수자의 실행과 구분한다. 가상 자료와 요청 추적은 로컬에만 둔다.
+
+- 충족. 최종 빌드 Chrome 30상태 × 8폭 = 240개 JPEG와 동일 이름의 JSON. measurements.json은 전체 실측이다. home, catalog, catalog-kind, item, assets, register 및 세 추가 유형, asset, edit, charges, environment, current, analysis, proof, configuration, link, create, review, plans, new, software, forecast, ai, service, plan, cost-result, failure, mixed. 1920×993과 1440·1280·1024·768·430·390·360×844에서 요청 폭과 실제 폭 차이, 문서 넘침, 경계 초과, 비정상 협폭과 레이블 누락이 각각 0건이었다. major는 요소와 x·y·폭·높이다. 1920 현재 상태의 본문 작업 영역은 923×1646px, 첫 근거 목록은 518×158px였다. raw 탐지의 대괄호 여섯 글자는 입력한 시험 모델명이다. 자동 실측은 모든 줄바꿈에 대한 사람의 주관 평가를 포함하지 않는다.
+- 충족. Chrome 로컬 15962 → Spring Boot 18962 → 격리 MySQL 8.4.10의 가상 자료를 사용했다. api.json에 23개 작업 66건의 메서드·경로·헤더·본문·기대 상태·응답을 기록했다. 30건 성공, 의도한 400 22건·404 8건·409 6건. phase08.cjs의 계약 검사와 동일한 OpenAPI 입력·응답 대조, 목록 커서, 동일 키 재전송과 본문 변경 거절, 이전 수정 기준 거절, 계획 삭제 후 404, 자산 보관 후 재조회까지 검사했다. 소유권·경쟁·원자성은 서버 구현과 마이그레이션이 같은 기준 main의 SharedAssetTest 중 configurationRejectsOtherWorkspacesAndUnlinkedReferences, planConflictsAreAtomicAndOwned, concurrentLinks와 기존 롤백 검사를 재사용했다. 23개마다 개별 경쟁 시험을 했다는 의미는 아니다. API·Flyway·MySQL 설정·의존성 변경은 해당 없음.
+- 재현은 압축 내 README.txt를 따른다. 위 격리 환경에서 node tests/e2e/plan-rows.cjs 15962, repeated-fields.cjs, changeplan-ui.cjs, catalog-restore.cjs를 같은 포트로 실행한다. plan-utf8.cjs는 위 계획 시험에서 생성한 환경 ID도 받는다. 추가 증거의 스크립트는 당시 시험 자료에 의존한다.
+
+| 작업 | HTTP | 건수 | 관측 상태 |
+|---|---|---:|---|
+| assets | GET | 7 | 200, 400, 404 |
+| asset | GET | 3 | 400, 404, 200 |
+| environments | GET | 7 | 200, 400, 404 |
+| environment | GET | 3 | 400, 404, 200 |
+| register | POST | 6 | 400, 201, 409 |
+| create | POST | 5 | 400, 201, 409 |
+| link | POST | 10 | 400, 404, 201, 409 |
+| plan | POST | 3 | 201 |
+| planDetail | GET | 2 | 200, 404 |
+| plans | GET | 1 | 200 |
+| revise | PATCH | 1 | 200 |
+| decide | POST | 1 | 200 |
+| discard | DELETE | 1 | 204 |
+| detach | DELETE | 5 | 400, 409, 204, 404 |
+| configure | PATCH | 1 | 200 |
+| compatibility | GET | 1 | 200 |
+| costs | GET | 1 | 200 |
+| fulfillment | GET | 1 | 200 |
+| editAsset | PATCH | 3 | 200, 409 |
+| archive | DELETE | 1 | 204 |
+| categories | GET | 1 | 200 |
+| search | GET | 1 | 200 |
+| item | GET | 1 | 200 |
+
+### 외부 Chrome 검수 동선
+
+[홈](https://bikes-tract-thru-roland.trycloudflare.com/) · [카탈로그](https://bikes-tract-thru-roland.trycloudflare.com/catalog) → 상세 보기 → 목록으로 · [자산](https://bikes-tract-thru-roland.trycloudflare.com/assets) → 자산 등록 또는 상세 보기 → 수정 · [환경](https://bikes-tract-thru-roland.trycloudflare.com/environments?room=3a9c31b2-2d0b-4845-a66e-7166dfb57fa3) → 현재 상태 보기 또는 현재 환경 분석 → 기간 비용 조회 · [계획 목록](https://bikes-tract-thru-roland.trycloudflare.com/environments/3a9c31b2-2d0b-4845-a66e-7166dfb57fa3/plans) · [신규 양식](https://bikes-tract-thru-roland.trycloudflare.com/environments/3a9c31b2-2d0b-4845-a66e-7166dfb57fa3/plans/new).
+
+- [비교 준비됨](https://bikes-tract-thru-roland.trycloudflare.com/environments/3a9c31b2-2d0b-4845-a66e-7166dfb57fa3/plans/9f02d2d3-24ba-477f-a4af-29fa743eaa16)
+- [보류](https://bikes-tract-thru-roland.trycloudflare.com/environments/68dad1b8-7508-4bab-8480-1ad6ef20653c/plans/118f2b66-43a1-4195-a0d7-b2ce30eff857)
+- [작성 중](https://bikes-tract-thru-roland.trycloudflare.com/environments/68dad1b8-7508-4bab-8480-1ad6ef20653c/plans/9d03baa3-b6c1-4d97-8c8c-0d42121aef2d)
+- [재검증 필요](https://bikes-tract-thru-roland.trycloudflare.com/environments/68dad1b8-7508-4bab-8480-1ad6ef20653c/plans/4bdcd754-fc0a-4b26-98b9-7906e4ee3c75)
+- [취소됨](https://bikes-tract-thru-roland.trycloudflare.com/environments/68dad1b8-7508-4bab-8480-1ad6ef20653c/plans/c779fde7-734d-425a-b94d-db5b8cc6cfd1)
+
+기존 검수 환경의 비교 준비 상태를 보존했다. 가상 검수실을 따로 생성하고 조명을 연결해 기존 초안의 재검증 상태를 만들었다. 빈 초안 보류는 409로 거절됐다. 가상 조명 연결 제거를 제안한 별도 계획의 보류 기록을 확인했다. HTTPS에서 각 상세와 상태 문구가 일치했다. HTML과 정적 파일 15개가 로컬과 일치하고 자산·환경·계획 조회 200, 한글과 390px 후보 입력을 확인했다. 기존 터널과 쓰기 차단 정책을 유지했다. 실제 독립 검수와 신규 원격 CI는 미검증이다. Phase 09.7은 승인 대기다.

@@ -1,7 +1,7 @@
 import {ProductFields,productInfo} from '../shared/ProductInfo'
 import {NameInput} from '../shared/NameInput'
 import {titleOf,productTypes,dateLabel,money,human,itemLabels,scopes,guide} from '../shared/ui'
-import React,{useState} from 'react'
+import React,{useRef,useState} from 'react'
 import {types} from './Forms'
 import {Rows,ChargeFields,blankSource,SourceFields} from './AnalysisInputs'
 import {page} from '../shared/api'
@@ -40,7 +40,7 @@ function CatalogChoice({candidate,choose}){
     {error && <p role="status">{error}</p>}
     <label>공개 항목<select value={candidate?.itemId || ''} required onChange={e=>{
       const item=options.find(o=>o.id===e.target.value)
-      choose(item && {itemId:item.id,name:item.name,type:item.type,version:item.version})
+      choose(item && {...candidate,itemId:item.id,name:item.name,type:item.type,version:item.version})
     }}>
       <option value="">검색 후 선택</option>
       {candidate?.itemId && !options.some(o=>o.id===candidate.itemId) &&
@@ -67,11 +67,11 @@ function CostsInput({rows=[],update}){
   </details>
 }
 
-function Proposal({change,update,owned,baseline}){
+function Proposal({drafts,change,update,owned,baseline}){
   const {kind,targetId,candidate,existingId}=change
   const target=baseline.find(a=>a.id===targetId)
   const editing=kind==='update'
-  const [mode,selectMode]=useState(existingId?'existing':candidate?.itemId?'catalog':'manual')
+  const mode=editing?'manual':drafts.mode || (existingId?'existing':candidate?.itemId?'catalog':'manual')
   const put=(key,value)=>update({...change,[key]:value})
   const setCandidate=value=>put('candidate',value)
   const field=key=>e=>setCandidate({...candidate,[key]:e.target.value || undefined})
@@ -79,8 +79,10 @@ function Proposal({change,update,owned,baseline}){
   return <>
     <label>가상 역할<input placeholder="예: 읽은 내용을 기록" required maxLength={80} value={change.role || ''} onChange={e=>put('role',e.target.value)}/></label>
     {!editing && <label>후보 입력 방식<select value={mode} onChange={e=>{
-      selectMode(e.target.value)
-      update({kind,targetId,role:change.role,candidate:e.target.value==='manual'?{type:'physical'}:undefined})
+      drafts[mode]={candidate,existingId,proposedCharges:change.proposedCharges,source:change.source}
+      drafts.mode=e.target.value
+      const fields=drafts[drafts.mode] || (drafts.mode==='manual'?{candidate:{type:'physical'}}:{})
+      update({kind,targetId,role:change.role,conditions:change.conditions,...fields})
     }}>{Object.entries(modes).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>}
     {editing && <p className="help-line">이름과 유형은 그대로 두고 버전이나 이용 조건을 바꿔 보세요.</p>}
     {mode==='existing' && !available.length && <p role="status">현재 환경 밖에 재사용할 자산이 없습니다. 직접 입력이나 카탈로그를 선택해 주세요.</p>}
@@ -117,6 +119,19 @@ export function PlanEditor({saved,baseline,owned,submit,close,busy}){
   const [name,setName]=useState(saved?.name || titleOf(baseline,[],'환경'))
   // The React key belongs to the edit session, never to the saved change.
   const [rows,setRows]=useState(()=>(saved?.changes || []).map(change=>({key:crypto.randomUUID(),change})))
+  // Drafts are local to a row and target. Only the active operation is submitted.
+  const cache=useRef(new Map())
+  function drafts(key){
+    if(!cache.current.has(key)) cache.current.set(key,{})
+    return cache.current.get(key)
+  }
+  function switchRow(i,next){
+    const {key,change}=rows[i]
+    const history=drafts(key)
+    if(change.kind==='update') history['update:'+(change.targetId || '')]=change
+    history[change.kind]=change
+    update(i,history[next.kind==='update' && next.targetId?'update:'+next.targetId:next.kind] || next)
+  }
   function update(i,change){
     setRows(rows.map((r,j)=>i===j?{...r,change}:r))
   }
@@ -129,7 +144,7 @@ export function PlanEditor({saved,baseline,owned,submit,close,busy}){
     <fieldset disabled={busy}>
       <legend>{saved?'계획 수정':'새 변경 계획'}</legend>
       <label>계획 이름<NameInput original={saved?.name || baseline.name} value={name} onChange={setName}/></label>
-      <p>가상 계획 · 저장해도 내 자산과 환경은 달라지지 않습니다.</p>
+      <p>추가·교체에는 역할과 후보가 필요합니다. 제거는 기준 자산만 고르세요. 가상 계획 · 저장해도 내 자산과 환경은 달라지지 않습니다.</p>
       {rows.map(({key,change:row},i)=><fieldset key={key} className="proposal-fields">
         <legend>변경 {i+1} · {changes[row.kind]}</legend>
         <p className="help-line">{{
@@ -138,24 +153,31 @@ export function PlanEditor({saved,baseline,owned,submit,close,busy}){
           replace:'기존 역할을 맡을 후보와 새 역할을 확인하세요. 작업과 관계는 다시 검토해야 합니다.',
           update:'같은 자산의 바뀔 정보만 수정하세요.'
         }[row.kind]}</p>
-        <label>변경 유형<select value={row.kind} onChange={e=>update(i,{kind:e.target.value})}>
+        <label>변경 유형<select value={row.kind} onChange={e=>switchRow(i,e.target.value==='add'?{kind:'add',candidate:{type:'physical'}}:{kind:e.target.value})}>
           {Object.entries(changes).map(([kind,title])=>
             <option key={kind} value={kind}>{title}</option>)}
         </select></label>
         {row.kind!=='add' && <label>기준 자산<select value={row.targetId || ''} required onChange={e=>{
           const a=baseline.assets.find(a=>a.id===e.target.value)
-          update(i,{kind:row.kind,targetId:a?.id,role:row.kind==='update'?a?.role:undefined,
+          if(row.kind!=='update') return update(i,{...row,targetId:a?.id})
+          switchRow(i,{kind:row.kind,targetId:a?.id,role:row.kind==='update'?a?.role:undefined,
             candidate:row.kind==='update' && a?inputFields(a):undefined})
         }}>
           <option value="">대상 선택</option>
           {baseline.assets.map(a=><option key={a.id} value={a.id}>{itemName(a,baseline.assets)} · {a.role}</option>)}
         </select></label>}
         {row.kind!=='remove' && <Proposal key={[row.kind,row.targetId || ''].join(':')}
-          change={row} update={value=>update(i,value)} owned={owned} baseline={baseline.assets}/>}
-        <button type="button" aria-label={'이 변경 빼기 · '+(i+1)+'번째'} onClick={()=>setRows(rows.filter((_,j)=>i!==j))}>이 변경 빼기</button>
+          drafts={drafts(key+':'+row.kind)} change={row} update={value=>update(i,value)} owned={owned} baseline={baseline.assets}/>}
+        <button type="button" aria-label={'이 변경 빼기 · '+(i+1)+'번째'} onClick={event=>{
+          const next=event.currentTarget.closest('fieldset').nextElementSibling
+          const focus=next?.querySelector('select') || event.currentTarget.closest('fieldset').previousElementSibling?.querySelector('select')
+          const add=event.currentTarget.form.querySelector('[data-add-change]')
+          setRows(rows.filter((_,j)=>i!==j))
+          requestAnimationFrame(()=> (focus?.isConnected?focus:add)?.focus())
+        }}>이 변경 빼기</button>
       </fieldset>)}
       {!rows.length && <p className="help-line">이름만 저장하면 초안이 됩니다. 구성을 바꿔 보려면 변경 항목을 추가하세요.</p>}
-      <button type="button" disabled={rows.length>=50} onClick={()=>setRows([...rows,{key:crypto.randomUUID(),change:{kind:'add',candidate:{type:'physical'}}}])}>변경 항목 추가</button>
+      <button type="button" data-add-change disabled={rows.length>=50} onClick={()=>setRows([...rows,{key:crypto.randomUUID(),change:{kind:'add',candidate:{type:'physical'}}}])}>변경 항목 추가</button>
       <div className="actions">
         <button className="primary">{saved?'수정 저장':'계획 저장'}</button>
         <button type="button" onClick={close}>편집 취소</button>

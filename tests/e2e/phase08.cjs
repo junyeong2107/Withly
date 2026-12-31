@@ -538,7 +538,7 @@ async function run(){
   }, {times:1})
   await page.getByText('다시 조회').click()
   try {
-    await page.getByRole('status').waitFor()
+    await page.getByRole('status').filter({hasText:/^처리 중…$/}).waitFor()
   } finally {
     unblock()
   }
@@ -567,7 +567,7 @@ async function run(){
   await submitAsset(other)
   await page.getByText(other,{exact:true}).waitFor()
   await submitAsset(asset)
-  await page.getByRole('status').waitFor({state:'hidden'})
+  await page.getByRole('status').filter({hasText:/^처리 중…$/}).waitFor({state:'hidden'})
   await page.unroute(pathPattern)
   const stored = await page.request.get(api+'assets?q='+encodeURIComponent(asset))
   assert.equal((await stored.json()).length,1,'lost response created a duplicate')

@@ -87,7 +87,7 @@ function PeriodCost({path,base,labels}){
     const {signal}=controller
     fetchResult(path+'/costs?'+range,base,signal).then(r=>r.json())
       .then(data=>{if(!signal.aborted) setResult({data})})
-      .catch(e=>{if(!signal.aborted) setResult({error:e.message==='changed'?'구성이 바뀌었습니다. 현재 상태를 다시 조회하세요.':'비용 조회 실패 · 날짜를 확인하세요.'})})
+      .catch(e=>{if(!signal.aborted) setResult({error:e.message==='changed'?'구성이 바뀌었습니다. 현재 상태 다시 조회를 눌러 주세요.':'비용 조회 실패 · 연결을 확인한 후 기간 비용 조회를 다시 눌러 주세요.'})})
     return ()=>controller.abort()
   },[path,range,base])
   function submit(event){
@@ -113,7 +113,7 @@ function PeriodCost({path,base,labels}){
       </fieldset>
     </form>
     {range && !result && <p role="status">비용 확인 중…</p>}
-    {result?.error && <p role="alert">{result.error} 상단의 ‘현재 상태 다시 조회’를 눌러 주세요.</p>}
+    {result?.error && <p role="alert">{result.error}</p>}
     {result?.data && <CostRows cost={result.data} labels={labels}/>}
   </>
 }
