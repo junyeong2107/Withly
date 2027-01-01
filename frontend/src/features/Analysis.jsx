@@ -18,7 +18,7 @@ function impactReason(row){
   return row.reason.slice(('이 환경의 역할 · '+role).length).replace(/^ \/ /,'') || '다른 관계나 필수 작업으로 연결되지 않았습니다.'
 }
 
-function Findings({title,rows,assets,finding}){
+export function Findings({title,rows,assets,finding}){
   return <section>
     <h3>{title}</h3>
     {!rows.length && <p>분석할 항목이 없습니다.</p>}
@@ -58,8 +58,8 @@ async function findings(path,base,signal){
   return result
 }
 
-function CostRows({cost,labels}){
-  const confirmed=cost.rows.some(row=>row.category==='included')
+export function CostRows({cost,labels,net=false}){
+  const confirmed=cost.rows.some(row=>row.category==='included' || (net && row.category==='recovery'))
   return <>
     {cost.status==='partial' && <p className="help-line">미확인 결제가 있어 전체 비용을 확정할 수 없습니다. 아래 합계에는 확인된 금액만 들어갑니다.</p>}
     <h4>{!confirmed && cost.status==='partial'?'비용 확인 필요':cost.status==='complete'?'기간 비용':cost.status==='partial'?'확인 가능한 부분 합계':'통화 혼합 · 합계 보류'}</h4>
@@ -69,7 +69,7 @@ function CostRows({cost,labels}){
     <details><summary>어떤 결제를 더하고 뺐나요? · {cost.rows.length}</summary>
       {!cost.rows.length && <p>조회 기간에 해당하는 결제 내역이 없습니다.</p>}
       {cost.rows.map((row,i)=><div className="note-line" key={i}>
-        <strong>{human(row.paymentKey)} · {rowLabels[row.category] || '확인 필요'}</strong>
+        <strong>{human(row.paymentKey)} · {row.category==='recovery' && net?'예상 회수 · 차감':rowLabels[row.category] || '확인 필요'}</strong>
         <p>{labels.asset(row.asset)} · {chargeLabels[row.kind]}</p>
         <p>{dateLabel(row.due) || '결제일 미확인'} · {money(row.amount,row.currency)}</p>
         <Provenance source={row.source}/>

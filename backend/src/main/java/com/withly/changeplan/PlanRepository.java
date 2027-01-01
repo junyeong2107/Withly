@@ -70,6 +70,22 @@ class PlanRepository {
         if(count!=1) throw Problem.missing();
     }
 
+    void record(Row row,Comparison result) {
+        sql.update("""
+            INSERT INTO plan_comparison(id,workspace_id,plan_id,plan_revision,recorded_at,inputs,result)
+            VALUES(?,?,?,?,?,?,?)
+            """,result.id(),scope.id(),row.id(),result.planRevision(),java.sql.Timestamp.from(result.analyzedAt()),
+                json.writeValueAsString(result.snapshot()),json.writeValueAsString(result));
+    }
+
+    Comparison latest(String id) {
+        var rows=sql.query("""
+            SELECT result FROM plan_comparison WHERE workspace_id=? AND plan_id=?
+            ORDER BY plan_revision DESC LIMIT 1
+            """,(rs,n)->json.readValue(rs.getString(1),Comparison.class),scope.id(),id);
+        return rows.isEmpty()?null:rows.getFirst();
+    }
+
     void delete(Row row) {
         if (sql.update("DELETE FROM change_plan WHERE workspace_id=? AND id=? AND revision=?",
                 scope.id(),row.id(),row.revision())!=1) throw Problem.missing();

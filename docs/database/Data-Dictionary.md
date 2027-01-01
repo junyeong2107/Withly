@@ -53,3 +53,7 @@ V6 environment.evidence의 proofs 원소에 선택 속성 coverage를 둔다. �
 ## Phase 09.6 · 변경 계획
 
 V7 change_plan의 기본키는 id다. workspace_id와 environment_id는 환경 복합 외래키로 삭제를 제한한다. name과 id는 목록 정렬에 사용한다. revision은 계획 버전이다. body JSON에 환경·자산 기준값, 변경안, 후보 출처·조건·예정 비용과 결정을 저장한다.
+
+## Phase 09.7 · 유지안과 변경안
+
+V8__plan_comparison.sql은 plan_comparison에 id, workspace_id, plan_id, plan_revision, recorded_at과 JSON 검사를 거친 inputs·result를 저장한다. 작업 공간·계획·저장 후 수정 번호 조합은 유일하다. 계획 삭제는 외래 키로도 제한한다. 기존 결정 JSON의 comparisonId로 당시 결과를 찾는다. 계획 및 요청 기록과 같은 직렬화 트랜잭션에서 삽입하고 기존 행을 수정하지 않는다. V1~V7 유지.

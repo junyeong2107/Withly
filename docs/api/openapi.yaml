@@ -1426,7 +1426,7 @@
       "post": {
         "operationId": "compare",
         "summary": "유지안과변경안비교",
-        "description": "F05~07 P05~08 T01·05·09 changeplan→analysis",
+        "description": "F04~F07 양안 비교. 201 planRevision은 계획 저장 후의 수정 번호이며 ETag에 같은 값을 인용한다. 같은 키와 입력 및 If-Match 재전송 시 최초 결과와 ETag를 반환한다.",
         "parameters": [
           {
             "name": "planId",
@@ -1466,6 +1466,15 @@
                   "$ref": "#/components/schemas/Comparison"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[0-9]+\"$"
+                }
+              }
             }
           },
           "400": {
@@ -1491,7 +1500,7 @@
             }
           }
         },
-        "x-phase": "09"
+        "x-phase": "09.7"
       }
     },
     "/plans/{planId}/apply": {
@@ -3042,7 +3051,9 @@
           "lines",
           "decisions",
           "differences",
-          "savedState"
+          "savedState",
+          "validity",
+          "expiryReasons"
         ],
         "properties": {
           "baseRevision": {
@@ -3075,9 +3086,9 @@
               "comparable",
               "deferred",
               "stale",
-              "cancelled"
-            ],
-            "description": "comparable은 검증 가능한 기준과 유효 변경이 있는 입력 준비 상태다. 비교·실제 적용은 이 단계의 실행 계약 밖이다."
+              "cancelled",
+              "kept"
+            ]
           },
           "name": {
             "type": "string",
@@ -3111,8 +3122,28 @@
               "draft",
               "comparable",
               "deferred",
-              "cancelled"
+              "cancelled",
+              "kept"
             ]
+          },
+          "latestComparison": {
+            "$ref": "#/components/schemas/Comparison",
+            "nullable": true
+          },
+          "validity": {
+            "type": "string",
+            "enum": [
+              "none",
+              "valid",
+              "expired",
+              "historical"
+            ]
+          },
+          "expiryReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3141,6 +3172,10 @@
             "type": "string",
             "pattern": "\\S",
             "maxLength": 200
+          },
+          "comparisonId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "oneOf": [
@@ -3155,21 +3190,43 @@
             "required": [
               "reason",
               "nextCheck"
-            ]
+            ],
+            "not": {
+              "required": [
+                "comparisonId"
+              ]
+            }
           },
           {
             "properties": {
               "action": {
                 "enum": [
-                  "keep",
                   "resume",
                   "cancel"
                 ]
               }
+            },
+            "not": {
+              "required": [
+                "comparisonId"
+              ]
             }
+          },
+          {
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "keep"
+                ]
+              }
+            },
+            "required": [
+              "comparisonId"
+            ]
           }
         ],
-        "description": "defer 시 사유와 다음 확인 필수. keep은 비교 결과가 없어 409."
+        "description": "유지는 최신 유효 결과 ID 필수. 다른 결정은 결과 ID 입력 불가."
       },
       "Period": {
         "type": "object",
@@ -3186,8 +3243,21 @@
           "endExclusive": {
             "type": "string",
             "format": "date"
+          },
+          "deductRecovery": {
+            "type": "boolean"
+          },
+          "endedPayments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "비공유 제거·교체 대상의 기간 시작 전 종료 확인된 월·연 결제 키만 허용"
           }
-        }
+        },
+        "description": "시작 포함, 종료 제외. 사용량은 동일한 저장 단위와 기간 가정. 회수 차감 기본 꺼짐. 기존 구독 종료 기본 없음."
       },
       "Finding": {
         "type": "object",
@@ -3246,8 +3316,7 @@
         ],
         "properties": {
           "knownKRW": {
-            "type": "integer",
-            "minimum": 0
+            "type": "integer"
           },
           "missing": {
             "type": "array",
@@ -3266,7 +3335,7 @@
           },
           "exactKRW": {
             "type": "string",
-            "pattern": "^[0-9]+([.][0-9]+)?$"
+            "pattern": "^-?[0-9]+([.][0-9]+)?$"
           },
           "rows": {
             "type": "array",
@@ -3336,10 +3405,10 @@
           },
           "roundedKRW": {
             "type": "string",
-            "pattern": "^[0-9]+$"
+            "pattern": "^-?[0-9]+$"
           }
         },
-        "description": "원화 부분합은 마지막에 한 번만 반올림한다. suspended이면 통합 합산을 중지하고 확인 가능한 원화만 분리한다. exactKRW와 roundedKRW는 무손실 문자열이다."
+        "description": "원화 부분합은 마지막에 한 번만 반올림한다. suspended이면 통합 합산을 중지하고 확인 가능한 원화만 분리한다. exactKRW와 roundedKRW는 무손실 문자열이다. 비교에서 회수 차감 선택 시 음수 순비용도 허용."
       },
       "Report": {
         "type": "object",
@@ -3348,7 +3417,8 @@
           "compatibility",
           "tasks",
           "directImpacts",
-          "cost"
+          "cost",
+          "tools"
         ],
         "properties": {
           "compatibility": {
@@ -3372,6 +3442,12 @@
           },
           "cost": {
             "$ref": "#/components/schemas/Cost"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonTool"
+            }
           }
         }
       },
@@ -3384,7 +3460,14 @@
           "period",
           "baseline",
           "proposed",
-          "canApply"
+          "canApply",
+          "ruleVersion",
+          "analyzedAt",
+          "snapshot",
+          "differences",
+          "checks",
+          "deltaKRW",
+          "partialDeltaKRW"
         ],
         "properties": {
           "id": {
@@ -3406,8 +3489,39 @@
           },
           "canApply": {
             "type": "boolean"
+          },
+          "ruleVersion": {
+            "type": "string"
+          },
+          "analyzedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ComparisonSnapshot"
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deltaKRW": {
+            "type": "string",
+            "nullable": true
+          },
+          "partialDeltaKRW": {
+            "type": "string",
+            "nullable": true
           }
-        }
+        },
+        "description": "canApply는 가상 변경의 조건 게이트다. 유지 결정 또는 적용 실행 권한이 아니다. 차이는 유지안에서 변경안을 뺀 원화 금액이다."
       },
       "Apply": {
         "type": "object",
@@ -4334,8 +4448,197 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "comparisonId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         }
+      },
+      "ComparisonTool": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "role": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Charge"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "model",
+          "version",
+          "revision",
+          "role",
+          "shared",
+          "charges"
+        ]
+      },
+      "ComparisonSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/PlanBase"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            }
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tools": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ComparisonTool"
+                }
+              },
+              "edges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "kind"
+                  ]
+                }
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "conditions",
+                    "assets"
+                  ]
+                }
+              },
+              "proofs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              },
+              "stale": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "tools",
+              "edges",
+              "tasks",
+              "proofs",
+              "stale"
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "listings": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlanOrigin",
+              "nullable": true
+            }
+          },
+          "candidateSharing": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "base",
+          "changes",
+          "lines",
+          "input",
+          "candidates",
+          "listings",
+          "candidateSharing"
+        ]
       }
     },
     "responses": {

@@ -39,6 +39,9 @@ test('business modules use common and the approved environment → asset → cat
     for(const [,name] of source.matchAll(/import com\.withly\.([^;]+);/g)){
       const target = name.split('.')[0]
       assert(target===owner || target==='common' ||
+        (file==='changeplan/PlanService.java' && name==='environment.EnvironmentAnalysis') ||
+        (['changeplan/Comparison.java','changeplan/ComparisonEngine.java'].includes(file) &&
+          ['analysis.Assessment','analysis.Costs'].includes(name)) ||
         (owner==='changeplan' && ['environment.CurrentConfiguration','environment.EnvironmentService','asset.AssetService'].includes(name)) || (owner==='environment' && ['analysis.Assessment','analysis.Costs'].includes(name)) || (owner==='asset' && name==='catalog.CatalogService') || (owner==='environment' && name==='asset.AssetService'), file+' -> '+name)
     }
     if(file.endsWith('Controller.java')) assert.doesNotMatch(source,/Repository|ResponseEntity<(Asset|Environment)>/)
@@ -62,5 +65,6 @@ test('asset updates and archival extend the existing API',()=>{
   assert.deepEqual(reads.map(op=>op.operationId).sort(),['compatibility','costs','fulfillment'])
   const plans=operations.filter(op=>op['x-phase']==='09.6')
   assert.deepEqual(plans.map(op=>op.operationId).sort(),['decide','discard','plan','planDetail','plans','revise'])
-  assert.equal(operations.filter(op=>op['x-phase']==='09').length,9)
+  assert.deepEqual(operations.filter(op=>op['x-phase']==='09.7').map(op=>op.operationId),['compare'])
+  assert.equal(operations.filter(op=>op['x-phase']==='09').length,8)
 })

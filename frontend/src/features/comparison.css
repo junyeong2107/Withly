@@ -1,0 +1,12 @@
+.comparison {min-width:0; overflow-wrap:anywhere; margin-block:1.5rem; border-block:1px solid currentColor; padding-block:1rem}
+.comparison-period,.comparison-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+.comparison-side,.comparison fieldset,.comparison label {min-width:0}
+.comparison-period input {width:100%;max-width:100%;min-width:0}
+.comparison .assumption {display:flex;align-items:center;gap:.5rem;min-height:44px}
+.comparison .assumption input {width:1.15rem;height:1.15rem;flex:none}
+.comparison-side {border-top:2px solid currentColor;margin-block:1rem;padding-block:.6rem}
+.comparison-total {font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .comparison-pair,.comparison-period {grid-template-columns:1fr;gap:.5rem}
+ .comparison-side h3:first-child {position:sticky;top:0;background:var(--paper,#f6f4eb);padding-block:.4rem;z-index:1}
+}

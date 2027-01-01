@@ -16,8 +16,8 @@ public final class Plan {
                          String role,List<String> conditions,Source source,List<Charge> proposedCharges) {}
     public record Draft(Long baseRevision,List<Change> changes,String name,Boolean refreshBase,
                         Map<String,Long> assetRevisions) {}
-    public record Decision(String action,String reason,String nextCheck) {}
-    public record Entry(String action,String reason,String nextCheck,long revision,Instant recordedAt) {}
+    public record Decision(String action,String reason,String nextCheck,String comparisonId) {}
+    public record Entry(String action,String reason,String nextCheck,long revision,Instant recordedAt,String comparisonId) {}
     public record Subject(String id,String name,String type,String manufacturer,String model,String version,
                           String edition,String planName,String possession,Boolean subscription,String itemId,
                           String status,long revision,String role) {}
@@ -29,5 +29,5 @@ public final class Plan {
     public record Difference(String id,String name,Long savedRevision,Long currentRevision,List<String> fields) {}
     public record View(String id,String environmentId,String name,long revision,long baseRevision,String state,
                        List<Change> changes,Base base,List<Line> lines,List<Entry> decisions,
-                       List<Difference> differences,String savedState) {}
+                       List<Difference> differences,String savedState,Comparison latestComparison,String validity,List<String> expiryReasons) {}
 }

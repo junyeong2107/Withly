@@ -85,7 +85,7 @@ async function inspect(response, explicit){
   const template = Object.keys(contract.paths).find(route =>
     new RegExp('^'+route.replace(/[{][^}]+[}]/g,'[^/]+')+'$').test(url.pathname.slice(7)))
   const operation = contract.paths[template][method]
-  assert.equal(operation['x-phase'],template.includes('/plans') ? '09.6' : ['compatibility','costs','fulfillment'].includes(operation.operationId) ? '09.5' : method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
+  assert.equal(operation['x-phase'],operation.operationId==='compare' ? '09.7' : template.includes('/plans') ? '09.6' : ['compatibility','costs','fulfillment'].includes(operation.operationId) ? '09.5' : method==='patch' && template==='/environments/{environmentId}' ? '09.3' : template==='/assets/{assetId}' && ['patch','delete'].includes(method) ? '09.2' : template.startsWith('/catalog/') ? '09.1' : '08')
   const status = response.status()
   if(!explicit?.invalid) checkInput(operation,template,url,explicit?.headers || req?.headers() || {},
     explicit ? explicit.body : req?.postDataJSON())
@@ -106,7 +106,7 @@ async function inspect(response, explicit){
     if(status===200 && template==='/environments/{environmentId}' && url.searchParams.get('view')==='current'){
       assert.equal(headers.etag,undefined)
       assert.match(headers['cache-control'],/no-store/)
-    } else if(result.headers?.ETag) assert.equal(headers.etag,'"'+value.revision+'"')
+    } else if(result.headers?.ETag) assert.equal(headers.etag,'"'+(operation.operationId==='compare'?value.planRevision:value.revision)+'"')
     if(headers['next-cursor']) assert.equal(headers['next-cursor'],value.at(-1).id)
     if(response.ok()) observed.add(operation.operationId)
     return value
@@ -178,9 +178,17 @@ async function probeContract(client,tag){
   const saved=await send('patch',detail,200,match(0),{...draft,changes:[{kind:'remove',targetId:asset.id}]})
   assert.equal(saved.revision,1)
   assert.equal(saved.lines[0].before.id,asset.id)
-  const closed=await send('post',detail+'/decisions',200,{...token(),...match(1)},{action:'cancel'})
+  const period={start:'2027-01-01',endExclusive:'2027-07-01'}
+  const comparisonKey={...token(),...match(1)}
+  const compared=await send('post',detail+'/analysis',201,comparisonKey,period)
+  assert.equal(compared.planRevision,2)
+  assert.deepEqual(await send('post',detail+'/analysis',201,comparisonKey,period),compared)
+  const reread=await send('get',detail,200)
+  assert.equal(reread.validity,'valid')
+  assert.deepEqual(reread.latestComparison,compared)
+  const closed=await send('post',detail+'/decisions',200,{...token(),...match(2)},{action:'cancel'})
   assert.equal(closed.state,'cancelled')
-  assert.equal(closed.decisions[0].revision,2)
+  assert.equal(closed.decisions[0].revision,3)
   const loose=await send('post',planPath,201,token(),draft)
   await send('delete','plans/'+loose.id,204,match(0))
   await send('get','plans/'+loose.id,404,{},undefined,'NOT_FOUND')
@@ -625,7 +633,7 @@ async function run(){
   await probeContract(mobile.request,tag)
   await catalogChecks(mobile,url)
   assert.deepEqual(errors,[])
-  assert.equal(observed.size,23)
+  assert.equal(observed.size,24)
   console.log('PASS restart, persistence, detach, original and sibling preserved',tag)
 }
 run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{

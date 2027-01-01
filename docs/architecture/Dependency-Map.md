@@ -61,3 +61,7 @@ changeplan → environment.EnvironmentService·CurrentConfiguration, asset.Asset
 ## 09.6.1 · 사용자 표시 책임
 
 pages/Library, pages/Plans와 features에서 shared/ui의 표시 함수와 shared/NameInput을 사용한다. 이름, 화면용 유형·상태, 날짜·통화, 확인 가능한 선택 설명만 변환한다. 미입력 상태에서 저장된 자산명을 유지할 때 기존 값을 복원한다. 원본 참조 키와 버전은 기존 API 호출 계층에서 관리한다. API가 반환한 식별자를 생성하거나 해석해 도메인 상태를 추론하지 않는다. 저장 모듈과 의존성은 그대로 유지한다. [화면 회귀](../reports/Phase-09.6.1.md)
+
+## Phase 09.7 · 유지안과 변경안
+
+Plans → Comparison → Analysis의 표시 요소를 재사용한다. 서버 PlanController → PlanService → ComparisonEngine → analysis의 Assessment·Costs 순서다. environment가 제공하는 현재 구성과 EnvironmentAnalysis의 입력 조립, AssetService의 결제 근거를 이용한다. 기존 현재 분석 HTTP 세 건을 각각 불러오면 서로 다른 시점이 섞이고 가상 구성을 평가할 수 없다. 따라서 같은 트랜잭션에서 입력을 고정하고 두 안에 같은 계산기를 호출한다. 저장은 PlanRepository가 담당한다. 경계 시험에서 공개 분석 입력과 계산기 의존만 지정한 경로에 허용한다. 신규 라이브러리는 없다.

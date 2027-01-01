@@ -3,6 +3,8 @@ package com.withly.changeplan;
 import com.withly.asset.AssetService;
 import com.withly.common.*;
 import com.withly.environment.CurrentConfiguration;
+import com.withly.environment.EnvironmentAnalysis;
+import org.springframework.transaction.annotation.Isolation;
 import com.withly.environment.EnvironmentService;
 import static com.withly.changeplan.Plan.*;
 import static com.withly.changeplan.PlanRepository.Row;
@@ -20,9 +22,11 @@ public class PlanService {
     private final AssetService assets;
     private final PlanRepository repository;
     private final Receipts receipts;
+    private final EnvironmentAnalysis analysis;
 
     public PlanService(CurrentConfiguration current,AssetService assets,
-                       PlanRepository repository,Receipts receipts) {
+                       PlanRepository repository,Receipts receipts,EnvironmentAnalysis analysis) {
+        this.analysis=analysis;
         this.current=current;
         this.assets=assets;
         this.repository=repository;
@@ -93,19 +97,63 @@ public class PlanService {
         return result;
     }
 
+    private Comparison.Snapshot inputs(Row row,CurrentConfiguration.State state) {
+        var data=row.content();
+        var ids=data.changes().stream().map(Change::existingId).filter(Objects::nonNull).toList();
+        var candidates=assets.referenced(ids).stream().sorted(Comparator.comparing(AssetService.View::id)).toList();
+        var items=new TreeSet<String>();
+        for(var ref:state.references()) if(ref.asset().itemId()!=null) items.add(ref.asset().itemId());
+        for(var asset:candidates) if(asset.itemId()!=null) items.add(asset.itemId());
+        for(var change:data.changes()) if(change.candidate()!=null && change.candidate().itemId()!=null)
+            items.add(change.candidate().itemId());
+        var origins=new TreeMap<String,AssetService.Origin>();
+        for(String id:items) origins.put(id,assets.visibleOrigin(id));
+        var sharing=new TreeMap<String,List<String>>();
+        var links=current.usage(row.environmentId(),ids);
+        for(var candidate:candidates){
+            var uses=links.getOrDefault(candidate.id(),List.of());
+            var ref=new CurrentConfiguration.Reference(candidate,"보유 후보",uses);
+            var outside=analysis.input(new CurrentConfiguration.State(state.environment(),List.of(ref)),true);
+            sharing.put(candidate.id(),outside.tools().getFirst().shared());
+        }
+        return new Comparison.Snapshot(base(state),data.changes(),data.lines(),analysis.input(state,true),candidates,sharing,origins);
+    }
+
+    private static boolean closed(String state) {
+        return state.equals("cancelled") || state.equals("kept");
+    }
+
     private View view(Row row,Base live) {
         var body=row.content();
-        var drift=differences(row,live);
-        String state=drift.isEmpty() || body.state().equals("cancelled")?body.state():"stale";
+        var drift=closed(body.state())?List.<Difference>of():differences(row,live);
+        var result=repository.latest(row.id());
+        String validity="none";
+        boolean inputsChanged=false;
+        var reasons=new ArrayList<String>();
+        if(result!=null){
+            if(closed(body.state())) validity="historical";
+            else {
+                if(!drift.isEmpty()) reasons.add("저장한 기준과 현재 구성이 다릅니다.");
+                if(!ComparisonEngine.RULE.equals(result.ruleVersion())) reasons.add("분석 규칙이 바뀌었습니다.");
+                boolean paused=body.state().equals("deferred") && row.revision()==result.planRevision()+1;
+                if(row.revision()!=result.planRevision() && !paused) reasons.add("계획 편집, 재개 또는 기준 갱신 후 재비교가 필요합니다.");
+                inputsChanged=drift.isEmpty() && !result.snapshot().equals(inputs(row,current.read(row.environmentId())));
+                if(inputsChanged)
+                    reasons.add("작업·근거·결제·공유 범위 또는 후보 자료가 달라졌습니다.");
+                validity=reasons.isEmpty()?"valid":"expired";
+            }
+        }
+        boolean changedInputs=result!=null && row.revision()==result.planRevision() && inputsChanged;
+        String state=closed(body.state()) || (drift.isEmpty() && !changedInputs)?body.state():"stale";
         return new View(row.id(),row.environmentId(),row.name(),row.revision(),body.base().revision(),state,
-                body.changes(),body.base(),body.lines(),body.decisions(),drift,body.state());
+                body.changes(),body.base(),body.lines(),body.decisions(),drift,body.state(),result,validity,List.copyOf(reasons));
     }
 
     private Row editable(String id,long expected) {
         var row=repository.find(Checks.id(id),true);
         if (row.revision()!=expected)
             throw Problem.conflict("STALE_BASE","계획이 수정되었습니다. 다시 조회하세요.",row.revision());
-        if ("cancelled".equals(row.content().state())) throw blocked();
+        if (closed(row.content().state())) throw blocked();
         return row;
     }
 
@@ -276,12 +324,31 @@ public class PlanService {
     @Transactional
     public void discard(String id,long version) {
         var row=editable(id,version);
-        if (!row.content().state().equals("draft") || !row.content().decisions().isEmpty()
+        if (repository.latest(id)!=null || !row.content().state().equals("draft") || !row.content().decisions().isEmpty()
                 || !differences(row,snapshot(row.environmentId())).isEmpty()) throw blocked();
         repository.delete(row);
     }
 
-    @Transactional
+    @Transactional(isolation=Isolation.SERIALIZABLE)
+    public Comparison compare(String id,long version,String key,Comparison.Period period) {
+        return receipts.once("compare/"+Checks.id(id),key,List.of(period,version),Comparison.class,()->{
+            var row=editable(id,version);
+            var body=row.content();
+            if(!Set.of("draft","comparable").contains(body.state()) || body.changes().isEmpty()
+                    || body.base().assets().isEmpty()) throw blocked();
+            var room=current.read(row.environmentId());
+            if(!differences(row,base(room)).isEmpty())
+                throw Problem.conflict("STALE_BASE","실제 기준이 바뀌었습니다. 먼저 갱신하세요.",row.revision());
+            if("stale".equals(view(row,base(room)).state())) throw blocked();
+            var comparison=new ComparisonEngine(inputs(row,room),period).run(version+1);
+            var content=new Content(body.base(),body.changes(),body.lines(),"comparable",body.decisions());
+            repository.update(new Row(row.id(),row.environmentId(),row.name(),version+1,content));
+            repository.record(row,comparison);
+            return comparison;
+        });
+    }
+
+    @Transactional(isolation=Isolation.SERIALIZABLE)
     public View decide(String id,long version,String key,Decision input) {
         return receipts.once("decide/"+id,key,List.of(input,version),View.class,()->{
             var row=editable(id,version);
@@ -291,19 +358,27 @@ public class PlanService {
             if (!Set.of("keep","cancel","defer","resume").contains(action)) throw Problem.invalid();
             String reason=optional(input.reason(),400),next=optional(input.nextCheck(),200);
             if ("defer".equals(action) && (reason==null || next==null)) throw Problem.invalid();
-            if ("keep".equals(action)) throw blocked();
+            if ("keep".equals(action)) {
+                if(next!=null) throw Problem.invalid();
+                var detail=view(row,live);
+                if (!"comparable".equals(detail.state()) || !"valid".equals(detail.validity())
+                        || input.comparisonId()==null || !detail.latestComparison().id().equals(Checks.id(input.comparisonId())))
+                    throw blocked();
+            } else if(input.comparisonId()!=null) throw Problem.invalid();
             if (!"cancel".equals(action)) {
+                if ("stale".equals(view(row,live).state())) throw Problem.conflict("STALE_BASE","비교 기준 변경을 검토하세요.",live.revision());
                 if (!differences(row,live).isEmpty()) throw Problem.conflict("STALE_BASE","계획 기준을 갱신하세요.",live.revision());
                 if ("resume".equals(action)!=body.state().equals("deferred")) throw blocked();
                 if (body.changes().isEmpty() || body.base().assets().isEmpty()) throw blocked();
             }
             String state=switch(action) {
+                case "keep" -> "kept";
                 case "defer" -> "deferred";
                 case "resume" -> "comparable";
                 default -> "cancelled";
             };
             var entries=new ArrayList<>(body.decisions());
-            entries.add(new Entry(action,reason,next,version+1,Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)));
+            entries.add(new Entry(action,reason,next,version+1,Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS),input.comparisonId()));
             return update(row,new Content(body.base(),body.changes(),body.lines(),state,entries),row.name(),live);
         });
     }

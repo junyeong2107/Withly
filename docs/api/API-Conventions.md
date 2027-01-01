@@ -73,3 +73,7 @@ GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같�
 ## 09.6.2 · 추가 검수
 
 가상 편집의 비활성 후보와 행별 캐시는 클라이언트에만 둔다. 선택된 변경만 기존 계약으로 보낸다. 23개 계약의 응답 자료는 검증 보고서에서 안내한다. [실행 기록](../reports/Phase-09.6.2.md)
+
+## Phase 09.7 · 유지안과 변경안
+
+POST /api/v1/plans/{planId}/analysis에 If-Match와 Idempotency-Key를 보낸다. start와 endExclusive, 선택적 deductRecovery와 endedPayments만 입력한다. 201의 planRevision과 ETag는 비교 저장 직후 계획의 수정 번호다. 같은 요청 재전송은 최초 응답을 돌려준다. 이후 결정은 최신 계획 ETag와 새 요청 키를 쓴다. keep은 최신 유효 comparisonId를 요구한다. 조회 시 none·valid·expired·historical과 계획 상태를 함께 확인한다. 보류 중 유효한 기록도 결정에 쓸 수 없고 재개하면 다시 비교한다.

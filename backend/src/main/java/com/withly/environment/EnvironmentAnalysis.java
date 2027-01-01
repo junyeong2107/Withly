@@ -44,7 +44,7 @@ public class EnvironmentAnalysis {
                 e->List.of(json.readValue(e.taskData,EnvironmentService.Task[].class))));
     }
 
-    private Assessment evaluator(CurrentConfiguration.State state,boolean direct) {
+    public Assessment.Input input(CurrentConfiguration.State state,boolean direct) {
         var env=state.environment();
         var other=direct ? sharedTasks(state) : Map.<String,List<EnvironmentService.Task>>of();
         var tools=state.references().stream().map(ref->{
@@ -66,7 +66,7 @@ public class EnvironmentAnalysis {
         var evidence=basis==null?List.<Assessment.Proof>of():basis.proofs().stream()
                 .map(p->new Assessment.Proof(p.target(),p.requirement(),p.outcome(),p.note(),p.source(),p.nextCheck(),p.ruleVersion(),p.coverage()))
                 .toList();
-        return new Assessment(new Assessment.Input(tools,edges,tasks,evidence,stale));
+        return new Assessment.Input(tools,edges,tasks,evidence,stale);
     }
 
     static String basis(CurrentConfiguration.State state) {
@@ -78,7 +78,7 @@ public class EnvironmentAnalysis {
     public ResponseEntity<List<Assessment.Finding>> findings(String id,Listing page,boolean direct) {
         var state=current.read(id);
         String base=basis(state);
-        var analysis=evaluator(state,direct);
+        var analysis=new Assessment(input(state,direct));
         var results=direct?analysis.fulfillment():analysis.compatibility();
         record Entry(String id,Assessment.Finding finding) {}
         List<Entry> rows=new ArrayList<>();

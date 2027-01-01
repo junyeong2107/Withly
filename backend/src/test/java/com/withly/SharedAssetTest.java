@@ -421,7 +421,7 @@ class SharedAssetTest {
     private JsonNode planReply(HttpResponse<String> reply,int code) throws Exception {
         assertEquals(code,reply.statusCode(),reply.body());
         var data=json.readTree(reply.body());
-        assertEquals("\""+data.path("revision").asLong()+"\"",reply.headers().firstValue("ETag").orElseThrow());
+        assertEquals("\""+data.path(data.has("planRevision")?"planRevision":"revision").asLong()+"\"",reply.headers().firstValue("ETag").orElseThrow());
         return data;
     }
 
@@ -501,6 +501,8 @@ class SharedAssetTest {
         sql.update("INSERT INTO change_plan(id,workspace_id,environment_id,name,body) VALUES(?,?,?,?,JSON_OBJECT())",
                 id,other,privateRoom,"inaccessible");
         String hidden="/plans/"+id;
+        assertEquals(404,call("POST",hidden+"/analysis",
+                "{\"start\":\"2027-01-01\",\"endExclusive\":\"2027-07-01\"}",key(),0).statusCode());
         String body="{\"baseRevision\":0,\"changes\":[]}";
         for(var reply:List.of(call("GET",hidden,null,key(),0),call("DELETE",hidden,null,key(),0),
                 call("PATCH",hidden,body,key(),0),call("POST",hidden+"/decisions","{\"action\":\"cancel\"}",key(),0),
@@ -683,5 +685,44 @@ class SharedAssetTest {
             assertEquals(1,spaces.get(room).assets().size());
             assertEquals(1,spaces.get(room).revision());
         }
+    }
+
+    @Test
+    void comparisonReceiptsRollbackAndCompete() throws Exception {
+        String room=createRoom(), asset=createAsset();
+        spaces.link(room,new EnvironmentService.Link(asset,"기준"),key(),0);
+        var plan=planReply(call("POST",route(room)+"/plans",json.writeValueAsString(Map.of(
+            "baseRevision",1,"changes",List.of(Map.of("kind","remove","targetId",asset)))),key(),0),201);
+        String route="/plans/"+plan.path("id").asText(), url=route+"/analysis", token=key();
+        String period="{\"start\":\"2027-01-01\",\"endExclusive\":\"2027-07-01\"}";
+        String count="SELECT COUNT(*) FROM plan_comparison WHERE plan_id=?";
+        String id=plan.path("id").asText();
+        sql.execute("CREATE TRIGGER fail_compare_receipt BEFORE UPDATE ON request_receipt FOR EACH ROW "+
+            "BEGIN IF NEW.request_key='"+token+"' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='QA compare'; END IF; END");
+        try {
+            assertEquals(500,call("POST",url,period,token,0).statusCode());
+            assertEquals(0,sql.queryForObject(count,Integer.class,id));
+            assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM request_receipt WHERE request_key=?",Integer.class,token));
+            assertEquals(0,planReply(call("GET",route,null,key(),0),200).path("revision").asLong());
+        } finally {
+            sql.execute("DROP TRIGGER fail_compare_receipt");
+        }
+        var first=planReply(call("POST",url,period,token,0),201);
+        assertEquals(first,planReply(call("POST",url,period,token,0),201));
+        assertEquals(409,call("POST",url,period.replace("07-01","08-01"),token,0).statusCode());
+        try(var pool=Executors.newFixedThreadPool(2)){
+            var start=new CountDownLatch(1);
+            Callable<Integer> compare=()->{
+                start.await();
+                return call("POST",url,period,key(),1).statusCode();
+            };
+            var a=pool.submit(compare);
+            var b=pool.submit(compare);
+            start.countDown();
+            assertEquals(List.of(201,409),Stream.of(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS)).sorted().toList());
+        }
+        assertEquals(2,sql.queryForObject(count,Integer.class,id));
+        assertEquals(first,planReply(call("POST",url,period,token,0),201));
+        assertEquals(2,planReply(call("GET",route,null,key(),0),200).path("revision").asLong());
     }
 }

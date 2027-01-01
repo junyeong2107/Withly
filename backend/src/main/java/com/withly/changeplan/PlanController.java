@@ -46,6 +46,14 @@ class PlanController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/plans/{planId}/analysis")
+    ResponseEntity<Comparison> compare(@PathVariable String planId,@RequestHeader("If-Match") String tag,
+                                       @RequestHeader("Idempotency-Key") String key,@RequestBody Comparison.Period period) {
+        var result=service.compare(planId,Checks.revision(tag),key,period);
+        return ResponseEntity.status(201).eTag(String.valueOf(result.planRevision()))
+                .cacheControl(org.springframework.http.CacheControl.noStore()).body(result);
+    }
+
     @PostMapping("/plans/{planId}/decisions")
     ResponseEntity<Plan.View> decide(@PathVariable String planId,@RequestHeader("If-Match") String tag,
                                       @RequestHeader("Idempotency-Key") String key,@RequestBody Plan.Decision decision) {

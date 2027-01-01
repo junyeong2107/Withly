@@ -157,6 +157,10 @@ public class AssetService {
                 && java.util.Objects.equals(item.version(),previous.version()) && saved.equals(origin(item));
     }
 
+    public Origin visibleOrigin(String id) {
+        return id==null?null:catalog.visibleItem(id).map(this::origin).orElse(null);
+    }
+
     private Origin origin(CatalogService.Item item) {
         var s=item.source();
         return new Origin(s.kind(),s.rights(),s.checkedOn(),s.edition(),s.region(),item.conditions());

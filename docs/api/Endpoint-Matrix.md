@@ -70,3 +70,7 @@ F05~07 현재 분석 GET 세 건을 활성화해 14개에서 17개로 확장했�
 ## Phase 09.6 · 변경 계획
 
 기존 17건에 GET·POST /environments/{environmentId}/plans, GET·PATCH·DELETE /plans/{planId}, POST /plans/{planId}/decisions를 더해 23건을 실행했다. [상세 계약](openapi.yaml)
+
+## Phase 09.7 · 유지안과 변경안
+
+실행 24개. POST /plans/{planId}/analysis 추가. GET /plans/{planId}의 latestComparison·validity·expiryReasons와 POST /plans/{planId}/decisions의 keep을 연결한다. 과거 결과 단건 조회는 F09에 남긴다.

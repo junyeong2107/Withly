@@ -1,3 +1,4 @@
+import {Comparison} from '../features/Comparison'
 import {productInfo} from '../shared/ProductInfo'
 import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React,{useEffect,useState} from 'react'
@@ -9,8 +10,8 @@ import {kinds} from '../features/Configuration'
 import {types} from '../features/Forms'
 
 import {sourceLabels} from '../features/AnalysisInputs'
-const states={draft:'작성 중',comparable:'비교 준비됨',deferred:'보류',stale:'재검증 필요',cancelled:'취소됨'}
-const actions={defer:'보류',resume:'재개',cancel:'계획 취소'}
+const states={kept:'유지 결정',draft:'작성 중',comparable:'비교 준비됨',deferred:'보류',stale:'재검증 필요',cancelled:'취소됨'}
+const actions={keep:'유지',defer:'보류',resume:'재개',cancel:'계획 취소'}
 const fields={name:'이름',type:'유형',manufacturer:'제조사',model:'모델',version:'버전',edition:'에디션',
   planName:'요금제',possession:'보유 조건',subscription:'구독',role:'역할'}
 
@@ -70,6 +71,7 @@ function Decide({action,submit,close,busy}){
   return <form className="entry" onSubmit={send}>
     <fieldset disabled={busy}>
       <legend>{actions[action]}</legend>
+      {action==='keep' && <p>확인한 비교를 근거로 유지 결정을 저장하고 계획을 종료합니다. 유지안이 완전히 검증됐다는 뜻은 아닙니다.</p>}
       {action==='cancel' && <p>취소한 계획은 열람할 수 있지만 재개할 수 없습니다.</p>}
       <label>결정 사유<input required={defer} name="reason" maxLength={400}/></label>
       <label>다음 확인 사항<input required={defer} name="nextCheck" maxLength={200}/></label>
@@ -82,8 +84,8 @@ function Decide({action,submit,close,busy}){
 function Detail({plan,live,owned,execute,basePath,busy}){
   const [mode,setMode]=useState('')
   const path='plans/'+plan.id
-  const locked=plan.state==='cancelled'
-  const canDiscard=plan.state==='draft' && !plan.decisions.length
+  const locked=['cancelled','kept'].includes(plan.state)
+  const canDiscard=!plan.latestComparison && plan.state==='draft' && !plan.decisions.length
   const deferred=plan.savedState==='deferred'
   const connected=Object.fromEntries(live.references.map(({asset})=>[asset.id,asset.revision]))
   const versions={...connected}
@@ -99,13 +101,15 @@ function Detail({plan,live,owned,execute,basePath,busy}){
     <h2>{titleOf(plan,[],'계획')}</h2>
     <p><strong className="verdict">{states[plan.state]}</strong></p>
     {plan.state==='stale' && <p role="status">환경이나 후보 정보가 달라졌습니다. 아래에서 달라진 내용을 확인하고 기준 갱신을 검토하세요.</p>}
-    {plan.state==='comparable' && <p className="help-line">변경 항목과 기준이 준비됐습니다. 비교 결과는 아직 없습니다.</p>}
+    {plan.state==='comparable' && !plan.latestComparison && <p className="help-line">변경 항목과 기준이 준비됐습니다. 비교 결과는 아직 없습니다.</p>}
     <p>실제 환경 · {titleOf(live.environment,[],'환경')}</p>
     {plan.differences.length>0 && <section className="entry">
       <h3>기준 변경 내역</h3>
       {plan.differences.map((d,i)=><p key={i}>{human(d.name)} · {d.fields.map(key=>fields[key] || kinds[key] || (/^[가-힣]/.test(key)?human(key):'구성 정보')).join(', ')} · {d.currentRevision==null?'연결 확인 필요':d.savedRevision==null?'새로 추가됨':'내용 변경'}</p>)}
       <p>기존 기준과 수정 중인 내용은 자동으로 대체되지 않습니다.</p>
     </section>}
+    {!mode && <Comparison key={plan.id+':'+plan.revision} plan={plan} live={live} path={path} busy={busy} execute={execute} onKeep={()=>setMode('keep')}/>}
+    {locked && <p className="help-line">종료된 기록입니다. 다시 검토하려면 <Link to={basePath+'/new'}>별도의 계획을 만드세요</Link>.</p>}
     {!locked && !mode && <div className="actions">
       <button className="primary" disabled={busy} onClick={()=>setMode('edit')}>계획 수정</button>
       {(plan.state==='stale'||plan.state==='draft') && !!plan.changes.length &&
@@ -135,7 +139,7 @@ function Detail({plan,live,owned,execute,basePath,busy}){
       <button disabled={busy} onClick={()=>setMode('')}>돌아가기</button>
     </div>}
     {actions[mode] && <Decide action={mode} busy={busy} close={()=>setMode('')}
-      submit={data=>execute(path+'/decisions',data,plan.revision)}/>}
+      submit={data=>execute(path+'/decisions',mode==='keep'?{...data,comparisonId:plan.latestComparison.id}:data,plan.revision)}/>}
     <h3>가상 변경 · {plan.changes.length}</h3>
     {!plan.changes.length && <p>작성한 항목이 없습니다. {!locked && '계획을 수정해 후보를 추가할 수 있습니다.'}</p>}
     {plan.changes.map((change,i)=><Delta key={i} data={plan} index={i}/>)}
@@ -179,8 +183,12 @@ export function Plans(){
     setMessage('')
     try{
       const result=await writeLibrary(url,input,revision)
-      setMessage(result?'계획 저장 완료 · 실제 환경은 유지됩니다.':'초안 삭제 완료')
-      navigate(result?path+'/'+result.id:path,{replace:true})
+      if(url.endsWith('/analysis')){
+        setMessage('비교 저장 완료 · 실제 환경과 결제는 유지됩니다.')
+      }else{
+        setMessage(result?'계획 저장 완료 · 실제 환경은 유지됩니다.':'초안 삭제 완료')
+        navigate(result?path+'/'+result.id:path,{replace:true})
+      }
       reload(value=>value+1)
     }catch(e){
       setError(e.status===409?e.message+' 변경된 내용을 다시 확인하세요.':e.message)

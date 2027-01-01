@@ -14,7 +14,7 @@ public final class Costs {
     public record Row(String asset,String paymentKey,String kind,LocalDate due,String amount,String currency,
                       String category,Source source) {}
     public record Total(BigInteger knownKRW,List<String> missing,String status,List<Row> rows,String exactKRW) {
-        @com.fasterxml.jackson.annotation.JsonProperty("roundedKRW")
+        @com.fasterxml.jackson.annotation.JsonProperty(value="roundedKRW",access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
         public String roundedKRW() { return knownKRW.toString(); }
     }
     private record Payment(String key,LocalDate date) {}
@@ -53,13 +53,22 @@ public final class Costs {
     }
 
     public static Total calculate(Map<String,List<Charge>> inputs,LocalDate start,LocalDate end) {
+        return calculate(inputs,start,end,false);
+    }
+
+    public static Total calculate(Map<String,List<Charge>> inputs,LocalDate start,LocalDate end,boolean deductRecovery) {
+        return calculate(inputs,start,end,deductRecovery,false);
+    }
+
+    public static Total calculate(Map<String,List<Charge>> inputs,LocalDate start,LocalDate end,
+                                  boolean deductRecovery,boolean confirmedEmpty) {
         if (start==null || end==null || start.getYear()<1 || end.getYear()>9999 || !start.isBefore(end))
             throw Problem.invalid();
         var missing=new LinkedHashSet<String>();
         var rows=new ArrayList<Row>();
         Map<Payment,List<Event>> events=new LinkedHashMap<>();
         boolean suspended=false;
-        if (inputs.isEmpty()) missing.add("환경에 연결된 자산이 없습니다.");
+        if (inputs.isEmpty() && !confirmedEmpty) missing.add("환경에 연결된 자산이 없습니다.");
         for (var entry:inputs.entrySet()) {
             String asset=entry.getKey();
             if (entry.getValue().isEmpty()) missing.add(asset+" · 비용 미입력");
@@ -103,7 +112,10 @@ public final class Costs {
                 group.forEach(e->rows.add(e.row("conflict")));
                 continue;
             }
-            if (charge.kind().equals("recovery")) rows.add(event.row("recovery"));
+            if (charge.kind().equals("recovery")) {
+                rows.add(event.row("recovery"));
+                if (deductRecovery) sum=sum.subtract(event.amount());
+            }
             else {
                 sum=sum.add(event.amount());
                 rows.add(event.row("included"));
