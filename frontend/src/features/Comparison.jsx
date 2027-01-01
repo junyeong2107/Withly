@@ -58,7 +58,7 @@ function CostDifference({result}){
     '변경안이 '+money(amount<0n?-amount:amount)+(amount<0n?' 더 듭니다.':' 덜 듭니다.')}</p>
 }
 
-export function Comparison({plan,live,path,busy,execute,onKeep}){
+export function Comparison({plan,live,path,busy,execute,onKeep,staleBase}){
   const result=plan.latestComparison
   const period=result?.period
   const [input,setInput]=useState(()=>({
@@ -76,7 +76,7 @@ export function Comparison({plan,live,path,busy,execute,onKeep}){
     input.endExclusive!==period.endExclusive || input.deductRecovery!==(period.deductRecovery ?? false) ||
     savedPayments.size!==selectedPayments.size || [...selectedPayments].some(key=>!savedPayments.has(key)))
   const eligible=!!result?.id && plan.state==='comparable' && plan.validity==='valid' &&
-    !changed && !pending && !busy
+    !staleBase && !changed && !pending && !busy
 
   function updateInput({target}){
     const {name,value,checked}=target

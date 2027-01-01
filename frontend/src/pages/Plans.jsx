@@ -81,9 +81,10 @@ function Decide({action,submit,close,busy}){
   </form>
 }
 
-function Detail({plan,live,owned,execute,basePath,busy}){
+function Detail({plan,live,owned,execute,basePath,busy,staleBase}){
   const [mode,setMode]=useState('')
   const path='plans/'+plan.id
+  if(staleBase && mode==='keep') setMode('')
   const locked=['cancelled','kept'].includes(plan.state)
   const canDiscard=!plan.latestComparison && plan.state==='draft' && !plan.decisions.length
   const deferred=plan.savedState==='deferred'
@@ -108,7 +109,7 @@ function Detail({plan,live,owned,execute,basePath,busy}){
       {plan.differences.map((d,i)=><p key={i}>{human(d.name)} · {d.fields.map(key=>fields[key] || kinds[key] || (/^[가-힣]/.test(key)?human(key):'구성 정보')).join(', ')} · {d.currentRevision==null?'연결 확인 필요':d.savedRevision==null?'새로 추가됨':'내용 변경'}</p>)}
       <p>기존 기준과 수정 중인 내용은 자동으로 대체되지 않습니다.</p>
     </section>}
-    {!mode && <Comparison key={plan.id+':'+plan.revision} plan={plan} live={live} path={path} busy={busy} execute={execute} onKeep={()=>setMode('keep')}/>}
+    {!mode && <Comparison staleBase={staleBase} key={plan.id+':'+plan.revision} plan={plan} live={live} path={path} busy={busy} execute={execute} onKeep={()=>setMode('keep')}/>}
     {locked && <p className="help-line">종료된 기록입니다. 다시 검토하려면 <Link to={basePath+'/new'}>별도의 계획을 만드세요</Link>.</p>}
     {!locked && !mode && <div className="actions">
       <button className="primary" disabled={busy} onClick={()=>setMode('edit')}>계획 수정</button>
@@ -175,9 +176,12 @@ export function Plans(){
       }).catch(e=>{if(!signal.aborted) setError(e.message)})
     return ()=>controller.abort()
   },[key,route,path,roomId,planId])
-  const screen=data?.route===route && data.key===key ? data : null
+  // A conflict belongs to the fetched snapshot. Only a successful read
+  // replaces it. Keep the form mounted while retrying a failed refresh.
+  const screen=data?.route===route && (data.key===key || data.staleBase) ? data : null
+  const refreshing=!!screen && screen.key!==key && !error
   async function execute(url,input,revision){
-    if(busy) return
+    if(busy || refreshing) return
     setBusy(true)
     setError('')
     setMessage('')
@@ -191,6 +195,9 @@ export function Plans(){
       }
       reload(value=>value+1)
     }catch(e){
+      if(e.status===409 && e.code==='STALE_BASE'){
+        setData(current=>current===screen?{...current,staleBase:true}:current)
+      }
       setError(url.endsWith('/analysis')?comparisonMessage(e):
         e.status===409?e.message+' 변경된 내용을 다시 확인하세요.':e.message)
     }finally{setBusy(false)}
@@ -199,7 +206,7 @@ export function Plans(){
   return <main className="wrap panel plans">
     <Link to={'/environments?room='+roomId}>내 환경으로</Link>
     <div className="bar"><h1>변경 계획</h1>
-      <button disabled={busy} onClick={()=>{setMessage('');reload(key+1)}}>다시 조회</button></div>
+      <button disabled={busy || refreshing} onClick={()=>{setMessage('');reload(key+1)}}>다시 조회</button></div>
     <p className="help-line">후보와 예상 비용을 검토하는 공간입니다. 저장해도 실제 보유 자산이나 결제 내역은 바뀌지 않습니다.</p>
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
@@ -216,7 +223,7 @@ export function Plans(){
           execute(path.slice(1),{...input,assetRevisions:revisions})
         }} close={()=>navigate(path)} busy={busy}/>:
       planId?<Detail key={planId+':'+screen.info.revision} plan={screen.info} live={screen.live} owned={screen.owned} basePath={path}
-        execute={execute} busy={busy}/>:
+        execute={execute} staleBase={screen.staleBase} busy={busy || refreshing}/>:
       <>
         <Link className="primary" to={path+'/new'}>계획 만들기</Link>
         {!screen.info.length && <p>아직 저장한 계획이 없습니다.</p>}

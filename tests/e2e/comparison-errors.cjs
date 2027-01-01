@@ -27,11 +27,12 @@ assert(process.env.WITHLY_SYNTHETIC==='yes' && Number.isInteger(port) && port>10
     let saved=await result.innerText()
     let savedEnd=period.endExclusive
     const next='2027-08-01'
-    async function failure(message,expected){
+    async function failure(message,expected,staleBase=false){
       const input=await end.inputValue()
       const reply=expected?p.waitForResponse(r=>r.url().endsWith('/analysis')):null
       await action.click()
-      if(reply)assert.equal((await reply).status(),expected)
+      const response=await reply
+      if(response)assert.equal(response.status(),expected)
       await alert.waitFor()
       const label=await alert.innerText()
       assert.match(label,message)
@@ -39,8 +40,9 @@ assert(process.env.WITHLY_SYNTHETIC==='yes' && Number.isInteger(port) && port>10
       assert.equal(await end.inputValue(),input)
       assert.equal(await result.innerText(),saved)
       assert(await action.isEnabled())
-      assert.equal(await keep.count(),Number(input===savedEnd))
+      assert.equal(await keep.count(),Number(!staleBase && input===savedEnd))
       console.log('PASS',expected||'offline',label)
+      if(response)return response.json()
     }
     for(const [status,pattern] of [[0,/네트워크/],[400,/시작일과 종료일/],[409,/다시 조회/],[405,/읽기 전용/],[503,/서버 오류/]]){
       await end.fill(status===0?period.endExclusive:next)
@@ -87,7 +89,7 @@ assert(process.env.WITHLY_SYNTHETIC==='yes' && Number.isInteger(port) && port>10
     saved=await result.innerText()
     savedEnd=next
     await v.analyze(period,2)
-    await failure(/다시 조회/,409)
+    assert.equal((await failure(/다시 조회/,409,true)).code,'STALE_BASE')
     await p.getByRole('button',{name:'다시 조회',exact:true}).click()
     await p.waitForFunction(date=>document.querySelector('[name=endExclusive]')?.value===date,period.endExclusive)
     await end.fill(next)
