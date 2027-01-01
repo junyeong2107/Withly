@@ -1,62 +1,9 @@
 import React,{useState} from 'react'
-import {dateLabel,human,titleOf} from '../shared/ui'
-import {Findings,CostRows} from './Analysis'
-import {analysisLabels} from './analysisLabels'
+import {dateLabel,human} from '../shared/ui'
+import {ComparisonPair,compositionLabels} from './ComparisonPair'
 import './comparison.css'
 
 const validity={valid:'현재 기준과 일치',expired:'만료 · 다시 비교 필요',historical:'종료 당시 기록'}
-const money=value=>BigInt(value).toLocaleString('ko-KR')+'원'
-
-function compositionLabels(tools){
-  const unique=new Map(tools.map(asset=>[asset.id+' · '+asset.role,asset]))
-  return analysisLabels([...unique.values()].map(asset=>({asset,role:asset.role})))
-}
-
-function Side({title,report,period,baseline}){
-  // Removed assets are still endpoints of their previous requirements.
-  // Keep the original billing identity for disconnected contracts. Only
-  // use the removal marker for findings, never as part of a payment key.
-  const retained=baseline.filter(t=>!report.tools.some(a=>a.id===t.id))
-  const removed=retained.map(t=>({...t,name:t.name+' (제거)'}))
-  const labels=compositionLabels([...report.tools,...removed])
-  const costLabels=compositionLabels([...report.tools,...retained])
-  return <section className="comparison-side">
-    <h3>{title}</h3>
-    <CostRows cost={report.cost} labels={costLabels} net={period.deductRecovery}/>
-    <details open>
-      <summary>구성과 역할 · {report.tools.length}개</summary>
-      {!report.tools.length && <p>남은 연결이 없습니다.</p>}
-      {report.tools.map(t=><div className="note-line" key={t.id}>
-        <strong>{titleOf(t,report.tools)} · {human(t.role)}</strong>
-        {!!t.shared.length && <p>함께 쓰는 환경 · {t.shared.length}곳</p>}
-        <p>{t.model || '모델 미입력'} · {t.version || '버전 미입력'}</p>
-        {!t.charges.length && <p>확인한 비용 없음 · 무료 여부를 확인하세요.</p>}
-        {t.charges.map((c,i)=><p key={i}>
-          {human(c.paymentKey)} · {c.source.rights} · {dateLabel(c.source.checkedOn) || '확인일 미입력'}
-          {c.kind==='usage' && ' · '+(c.quantity || '사용량 미확인')+' '+(c.unit || '단위 미확인')}
-        </p>)}
-      </div>)}
-    </details>
-    <Findings title="관계별 호환성" rows={report.compatibility} assets={report.tools} finding={labels.finding}/>
-    <Findings title="필수 작업" rows={report.tasks} assets={report.tools} finding={labels.finding}/>
-    <details><summary>직접 영향</summary>
-      {report.directImpacts.map((v,i)=><p key={i}>{labels.finding(v)}</p>)}
-    </details>
-  </section>
-}
-
-function CostDifference({result}){
-  const delta=result.deltaKRW
-  const hasAmount=side=>side.cost.rows.some(r=>r.category==='included' ||
-    (result.period.deductRecovery && r.category==='recovery'))
-  if(delta==null) return <p role="status">전체 비용은 아직 비교할 수 없습니다. {
-    result.partialDeltaKRW!=null && hasAmount(result.baseline) && hasAmount(result.proposed)
-      ? '확인한 부분의 차이(유지안 − 변경안) · '+money(result.partialDeltaKRW)+'입니다. 누락된 비용에 따라 달라집니다.'
-      : '확인된 금액과 합산을 보류한 항목을 각각 확인하세요.'}</p>
-  const amount=BigInt(delta)
-  return <p className="comparison-total">{amount===0n?'두 안의 기간 비용이 같습니다.':
-    '변경안이 '+money(amount<0n?-amount:amount)+(amount<0n?' 더 듭니다.':' 덜 듭니다.')}</p>
-}
 
 export function Comparison({plan,live,path,busy,execute,onKeep,needsReview}){
   const result=plan.latestComparison
@@ -164,12 +111,9 @@ export function Comparison({plan,live,path,busy,execute,onKeep,needsReview}){
         })}
       </details>
       {result.differences.map((line,i)=><p key={i}>{human(line)}</p>)}
-      <CostDifference result={result}/>
+
       <p>{result.canApply?'확인한 필수 조건에서 차단 항목이 없습니다.':'변경 전 해결하거나 확인할 조건이 남아 있습니다.'} 실제 적용은 실행되지 않습니다.</p>
-      <div className="comparison-pair">
-        <Side baseline={result.baseline.tools} period={period} title="유지안" report={result.baseline}/>
-        <Side baseline={result.baseline.tools} period={period} title="변경안" report={result.proposed}/>
-      </div>
+      <ComparisonPair result={result}/>
       <h3>더 확인할 사항 · {result.checks.length}</h3>
       {result.checks.map((item,i)=>{
         const side=item.match(/^(유지안|변경안) · /)?.[0] || ''

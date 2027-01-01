@@ -18,23 +18,29 @@ function impactReason(row){
   return row.reason.slice(('이 환경의 역할 · '+role).length).replace(/^ \/ /,'') || '다른 관계나 필수 작업으로 연결되지 않았습니다.'
 }
 
+export function FindingBody({row,assets,finding}){
+  return <>
+    <strong><span className="verdict">{row.status}</span>  {finding(row.target)}</strong>
+    <p>{finding(impactReason(row)) || '판정 사유 미확인'}</p>
+    {row.nextCheck && <p>추가 확인 · {finding(row.nextCheck)}</p>}
+    {row.evidence?.length>0 && <details>
+      <summary>판정에 사용한 자료 · {row.evidence.length}</summary>
+      {row.evidence.map((proof,j)=><div key={j}>
+        <p>{human(proof.requirement)} · {outcomes[proof.outcome]} · {proof.note}</p>
+        {Object.entries(proof.coverage || {}).map(([id,scope])=>
+          <p key={id}>{titleOf(assets.find(a=>a.id===id),assets)} · {scope.model || '모델 미확인'} · {scope.versions || '버전 범위 미확인'}</p>)}
+        <Provenance source={proof.source}/>
+      </div>)}
+    </details>}
+  </>
+}
+
 export function Findings({title,rows,assets,finding}){
   return <section>
     <h3>{title}</h3>
     {!rows.length && <p>분석할 항목이 없습니다.</p>}
     {rows.map((row,i)=><div className="note-line" key={i}>
-      <strong><span className="verdict">{row.status}</span>  {finding(row.target)}</strong>
-      <p>{finding(impactReason(row)) || '판정 사유 미확인'}</p>
-      {row.nextCheck && <p>추가 확인 · {finding(row.nextCheck)}</p>}
-      {row.evidence?.length>0 && <details>
-        <summary>판정에 사용한 자료 · {row.evidence.length}</summary>
-        {row.evidence.map((proof,j)=><div key={j}>
-          <p>{human(proof.requirement)} · {outcomes[proof.outcome]} · {proof.note}</p>
-          {Object.entries(proof.coverage || {}).map(([id,scope])=>
-            <p key={id}>{titleOf(assets.find(a=>a.id===id),assets)} · {scope.model || '모델 미확인'} · {scope.versions || '버전 범위 미확인'}</p>)}
-          <Provenance source={proof.source}/>
-        </div>)}
-      </details>}
+      <FindingBody row={row} assets={assets} finding={finding}/>
     </div>)}
   </section>
 }
@@ -58,13 +64,25 @@ async function findings(path,base,signal){
   return result
 }
 
-export function CostRows({cost,labels,net=false}){
+export function CostAmount({cost,net}){
   const confirmed=cost.rows.some(row=>row.category==='included' || (net && row.category==='recovery'))
   return <>
-    {cost.status==='partial' && <p className="help-line">미확인 결제가 있어 전체 비용을 확정할 수 없습니다. 아래 합계에는 확인된 금액만 들어갑니다.</p>}
     <h4>{!confirmed && cost.status==='partial'?'비용 확인 필요':cost.status==='complete'?'기간 비용':cost.status==='partial'?'확인 가능한 부분 합계':'통화 혼합 · 합계 보류'}</h4>
     {!confirmed && cost.status!=='complete' ? <strong>확인된 비용 없음</strong> : <strong>{cost.status==='suspended'?'확인한 원화 항목 ':''}
       {BigInt(cost.roundedKRW).toLocaleString('ko-KR')}원</strong>}
+  </>
+}
+
+export function CostRows({cost,labels,net=false}){
+  return <>
+    {cost.status==='partial' && <p className="help-line">미확인 결제가 있어 전체 비용을 확정할 수 없습니다. 아래 합계에는 확인된 금액만 들어갑니다.</p>}
+    <CostAmount cost={cost} net={net}/>
+    <CostDetails cost={cost} labels={labels} net={net}/>
+  </>
+}
+
+export function CostDetails({cost,labels,net}){
+  return <>
     {!!cost.missing.length && <ul>{cost.missing.map(item=><li key={item}>{labels.explanation(item)}</li>)}</ul>}
     <details><summary>어떤 결제를 더하고 뺐나요? · {cost.rows.length}</summary>
       {!cost.rows.length && <p>조회 기간에 해당하는 결제 내역이 없습니다.</p>}

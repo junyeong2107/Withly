@@ -93,3 +93,7 @@ POST /plans/{planId}/analysis의 연결 실패와 HTTP 응답을 분리한다. 4
 ## 09.7.4 · 결정 사유와 최신 기준
 
 분석 및 keep 결정의 409 STALE_BASE·INVALID_STATE 수신 시 최신 기준 재확인을 표시하고 유지 선택을 잠근다. KEY_REUSED는 저장된 비교의 유효성을 바꾸지 않는다. keep에는 comparisonId와 선택 사유만 action과 함께 보내며 nextCheck는 제외한다. defer는 사유와 다음 확인을 요구하고 resume·cancel은 기존 선택 입력을 허용한다. [09.7.4 검증](../reports/Phase-09.7.4.md)
+
+## 09.7.5 · 같은 요구의 양안 검토
+
+계획과 기준 환경의 revision이 같아도 공유 자산의 작업이 달라지면 최신 비교 입력은 달라질 수 있다. 이때 분석 409 INVALID_STATE와 STALE_BASE의 경로를 구별한다. 전자는 이번 공유 시험에서 differences가 비어도 stale·expired가 됐다. 방향 관계는 스냅샷 입력의 출발·종류·도착과 변경 대상을 대조한다. 같은 작업명은 T 요구 슬롯과 근거 적용 자산이 확인될 때만 대응한다. [시험과 경계](../reports/Phase-09.7.5.md)

@@ -65,3 +65,7 @@ pages/Library, pages/Plans와 features에서 shared/ui의 표시 함수와 share
 ## Phase 09.7 · 유지안과 변경안
 
 Plans → Comparison → Analysis의 표시 요소를 재사용한다. 서버 PlanController → PlanService → ComparisonEngine → analysis의 Assessment·Costs 순서다. environment가 제공하는 현재 구성과 EnvironmentAnalysis의 입력 조립, AssetService의 결제 근거를 이용한다. 기존 현재 분석 HTTP 세 건을 각각 불러오면 서로 다른 시점이 섞이고 가상 구성을 평가할 수 없다. 따라서 같은 트랜잭션에서 입력을 고정하고 두 안에 같은 계산기를 호출한다. 저장은 PlanRepository가 담당한다. 경계 시험에서 공개 분석 입력과 계산기 의존만 지정한 경로에 허용한다. 신규 라이브러리는 없다.
+
+## 09.7.5 · 같은 요구의 양안 검토
+
+Comparison에서 저장된 양안과 기간을 ComparisonPair에 전달한다. ComparisonPair는 comparisonPairs의 저장 식별 관계와 Analysis의 금액·결제·판정 근거 표시를 공유한다. 환경의 현재 분석을 양안별로 재조회하지 않는다. 새 API와 저장 필드, 외부 라이브러리 추가 없음. 전체 열을 작게 축소하면 긴 제목과 결제 상세 때문에 대응 판정을 놓칠 수 있어 좁은 폭에서만 요구별로 배치한다. [시험과 경계](../reports/Phase-09.7.5.md)

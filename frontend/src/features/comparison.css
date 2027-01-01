@@ -7,6 +7,25 @@
 .comparison-side {border-top:2px solid currentColor;margin-block:1rem;padding-block:.6rem}
 .comparison-total {font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:760px){
- .comparison-pair,.comparison-period {grid-template-columns:1fr;gap:.5rem}
- .comparison-side h3:first-child {position:sticky;top:0;background:var(--paper,#f6f4eb);padding-block:.4rem;z-index:1}
+ .comparison-period,.comparison-pair {grid-template-columns:1fr;gap:.5rem}
+ .compact-comparison {display:block;line-height:1.6;word-break:keep-all}
+ .compact-comparison :is(summary,button){min-height:44px;padding-block:.65rem;cursor:pointer}
+ .compact-comparison details {min-width:0;margin:0;padding-inline:0}
+ .compact-comparison > details,.compact-comparison > .criteria {border-top:1px solid var(--line,currentColor);margin-block:1rem}
+ .compact-comparison .paired-item {border-block-start:1px solid color-mix(in srgb,currentColor 24%,transparent);padding-block:.75rem}
+ .compact-comparison .both {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;position:relative}
+ .compact-comparison .both::before {content:'';position:absolute;inset:0 auto 0 50%;border-left:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+ .compact-comparison .both > div{min-width:0;overflow-wrap:anywhere;font-size:.9375rem}
+ .compact-comparison .plan-caption {display:block;font-size:.875rem;margin-bottom:.4rem}
+ .compact-comparison [data-pair=cost] {border-top:2px solid currentColor;padding-top:.8rem;margin-top:1.2rem;font-variant-numeric:tabular-nums}
+ .compact-comparison [data-pair=cost] strong:last-child {display:block;font-size:clamp(1rem,4.6vw,1.2rem)}
+ .compact-comparison h4,.compact-comparison p {margin-block:.35rem}
+ .compact-comparison .verdict {display:block;width:fit-content;margin-bottom:.35rem}
+ .compact-comparison summary:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+ .compact-comparison [data-pair=cost]>div {display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:.35rem}
+ .compact-comparison [data-pair=cost] :is(h4,strong){margin:0}
+ .compact-comparison [data-pair=cost] h4 {font-size:.9375rem}
+ .compact-comparison .both .verdict {display:block;font-weight:700;margin-bottom:.35rem}
+ .compact-comparison .both details summary{line-height:1.55}
+ .compact-comparison .paired-item h4 {font-size:1rem}
 }

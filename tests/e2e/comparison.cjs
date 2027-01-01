@@ -308,4 +308,4 @@ async function run(){
   await boundaries()
 }
 if(require.main===module) run().catch(e=>{console.error(e);process.exitCode=1})
-module.exports={example,period,get,charge,change}
+module.exports={example,period,get,charge,change,post}
