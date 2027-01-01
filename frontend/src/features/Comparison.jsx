@@ -58,12 +58,35 @@ function CostDifference({result}){
 
 export function Comparison({plan,live,path,busy,execute,onKeep}){
   const result=plan.latestComparison
-  const [changed,setChanged]=useState(false)
+  const period=result?.period
+  const [input,setInput]=useState(()=>({
+    start:period?.start || '',
+    endExclusive:period?.endExclusive || '',
+    deductRecovery:period?.deductRecovery ?? false,
+    endedPayments:period?.endedPayments ?? []
+  }))
   const [pending,setPending]=useState(false)
   const [error,setError]=useState('')
-  const period=result?.period
   const allowed=['comparable','draft'].includes(plan.state)&&plan.changes.length>0&&plan.base.assets.length>0
-  const eligible=plan.state==='comparable' && plan.validity==='valid' && !changed
+  const savedPayments=new Set(period?.endedPayments)
+  const selectedPayments=new Set(input.endedPayments)
+  const changed=!!result && (!period || input.start!==period.start ||
+    input.endExclusive!==period.endExclusive || input.deductRecovery!==(period.deductRecovery ?? false) ||
+    savedPayments.size!==selectedPayments.size || [...selectedPayments].some(key=>!savedPayments.has(key)))
+  const eligible=!!result?.id && plan.state==='comparable' && plan.validity==='valid' &&
+    !changed && !pending && !busy
+
+  function updateInput({target}){
+    const {name,value,checked}=target
+    if(name==='endedPayments'){
+      const payments=new Set(input.endedPayments)
+      if(checked) payments.add(value)
+      else payments.delete(value)
+      setInput({...input,endedPayments:[...payments]})
+    }else{
+      setInput({...input,[name]:name==='deductRecovery'?checked:value})
+    }
+  }
   const charges=plan.changes.flatMap(c=>{
     if(!['remove','replace'].includes(c.kind)) return []
     const tool=plan.base.assets.find(a=>a.id===c.targetId)
@@ -74,16 +97,14 @@ export function Comparison({plan,live,path,busy,execute,onKeep}){
   })
   function compare(event){
     event.preventDefault()
-    const fields=new FormData(event.currentTarget)
-    const start=fields.get('start'),endExclusive=fields.get('endExclusive')
+    const {start,endExclusive}=input
     if(!start||!endExclusive||start>=endExclusive){
       setError('종료일을 시작일 이후로 선택하세요.')
       return
     }
     setError('')
     setPending(true)
-    execute(path+'/analysis',{start,endExclusive,deductRecovery:fields.has('deductRecovery'),
-      endedPayments:fields.getAll('endedPayments')},plan.revision).finally(()=>setPending(false))
+    execute(path+'/analysis',input,plan.revision).finally(()=>setPending(false))
   }
   const inputs=result?.snapshot.input.tools || []
   const proposed=result?.proposed.tools || []
@@ -94,19 +115,19 @@ export function Comparison({plan,live,path,busy,execute,onKeep}){
   const pendingAmounts=plan.changes.some(c=>c.candidate?.charges?.length || c.proposedCharges?.length)
   return <section className="comparison" aria-label="유지안과 변경안 비교">
     <h3>같은 기간으로 비교</h3>
-    {allowed && <form className="entry" onSubmit={compare} onChange={()=>setChanged(true)}>
+    {allowed && <form className="entry" onSubmit={compare}>
       <fieldset disabled={busy}>
         <legend>비교할 기간 · 두 날짜 필수</legend>
         <div className="comparison-period">
-          <label>시작일 포함<input name="start" type="date" required defaultValue={period?.start || ''}/></label>
-          <label>종료일 제외<input name="endExclusive" type="date" required defaultValue={period?.endExclusive || ''}/></label>
+          <label>시작일 포함<input name="start" type="date" required value={input.start} onChange={updateInput}/></label>
+          <label>종료일 제외<input name="endExclusive" type="date" required value={input.endExclusive} onChange={updateInput}/></label>
         </div>
         <p>새 대상의 결제일은 예정 비용에서 지정하세요. 연결을 끊어도 기존 구독은 계속 계산합니다.</p>
         <p>결제 예정일로 계산합니다. 사용량은 두 안에 저장된 과금 수량을 쓰며 적용일이나 자동 해지를 가정하지 않습니다.</p>
-        <label className="assumption"><input type="checkbox" name="deductRecovery" defaultChecked={period?.deductRecovery}/>예상 회수액을 두 안의 순비용에서 차감</label>
+        <label className="assumption"><input type="checkbox" name="deductRecovery" checked={input.deductRecovery} onChange={updateInput}/>예상 회수액을 두 안의 순비용에서 차감</label>
         {!!charges.length && <fieldset><legend>기간 시작 전에 종료가 확인된 결제만 선택</legend>
           {charges.map(({name,key},i)=><label key={i} className="assumption"><input type="checkbox" name="endedPayments"
-            value={key} defaultChecked={period?.endedPayments.includes(key)}/>{human(name)} · {human(key)}</label>)}
+            value={key} checked={selectedPayments.has(key)} onChange={updateInput}/>{human(name)} · {human(key)}</label>)}
         </fieldset>}
         <button className="primary">{result?'다시 비교하기':'비교 결과 저장'}</button>
       </fieldset>

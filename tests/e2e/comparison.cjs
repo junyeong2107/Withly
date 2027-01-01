@@ -28,9 +28,9 @@ const get=route=>call('GET',route,null,null,200)
 const post=(route,data,match)=>call('POST',route,data,match,201)
 const change=(route,data,match)=>call('PATCH',route,data,match,200)
 
-async function example(type,mode='replace',candidateCost=[charge('30000','이전비')]){
+async function example(type,mode='replace',candidateCost=[charge('30000','이전비')],extraPayments=[]){
   const tag=key().slice(0,5)
-  const original=await post('assets',tool('문서 작업 · '+tag,type,[charge('20000','작업용 월 계약','monthly')]))
+  const original=await post('assets',tool('문서 작업 · '+tag,type,[charge('20000','작업용 월 계약','monthly'),...extraPayments]))
   const room=await post('environments',{name:'원고 마감 · '+tag,purpose:'편집과 제출'})
   const roomPath='environments/'+room.id
   await post(roomPath+'/assets',{assetId:original.id,role:'편집'},0)
@@ -308,4 +308,4 @@ async function run(){
   await boundaries()
 }
 if(require.main===module) run().catch(e=>{console.error(e);process.exitCode=1})
-module.exports={example,period,get}
+module.exports={example,period,get,charge}
