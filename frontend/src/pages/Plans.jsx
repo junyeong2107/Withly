@@ -3,7 +3,7 @@ import {productInfo} from '../shared/ProductInfo'
 import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React,{useEffect,useState} from 'react'
 import {Link,useNavigate,useParams} from 'react-router'
-import {list,request} from '../shared/api.js'
+import {comparisonMessage,list,request} from '../shared/api.js'
 import {writeLibrary} from '../features/libraryApi'
 import {PlanEditor,changes} from '../features/PlanEditor'
 import {kinds} from '../features/Configuration'
@@ -191,7 +191,8 @@ export function Plans(){
       }
       reload(value=>value+1)
     }catch(e){
-      setError(e.status===409?e.message+' 변경된 내용을 다시 확인하세요.':e.message)
+      setError(url.endsWith('/analysis')?comparisonMessage(e):
+        e.status===409?e.message+' 변경된 내용을 다시 확인하세요.':e.message)
     }finally{setBusy(false)}
   }
   const room=screen?.live.environment

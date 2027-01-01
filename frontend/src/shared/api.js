@@ -7,11 +7,27 @@ function userMessage(error,status){
   return /[가-힣]/.test(error.message) && !/[A-Z_]{3,}|[a-f\d]{8}-/.test(error.message)
     ? error.message : '입력한 항목과 선택한 조건을 확인하세요.'
 }
+// Comparison failures can include a raw fetch exception or an untrusted proxy body.
+export function comparisonMessage({status,code}){
+  if(status===405 || code==='READ_ONLY')
+    return '읽기 전용 검수 화면에서는 비교 결과를 저장할 수 없습니다. 기존 결과는 계속 확인할 수 있습니다.'
+  if(status===400)
+    return '비교 조건이 올바르지 않습니다. 시작일과 종료일, 기간 전에 종료한 결제 선택을 확인한 뒤 다시 비교하세요.'
+  if(status===409){
+    const reason=code==='STALE_BASE'?'비교 기준이 변경되었습니다.':
+      code==='KEY_REUSED'?'다른 입력에 이미 사용한 요청입니다.':'계획의 저장 상태와 요청이 일치하지 않습니다.'
+    return reason+' ‘다시 조회’를 눌러 최신 계획과 기준을 확인하세요.'
+  }
+  if(status>=500) return '서버 오류로 비교 결과를 확인하지 못했습니다. 잠시 후 다시 비교하세요.'
+  if(!status) return '서버에 연결하지 못했습니다. 네트워크 연결을 확인한 뒤 다시 비교하세요.'
+  return '비교 결과를 저장하지 못했습니다. 계획과 접근 권한을 확인하세요.'
+}
+
 export async function send(path, options = {}) {
   const response = await fetch('/api/v1/' + path, options)
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    throw Object.assign(new Error(userMessage(error,response.status)), {status:response.status})
+    throw Object.assign(new Error(userMessage(error ?? {},response.status)), {status:response.status,code:error?.code})
   }
   return response
 }

@@ -81,3 +81,7 @@ POST /api/v1/plans/{planId}/analysis에 If-Match와 Idempotency-Key를 보낸다
 ## 09.7.2 · 비용 상세 자산명
 
 Comparison의 cost.rows[].asset은 원래 이름과 구분자( · ) 및 전체 도구 ID를 합친 값이다. baseline.tools와 proposed.tools에서 대조하며 변경안에 유지되는 제거 대상의 결제는 baseline.tools에서 찾는다. 검수용 자료 생성 시 이름을 정리한 뒤 원래 ID로 키를 구성한다. 직렬화된 응답 전체에 임의 식별자 치환을 적용하면 연결이 끊어진다. [실행 결과](../reports/Phase-09.7.2.md)
+
+## 09.7.3 · 비교 요청 오류 안내
+
+POST /plans/{planId}/analysis의 연결 실패와 HTTP 응답을 분리한다. 400은 조건 수정, 409는 직접 다시 조회, 405는 읽기 전용 제한, 5xx는 재시도를 안내한다. 상태 코드와 알려진 코드만 문구 선택에 쓴다. 결과가 불확실하면 동일 입력과 revision의 기존 요청 키를 유지한다. [Chrome·API 기록](../reports/Phase-09.7.3.md)
