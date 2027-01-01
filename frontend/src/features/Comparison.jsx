@@ -14,10 +14,12 @@ function compositionLabels(tools){
 
 function Side({title,report,period,baseline}){
   // Removed assets are still endpoints of their previous requirements.
-  const removed=baseline.filter(t=>!report.tools.some(a=>a.id===t.id)).map(t=>({...t,name:t.name+' (제거)'}))
+  // Keep the original billing identity for disconnected contracts. Only
+  // use the removal marker for findings, never as part of a payment key.
+  const retained=baseline.filter(t=>!report.tools.some(a=>a.id===t.id))
+  const removed=retained.map(t=>({...t,name:t.name+' (제거)'}))
   const labels=compositionLabels([...report.tools,...removed])
-  // A retained contract can belong to a tool that's no longer proposed.
-  const costLabels=compositionLabels([...baseline,...report.tools])
+  const costLabels=compositionLabels([...report.tools,...retained])
   return <section className="comparison-side">
     <h3>{title}</h3>
     <CostRows cost={report.cost} labels={costLabels} net={period.deductRecovery}/>
@@ -165,8 +167,8 @@ export function Comparison({plan,live,path,busy,execute,onKeep}){
       <CostDifference result={result}/>
       <p>{result.canApply?'확인한 필수 조건에서 차단 항목이 없습니다.':'변경 전 해결하거나 확인할 조건이 남아 있습니다.'} 실제 적용은 실행되지 않습니다.</p>
       <div className="comparison-pair">
-        <Side baseline={inputs} period={period} title="유지안" report={result.baseline}/>
-        <Side baseline={inputs} period={period} title="변경안" report={result.proposed}/>
+        <Side baseline={result.baseline.tools} period={period} title="유지안" report={result.baseline}/>
+        <Side baseline={result.baseline.tools} period={period} title="변경안" report={result.proposed}/>
       </div>
       <h3>더 확인할 사항 · {result.checks.length}</h3>
       {result.checks.map((item,i)=>{

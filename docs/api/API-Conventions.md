@@ -77,3 +77,7 @@ GET /environments/{environmentId}?view=current는 GET /assets/{assetId}와 같�
 ## Phase 09.7 · 유지안과 변경안
 
 POST /api/v1/plans/{planId}/analysis에 If-Match와 Idempotency-Key를 보낸다. start와 endExclusive, 선택적 deductRecovery와 endedPayments만 입력한다. 201의 planRevision과 ETag는 비교 저장 직후 계획의 수정 번호다. 같은 요청 재전송은 최초 응답을 돌려준다. 이후 결정은 최신 계획 ETag와 새 요청 키를 쓴다. keep은 최신 유효 comparisonId를 요구한다. 조회 시 none·valid·expired·historical과 계획 상태를 함께 확인한다. 보류 중 유효한 기록도 결정에 쓸 수 없고 재개하면 다시 비교한다.
+
+## 09.7.2 · 비용 상세 자산명
+
+Comparison의 cost.rows[].asset은 원래 이름과 구분자( · ) 및 전체 도구 ID를 합친 값이다. baseline.tools와 proposed.tools에서 대조하며 변경안에 유지되는 제거 대상의 결제는 baseline.tools에서 찾는다. 검수용 자료 생성 시 이름을 정리한 뒤 원래 ID로 키를 구성한다. 직렬화된 응답 전체에 임의 식별자 치환을 적용하면 연결이 끊어진다. [실행 결과](../reports/Phase-09.7.2.md)
