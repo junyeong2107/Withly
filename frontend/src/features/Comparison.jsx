@@ -58,7 +58,7 @@ function CostDifference({result}){
     '변경안이 '+money(amount<0n?-amount:amount)+(amount<0n?' 더 듭니다.':' 덜 듭니다.')}</p>
 }
 
-export function Comparison({plan,live,path,busy,execute,onKeep,staleBase}){
+export function Comparison({plan,live,path,busy,execute,onKeep,needsReview}){
   const result=plan.latestComparison
   const period=result?.period
   const [input,setInput]=useState(()=>({
@@ -76,7 +76,7 @@ export function Comparison({plan,live,path,busy,execute,onKeep,staleBase}){
     input.endExclusive!==period.endExclusive || input.deductRecovery!==(period.deductRecovery ?? false) ||
     savedPayments.size!==selectedPayments.size || [...selectedPayments].some(key=>!savedPayments.has(key)))
   const eligible=!!result?.id && plan.state==='comparable' && plan.validity==='valid' &&
-    !staleBase && !changed && !pending && !busy
+    !needsReview && !changed && !pending && !busy
 
   function updateInput({target}){
     const {name,value,checked}=target
@@ -138,7 +138,7 @@ export function Comparison({plan,live,path,busy,execute,onKeep,staleBase}){
       {changed && result && <p role="status">저장한 조건과 입력이 다릅니다. 다시 비교하기 전에는 아래 결과로 유지할 수 없습니다.</p>}
     </form>}
     {!result?<p>저장된 비교가 없습니다. 기준 자산과 변경 항목이 모두 있어야 비교할 수 있습니다.</p>:<>
-      <h3>{validity[plan.validity]}{plan.state==='deferred'?' · 결정 보류 중':''}</h3>
+      <h3>{needsReview?'최신 기준 재확인 필요 · 다시 조회하세요.':validity[plan.validity]}{plan.state==='deferred'?' · 결정 보류 중':''}</h3>
       {plan.expiryReasons.map(item=><p key={item} role="status">{item}</p>)}
       <p>{dateLabel(period.start)}부터 {dateLabel(period.endExclusive)} 전날까지 · 원화</p>
       <p>분석 시각 · {new Date(result.analyzedAt).toLocaleString('ko-KR')} · {result.ruleVersion}</p>

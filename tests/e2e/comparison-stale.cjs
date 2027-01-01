@@ -7,7 +7,8 @@ assert(process.env.WITHLY_SYNTHETIC==='yes' && Number.isInteger(port) && port>10
 
 ;(async()=>{
   const v=await example('software')
-  await v.analyze(period)
+  const requestKey=crypto.randomUUID()
+  await v.analyze(period,0,201,requestKey)
   const path='/environments/'+v.plan.environmentId+'/'+v.path
   const browser=await chromium.launch({channel:'chrome'})
   try{
@@ -35,13 +36,22 @@ assert(process.env.WITHLY_SYNTHETIC==='yes' && Number.isInteger(port) && port>10
       assert.equal(await end.inputValue(),value)
       assert.equal(await result.innerText(),saved)
       assert.equal(await keep.count(),0,'keep must stay blocked')
+      assert.equal(await p.getByText('현재 기준과 일치',{exact:true}).count(),0)
+      await p.getByRole('heading',{name:/최신 기준 재확인 필요/}).waitFor()
     }
     // A request-key conflict does not invalidate the plan.
-    await p.route('**/analysis',r=>r.fulfill({status:409,json:{code:'KEY_REUSED'}}),{times:1})
-    await submit(409)
+    await p.route('**/analysis',r=>r.continue({headers:{...r.request().headers(),
+      'idempotency-key':requestKey}}),{times:1})
+    assert.equal((await submit(409)).code,'KEY_REUSED')
     await alert.waitFor()
     await keep.waitFor()
     console.log('PASS unrelated conflict')
+    await p.route('**/analysis',r=>r.fulfill({status:409,json:{code:'INVALID_STATE'}}),{times:1})
+    assert.equal((await submit(409)).code,'INVALID_STATE')
+    await blocked(period.endExclusive)
+    await refresh.click()
+    await keep.waitFor()
+    console.log('PASS analysis INVALID_STATE and valid reload')
     // Another client saves a comparison on the same base.
     const second=await v.analyze({...period,endExclusive:date},1)
     const conflict=await submit(409)

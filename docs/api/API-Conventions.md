@@ -89,3 +89,7 @@ POST /plans/{planId}/analysis의 연결 실패와 HTTP 응답을 분리한다. 4
 ## 09.7.3.1 · 비교 기준 충돌
 
 계획 쓰기의 409 STALE_BASE는 해당 조회 결과를 유지 결정에 사용할 수 없다는 신호다. 조건 복원과 오류 안내 해제로 차단을 해제하지 않는다. 최신 조회 성공 시 서버 상태와 비교 유효성을 다시 판단한다. 다른 충돌 코드는 기존 정책을 따른다. [Chrome 시험 결과](../reports/Phase-09.7.3.1.md)
+
+## 09.7.4 · 결정 사유와 최신 기준
+
+분석 및 keep 결정의 409 STALE_BASE·INVALID_STATE 수신 시 최신 기준 재확인을 표시하고 유지 선택을 잠근다. KEY_REUSED는 저장된 비교의 유효성을 바꾸지 않는다. keep에는 comparisonId와 선택 사유만 action과 함께 보내며 nextCheck는 제외한다. defer는 사유와 다음 확인을 요구하고 resume·cancel은 기존 선택 입력을 허용한다. [09.7.4 검증](../reports/Phase-09.7.4.md)
