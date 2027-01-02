@@ -61,3 +61,9 @@ V8__plan_comparison.sql은 plan_comparison에 id, workspace_id, plan_id, plan_re
 ## 비교 근거와 결제 회차 · [09.7.7](../reports/Phase-09.7.7.md)
 
 V8 plan_comparison.inputs와 result.snapshot의 directSharing은 자산 ID별 공유 환경 ID·역할, 직접 사용한 작업의 조건·참여 ID, 직접 관계의 양 끝 ID·종류와 이웃 표시 정보다. 다른 환경 전체의 revision이나 간접 작업은 저장 기준에서 제외한다. result 양안의 cost.rows는 입력 자산과 회차, 원래 input 및 출처를 유지한다. 합산 키는 paymentKey와 due이고, 행의 개수로 합산 여부를 추정하지 않는다. 구 결과는 이력 그대로 읽는다. 최신 결정은 해당 plan_revision의 비교 ID와 연결한다. 스키마 변경과 기존 행 갱신은 없다.
+
+## 09.7.8 · 직접 근거 저장과 원본 회차
+
+plan_comparison.inputs 및 result.snapshot의 directSharing[자산 ID][].neighbors[]는 기존 관계·표시명·역할과 해당 시점의 model, version, status(owned·archived)를 남긴다. 진행 중인 이전 규칙 결과는 갱신 전 결정에 사용하지 않는다. 새 자산 정보로 예전 입력을 덮지 않는다. 과거 행의 필드 누락은 허용한다. Jackson의 이전 기록 읽기, 최신성 판정, 새 분석 저장을 구분한다. 신뢰도 점수·가입 정보·전체 이웃 revision은 추가하지 않는다.
+
+양안 cost.rows[].input.quantity는 원본 소수 문자열이다. 결제 회차의 대표 선택은 원문 동률 해소 순서, 같은 청구의 충돌 검사는 수치 동등성 기준을 사용한다. 예컨대 0원 10쪽과 20쪽은 두 conflict로 보존되며 확인한 다른 계약만 반영된다. 기존 스키마·마이그레이션 V8 유지. [MySQL 검증](../reports/Phase-09.7.8.md)

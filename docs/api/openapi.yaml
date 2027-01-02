@@ -4661,6 +4661,22 @@
                         },
                         "role": {
                           "type": "string"
+                        },
+                        "model": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "version": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "owned",
+                            "archived"
+                          ],
+                          "nullable": true
                         }
                       },
                       "required": [

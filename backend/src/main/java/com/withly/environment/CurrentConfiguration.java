@@ -19,7 +19,8 @@ public class CurrentConfiguration {
     public record Reference(AssetService.View asset,String role,List<Usage> shared) {}
     public record State(EnvironmentService.View environment,List<Reference> references) {}
 
-    public record Neighbor(EnvironmentService.Relation edge,String name,String role) {}
+    public record Neighbor(EnvironmentService.Relation edge,String name,String role,
+                           String model,String version,String status) {}
     public record SharedUse(Usage usage,List<EnvironmentService.Task> tasks,List<Neighbor> neighbors) {}
 
     public Map<String,List<SharedUse>> directUses(List<Reference> references) {
@@ -31,8 +32,8 @@ public class CurrentConfiguration {
         var peers=environments.values().stream().flatMap(room->room.relations().stream())
                 .filter(edge->sharedIds.contains(edge.fromAssetId()) || sharedIds.contains(edge.toAssetId()))
                 .flatMap(edge->java.util.stream.Stream.of(edge.fromAssetId(),edge.toAssetId())).distinct().toList();
-        var names=assets.referenced(peers).stream().collect(Collectors.toMap(AssetService.View::id,AssetService.View::name));
-        if(names.size()!=peers.size()) throw Problem.missing();
+        var byId=assets.referenced(peers).stream().collect(Collectors.toMap(AssetService.View::id,asset->asset));
+        if(byId.size()!=peers.size()) throw Problem.missing();
         var result=new TreeMap<String,List<SharedUse>>();
         for(var ref:references) {
             if(ref.shared().isEmpty()) continue;
@@ -48,7 +49,8 @@ public class CurrentConfiguration {
                 var neighbors=edges.stream().map(r->{
                     String peer=r.fromAssetId().equals(id)?r.toAssetId():r.fromAssetId();
                     var link=room.assets().stream().filter(l->l.assetId().equals(peer)).findFirst().orElseThrow(Problem::missing);
-                    return new Neighbor(r,names.get(peer),link.role());
+                    var asset=byId.get(peer);
+                    return new Neighbor(r,asset.name(),link.role(),asset.model(),asset.version(),asset.status());
                 }).toList();
                 return new SharedUse(use,tasks,neighbors);
             }).toList();

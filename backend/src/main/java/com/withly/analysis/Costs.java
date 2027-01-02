@@ -25,6 +25,27 @@ public final class Costs {
         }
     }
 
+    // Within a payment key and occurrence date, break ties by identity, not source quality.
+    private static final Comparator<String> TEXT=Comparator.nullsLast(String::compareTo);
+    private static final Comparator<Event> OCCURRENCE_ORDER=Comparator.comparing(Event::asset)
+            .thenComparing(e->e.charge().currency())
+            .thenComparing(e->e.charge().source().rights())
+            .thenComparing(e->e.charge().source().kind())
+            .thenComparing(e->e.charge().source().checkedOn(),Comparator.nullsLast(LocalDate::compareTo))
+            .thenComparing(e->e.charge().amount(),TEXT)
+            .thenComparing(e->e.charge().source().edition(),TEXT)
+            .thenComparing(e->e.charge().source().region(),TEXT)
+            .thenComparing(e->e.charge().source().url(),TEXT)
+            .thenComparing(e->e.charge().kind())
+            .thenComparing(e->e.charge().due())
+            .thenComparing(e->e.charge().unit(),TEXT)
+            .thenComparing(e->e.charge().quantity(),TEXT);
+
+    private static boolean sameNumber(String left,String right) {
+        if(left==null || right==null) return Objects.equals(left,right);
+        return new BigDecimal(left).compareTo(new BigDecimal(right))==0;
+    }
+
     // Always advance from the input date so a short month cannot change the anchor.
     private static long first(LocalDate due,LocalDate start,boolean yearly) {
         if (!due.isBefore(start)) return 0;
@@ -91,13 +112,7 @@ public final class Costs {
         }
         BigDecimal sum=BigDecimal.ZERO;
         for (var group:events.values()) {
-            // Keep the included source stable when the same occurrence is submitted in reverse.
-            group.sort(Comparator.comparing(Event::asset)
-                    .thenComparing(e->e.charge().currency())
-                    .thenComparing(e->e.charge().source().rights())
-                    .thenComparing(e->e.charge().source().kind())
-                    .thenComparing(e->e.charge().source().checkedOn(),Comparator.nullsLast(LocalDate::compareTo))
-                    .thenComparing(e->e.charge().amount(),Comparator.nullsLast(String::compareTo)));
+            group.sort(OCCURRENCE_ORDER);
             var event=group.getFirst();
             var charge=event.charge();
             String label=charge.paymentKey()+" · "+event.due();
@@ -114,7 +129,8 @@ public final class Costs {
                 continue;
             }
             if (group.stream().anyMatch(e->e.amount().compareTo(event.amount())!=0 ||
-                    new BigDecimal(e.charge().amount()).compareTo(new BigDecimal(charge.amount()))!=0 ||
+                    !sameNumber(e.charge().amount(),charge.amount()) ||
+                    !sameNumber(e.charge().quantity(),charge.quantity()) ||
                     !e.charge().kind().equals(charge.kind()) || !Objects.equals(e.charge().unit(),charge.unit()))) {
                 missing.add(label+" · 같은 회차의 입력 충돌");
                 group.forEach(e->rows.add(e.row("conflict")));

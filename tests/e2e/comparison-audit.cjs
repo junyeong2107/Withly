@@ -171,7 +171,7 @@ async function inspect(path,row,rev,validity){
   assert.equal(plan.revision,rev)
   assert.equal(plan.validity,validity)
   assert.deepEqual(plan.latestComparison,row)
-  assert.equal(row.ruleVersion,'P05-P08/09.7.7')
+  assert.equal(row.ruleVersion,'P05-P08/09.7.8')
   assert(Number.isFinite(Date.parse(row.analyzedAt)))
   assert.equal(row.snapshot.base.revision,plan.baseRevision)
   return plan

@@ -15,7 +15,7 @@ import static com.withly.changeplan.Comparison.*;
 
 /** Projection only. No service capable of applying a change is supplied here. */
 final class ComparisonEngine {
-    static final String RULE="P05-P08/09.7.7";
+    static final String RULE="P05-P08/09.7.8";
     private final Snapshot snapshot;
     private final Period period;
     private final List<String> impacts=new ArrayList<>();

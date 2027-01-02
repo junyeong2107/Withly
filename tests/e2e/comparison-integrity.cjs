@@ -5,8 +5,8 @@ const fs=require('node:fs')
 const {period,post,change,get,charge,call}=require('./comparison.cjs')
 const mode=process.argv[3]
 const file=process.argv[4]
-assert(['before','after','legacy'].includes(mode))
-assert(/^\.tmp\/[a-z0-9_-]+\.json$/i.test(file))
+if(require.main===module)assert(['before','after','legacy'].includes(mode))
+if(require.main===module)assert(/^\.tmp\/[a-z0-9_-]+\.json$/i.test(file))
 const tag=()=>randomUUID().slice(0,7)
 const due='2027-01-01'
 const pathOf=v=>'/environments/'+v.plan.environmentId+'/'+v.path
@@ -185,7 +185,8 @@ async function verify(){
   }
   fs.writeFileSync(file,JSON.stringify(paths),{flag:'wx'})
 }
-;(async()=>{
+module.exports={linked,priced,known,submit,keep,pathOf}
+if(require.main===module)(async()=>{
   if(mode==='before')await previous()
   else if(mode==='legacy')await legacy()
   else await verify()

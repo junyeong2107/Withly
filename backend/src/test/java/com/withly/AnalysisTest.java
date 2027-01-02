@@ -154,4 +154,36 @@ class AnalysisTest {
         assertEquals("미확인",evaluate(proof("v","conditional"),proof("os","unknown")).compatibility().getFirst().status());
         assertEquals("비호환",evaluate(proof("v","excluded")).compatibility().getFirst().status());
     }
+
+    @Test
+    void recurringTieUsesOriginalAnchorAndNullableEvidenceWithoutGuessingTrust() {
+        var earlier=new Source("user","private","https://example.invalid/v1",start,null,null);
+        var later=new Source("user","private","https://example.invalid/v2",start,"v2","KR");
+        var first=new Charge("shared","monthly","KRW",earlier,"10",start,null,null);
+        var another=new Charge("shared","monthly","KRW",later,"10",start,null,null);
+        var next=new Charge("shared","monthly","KRW",earlier,"10",start.plusMonths(1),null,null);
+        var rows=List.of(first,another,next);
+        var original=Costs.calculate(Map.of("A",rows),start,end);
+        var reversed=Costs.calculate(Map.of("A",rows.reversed()),start,end);
+        // Compare per occurrence. The first-seen order of distinct dates is not a source identity.
+        for(var day:List.of(start,start.plusMonths(1),start.plusMonths(2))) {
+            assertEquals(original.rows().stream().filter(row->row.due().equals(day)).toList(),
+                    reversed.rows().stream().filter(row->row.due().equals(day)).toList());
+        }
+        assertEquals("30",reversed.roundedKRW());
+        assertEquals("30",original.roundedKRW());
+        assertEquals(3,original.rows().stream().filter(r->r.category().equals("included")).count());
+        assertEquals(5,original.rows().stream().filter(r->r.category().equals("duplicate")).count());
+    }
+
+    @Test
+    void freeUsageKeepsTheQuantityEvenWhenTheTotalIsZero() {
+        var first=new Charge("u","usage","KRW",verified,"0",start,"0","page");
+        var second=new Charge("u","usage","KRW",verified,"0",start,"0.0000000000000001","page");
+        var total=Costs.calculate(Map.of("A",List.of(second,first)),start,end);
+        assertEquals("partial",total.status());
+        assertEquals(2,total.rows().size());
+        assertTrue(total.rows().stream().allMatch(row->row.category().equals("conflict")));
+        assertEquals(Set.of(first,second),new HashSet<>(total.rows().stream().map(Costs.Row::input).toList()));
+    }
 }
