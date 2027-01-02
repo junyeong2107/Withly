@@ -2,10 +2,8 @@ package com.withly.environment;
 
 import com.withly.analysis.Assessment;
 import com.withly.analysis.Costs;
-import com.withly.common.Checks;
 import com.withly.common.Listing;
 import com.withly.common.Problem;
-import com.withly.common.Workspace;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
@@ -14,47 +12,44 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.ObjectMapper;
 
 @Service
 @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 public class EnvironmentAnalysis {
     private final CurrentConfiguration current;
-    private final EnvironmentRepository rooms;
-    private final Workspace scope;
-    private final ObjectMapper json;
-
-    public EnvironmentAnalysis(CurrentConfiguration current,EnvironmentRepository rooms,
-                               Workspace scope,ObjectMapper json) {
+    public EnvironmentAnalysis(CurrentConfiguration current) {
         this.current=current;
-        this.rooms=rooms;
-        this.scope=scope;
-        this.json=json;
     }
 
     private static String uuid(String value) {
         return UUID.nameUUIDFromBytes(value.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
-    private Map<String,List<EnvironmentService.Task>> sharedTasks(CurrentConfiguration.State state) {
-        var ids=state.references().stream().flatMap(ref->ref.shared().stream())
-                .map(CurrentConfiguration.Usage::environmentId).distinct().toList();
-        if (ids.isEmpty()) return Map.of();
-        return rooms.findByWorkspaceIdAndIdIn(scope.id(),ids).stream().collect(Collectors.toMap(e->e.id,
-                e->List.of(json.readValue(e.taskData,EnvironmentService.Task[].class))));
+    public static List<String> describe(String id,String name,List<CurrentConfiguration.SharedUse> uses) {
+        return uses.stream().map(context->{
+            var use=context.usage();
+            String tasks=context.tasks().stream().map(t->t.name()+" ("+String.join(", ",t.conditions())+")")
+                    .collect(Collectors.joining(", "));
+            String edges=context.neighbors().stream().map(n->{
+                var r=n.edge();
+                String peer=n.name()+" ("+n.role()+")";
+                String arrow=" → "+Assessment.kind(r.kind())+" → ";
+                return r.fromAssetId().equals(id)?name+arrow+peer:peer+arrow+name;
+            }).collect(Collectors.joining(", "));
+            return "공유 환경 · "+use.name()+" · "+use.role()+" · 작업 "+(tasks.isEmpty()?"미연결":tasks)
+                    +(edges.isEmpty()?"":" · 직접 관계 "+edges);
+        }).toList();
     }
 
     public Assessment.Input input(CurrentConfiguration.State state,boolean direct) {
+        return input(state,direct?current.directUses(state.references()):Map.of());
+    }
+
+    public Assessment.Input input(CurrentConfiguration.State state,Map<String,List<CurrentConfiguration.SharedUse>> uses) {
         var env=state.environment();
-        var other=direct ? sharedTasks(state) : Map.<String,List<EnvironmentService.Task>>of();
         var tools=state.references().stream().map(ref->{
             var a=ref.asset();
-            var shared=ref.shared().stream().map(use->{
-                String tasks=other.getOrDefault(use.environmentId(),List.of()).stream()
-                        .filter(task->task.assetIds().contains(a.id())).map(EnvironmentService.Task::name)
-                        .collect(Collectors.joining(", "));
-                return "공유 환경 · "+use.name()+" · "+use.role()+" · 작업 "+(tasks.isEmpty()?"미연결":tasks);
-            }).toList();
+            var shared=describe(a.id(),a.name(),uses.getOrDefault(a.id(),List.of()));
             return new Assessment.Tool(a.id(),a.name(),a.model(),a.version(),a.revision(),ref.role(),shared,
                     a.charges()==null?List.of():a.charges());
         }).toList();

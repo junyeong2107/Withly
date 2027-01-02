@@ -4,6 +4,8 @@ import com.withly.analysis.Assessment;
 import com.withly.analysis.Costs;
 import com.withly.asset.AssetService;
 import com.withly.common.Problem;
+import com.withly.environment.CurrentConfiguration;
+import java.util.Map;
 import java.time.*;
 import java.util.List;
 
@@ -22,7 +24,22 @@ public record Comparison(String id,long planRevision,Period period,Report baseli
         }
     }
     public record Snapshot(Plan.Base base,List<Plan.Change> changes,List<Plan.Line> lines,
-                           Assessment.Input input,List<AssetService.View> candidates,java.util.Map<String,List<String>> candidateSharing,java.util.Map<String,AssetService.Origin> listings) {}
+                           Assessment.Input input,List<AssetService.View> candidates,java.util.Map<String,List<String>> candidateSharing,java.util.Map<String,AssetService.Origin> listings,
+                           Map<String,List<CurrentConfiguration.SharedUse>> directSharing) {
+        // Shared labels are for display only. Compare the original task, role and endpoint data.
+        public boolean matches(Snapshot live) {
+            return base.equals(live.base) && changes.equals(live.changes) && lines.equals(live.lines)
+                    && candidates.equals(live.candidates) && listings.equals(live.listings)
+                    && java.util.Objects.equals(directSharing,live.directSharing)
+                    && basis(input).equals(basis(live.input));
+        }
+
+        private static Assessment.Input basis(Assessment.Input value) {
+            var tools=value.tools().stream().map(t->new Assessment.Tool(t.id(),t.name(),t.model(),t.version(),
+                    t.revision(),t.role(),List.of(),t.charges())).toList();
+            return new Assessment.Input(tools,value.edges(),value.tasks(),value.proofs(),value.stale());
+        }
+    }
     public record Report(List<Assessment.Tool> tools,List<Assessment.Finding> compatibility,
                          List<Assessment.Finding> tasks,List<String> directImpacts,Costs.Total cost) {}
 }

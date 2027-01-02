@@ -14,7 +14,9 @@ const url='http://127.0.0.1:'+port
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',req=>{if(!['GET','HEAD'].includes(req.method()))errors.push(req.method())})
-    for(const label of ['A01','A02','A06a','A06b','A05-update','I01-I05-update','I01-I05-remove','I01-I05-replace']){
+    const shared=['I01-I05-update','I01-I05-remove','I01-I05-replace']
+    const labels=process.argv[4]==='shared'?shared:['A01','A02','A06a','A06b','A05-update',...shared]
+    for(const label of labels){
       const route=cases[label]
       assert.match(route,/^\/environments\/[a-f0-9-]+\/plans\/[a-f0-9-]+$/)
       const reply=await page.request.get(url+'/api/v1/plans/'+route.split('/').at(-1))
@@ -48,6 +50,7 @@ const url='http://127.0.0.1:'+port
         const impacts=await panel.locator('.compare-impacts').innerText()
         assert.match(impacts,/원고 교정/)
         assert.doesNotMatch(impacts,/외부 전송/)
+        assert.match(impacts,/→ 사용함 → 직접 도구/)
         assert(impacts.includes(label.endsWith('update')?'자산 자체':'기존 연결은 유지'))
         assert(impacts.includes('간접 영향은 평가하지 않았습니다.'))
       }

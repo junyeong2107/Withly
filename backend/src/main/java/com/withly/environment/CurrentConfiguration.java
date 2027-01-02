@@ -3,6 +3,8 @@ package com.withly.environment;
 import com.withly.asset.AssetService;
 import com.withly.common.Problem;
 import com.withly.common.Workspace;
+import java.util.Comparator;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,6 +18,44 @@ public class CurrentConfiguration {
     public record Usage(String environmentId,String name,String role) {}
     public record Reference(AssetService.View asset,String role,List<Usage> shared) {}
     public record State(EnvironmentService.View environment,List<Reference> references) {}
+
+    public record Neighbor(EnvironmentService.Relation edge,String name,String role) {}
+    public record SharedUse(Usage usage,List<EnvironmentService.Task> tasks,List<Neighbor> neighbors) {}
+
+    public Map<String,List<SharedUse>> directUses(List<Reference> references) {
+        var ids=references.stream().flatMap(ref->ref.shared().stream()).map(Usage::environmentId).distinct().toList();
+        if(ids.isEmpty()) return Map.of();
+        var environments=rooms.sharedViews(ids);
+        if(environments.size()!=ids.size()) throw Problem.missing();
+        var sharedIds=references.stream().map(ref->ref.asset().id()).collect(Collectors.toSet());
+        var peers=environments.values().stream().flatMap(room->room.relations().stream())
+                .filter(edge->sharedIds.contains(edge.fromAssetId()) || sharedIds.contains(edge.toAssetId()))
+                .flatMap(edge->java.util.stream.Stream.of(edge.fromAssetId(),edge.toAssetId())).distinct().toList();
+        var names=assets.referenced(peers).stream().collect(Collectors.toMap(AssetService.View::id,AssetService.View::name));
+        if(names.size()!=peers.size()) throw Problem.missing();
+        var result=new TreeMap<String,List<SharedUse>>();
+        for(var ref:references) {
+            if(ref.shared().isEmpty()) continue;
+            String id=ref.asset().id();
+            var uses=ref.shared().stream().sorted(Comparator.comparing(Usage::environmentId)).map(use->{
+                var room=environments.get(use.environmentId());
+                var tasks=room.tasks().stream().filter(t->t.assetIds().contains(id))
+                        .sorted(Comparator.comparing(EnvironmentService.Task::name)).toList();
+                var edges=room.relations().stream().filter(r->r.fromAssetId().equals(id)||r.toAssetId().equals(id))
+                        .sorted(Comparator.comparing(EnvironmentService.Relation::fromAssetId)
+                                .thenComparing(EnvironmentService.Relation::toAssetId)
+                                .thenComparing(EnvironmentService.Relation::kind)).toList();
+                var neighbors=edges.stream().map(r->{
+                    String peer=r.fromAssetId().equals(id)?r.toAssetId():r.fromAssetId();
+                    var link=room.assets().stream().filter(l->l.assetId().equals(peer)).findFirst().orElseThrow(Problem::missing);
+                    return new Neighbor(r,names.get(peer),link.role());
+                }).toList();
+                return new SharedUse(use,tasks,neighbors);
+            }).toList();
+            result.put(id,uses);
+        }
+        return result;
+    }
 
     private final EnvironmentService rooms;
     private final EnvironmentRepository repository;

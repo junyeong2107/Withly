@@ -60,6 +60,11 @@ public class EnvironmentService {
         });
     }
 
+    Map<String,View> sharedViews(List<String> ids) {
+        return environments.findByWorkspaceIdAndIdIn(scope.id(),ids).stream().map(this::view)
+                .collect(java.util.stream.Collectors.toMap(View::id,entry->entry));
+    }
+
     public View get(String id) {
         return environments.findByWorkspaceIdAndId(scope.id(),Checks.id(id))
                 .map(this::view).orElseThrow(Problem::missing);

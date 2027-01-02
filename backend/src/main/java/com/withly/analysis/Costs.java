@@ -12,7 +12,7 @@ import java.util.*;
 public final class Costs {
     private Costs() {}
     public record Row(String asset,String paymentKey,String kind,LocalDate due,String amount,String currency,
-                      String category,Source source) {}
+                      String category,Source source,Charge input) {}
     public record Total(BigInteger knownKRW,List<String> missing,String status,List<Row> rows,String exactKRW) {
         @com.fasterxml.jackson.annotation.JsonProperty(value="roundedKRW",access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
         public String roundedKRW() { return knownKRW.toString(); }
@@ -21,7 +21,7 @@ public final class Costs {
     private record Event(String asset,Charge charge,LocalDate due,BigDecimal amount) {
         Row row(String category) {
             return new Row(asset,charge.paymentKey(),charge.kind(),due,amount==null?null:amount.toPlainString(),
-                    charge.currency(),category,charge.source());
+                    charge.currency(),category,charge.source(),charge);
         }
     }
 
@@ -91,22 +91,30 @@ public final class Costs {
         }
         BigDecimal sum=BigDecimal.ZERO;
         for (var group:events.values()) {
+            // Keep the included source stable when the same occurrence is submitted in reverse.
+            group.sort(Comparator.comparing(Event::asset)
+                    .thenComparing(e->e.charge().currency())
+                    .thenComparing(e->e.charge().source().rights())
+                    .thenComparing(e->e.charge().source().kind())
+                    .thenComparing(e->e.charge().source().checkedOn(),Comparator.nullsLast(LocalDate::compareTo))
+                    .thenComparing(e->e.charge().amount(),Comparator.nullsLast(String::compareTo)));
             var event=group.getFirst();
             var charge=event.charge();
             String label=charge.paymentKey()+" · "+event.due();
             if (group.stream().anyMatch(e->!"KRW".equals(e.charge().currency()))) {
                 suspended=true;
                 missing.add(label+" · 다른 통화 포함");
-                rows.add(event.row("suspended"));
+                group.forEach(e->rows.add(e.row("suspended")));
                 continue;
             }
             if (group.stream().anyMatch(e->e.amount()==null || e.charge().source().kind().equals("unknown")
                     || e.charge().source().checkedOn()==null)) {
                 missing.add(label+" · 금액·수량·단위 또는 결제 근거 확인");
-                rows.add(event.row("unknown"));
+                group.forEach(e->rows.add(e.row("unknown")));
                 continue;
             }
             if (group.stream().anyMatch(e->e.amount().compareTo(event.amount())!=0 ||
+                    new BigDecimal(e.charge().amount()).compareTo(new BigDecimal(charge.amount()))!=0 ||
                     !e.charge().kind().equals(charge.kind()) || !Objects.equals(e.charge().unit(),charge.unit()))) {
                 missing.add(label+" · 같은 회차의 입력 충돌");
                 group.forEach(e->rows.add(e.row("conflict")));

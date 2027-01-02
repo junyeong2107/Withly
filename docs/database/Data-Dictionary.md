@@ -57,3 +57,7 @@ V7 change_plan의 기본키는 id다. workspace_id와 environment_id는 환경 �
 ## Phase 09.7 · 유지안과 변경안
 
 V8__plan_comparison.sql은 plan_comparison에 id, workspace_id, plan_id, plan_revision, recorded_at과 JSON 검사를 거친 inputs·result를 저장한다. 작업 공간·계획·저장 후 수정 번호 조합은 유일하다. 계획 삭제는 외래 키로도 제한한다. 기존 결정 JSON의 comparisonId로 당시 결과를 찾는다. 계획 및 요청 기록과 같은 직렬화 트랜잭션에서 삽입하고 기존 행을 수정하지 않는다. V1~V7 유지.
+
+## 비교 근거와 결제 회차 · [09.7.7](../reports/Phase-09.7.7.md)
+
+V8 plan_comparison.inputs와 result.snapshot의 directSharing은 자산 ID별 공유 환경 ID·역할, 직접 사용한 작업의 조건·참여 ID, 직접 관계의 양 끝 ID·종류와 이웃 표시 정보다. 다른 환경 전체의 revision이나 간접 작업은 저장 기준에서 제외한다. result 양안의 cost.rows는 입력 자산과 회차, 원래 input 및 출처를 유지한다. 합산 키는 paymentKey와 due이고, 행의 개수로 합산 여부를 추정하지 않는다. 구 결과는 이력 그대로 읽는다. 최신 결정은 해당 plan_revision의 비교 ID와 연결한다. 스키마 변경과 기존 행 갱신은 없다.

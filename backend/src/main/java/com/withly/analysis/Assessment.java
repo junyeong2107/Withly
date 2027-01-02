@@ -105,7 +105,7 @@ public final class Assessment {
                 d.checks().isEmpty()?null:String.join(" / ",new LinkedHashSet<>(d.checks())),category,d.evidence());
     }
 
-    private static String kind(String kind) {
+    public static String kind(String kind) {
         return switch(kind) {
             case "installed" -> "설치됨";
             case "connected" -> "연결됨";

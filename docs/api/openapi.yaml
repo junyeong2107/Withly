@@ -3347,6 +3347,15 @@
                   "type": "string",
                   "pattern": "\\S"
                 },
+                "input": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Charge"
+                    }
+                  ],
+                  "nullable": true,
+                  "description": "회차 전개 전 결제 입력. 이전 저장 결과에는 없을 수 있다."
+                },
                 "paymentKey": {
                   "type": "string",
                   "pattern": "\\S"
@@ -4618,6 +4627,56 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/PlanOrigin",
               "nullable": true
+            }
+          },
+          "directSharing": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "usage": {
+                    "$ref": "#/components/schemas/SharedUsage"
+                  },
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  },
+                  "neighbors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "edge": {
+                          "$ref": "#/components/schemas/Relation"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "edge",
+                        "name",
+                        "role"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "usage",
+                  "tasks",
+                  "neighbors"
+                ]
+              }
             }
           },
           "candidateSharing": {

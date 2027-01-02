@@ -120,7 +120,7 @@ async function shared(){
   const withOther=await post('environments',{name:'교정 환경 '+suffix(),purpose:'맞춤법'})
   const outside='environments/'+withOther.id
   await post(outside+'/assets',{assetId:f.first.id,role:'공유 편집'},0)
-  const neighbor=await post('assets',item('간접 도구 '+suffix(),[zero()]))
+  const neighbor=await post('assets',item('직접 도구 '+suffix(),[zero()]))
   await post(outside+'/assets',{assetId:neighbor.id,role:'검토'},1)
   const config={name:withOther.name,purpose:withOther.purpose,
     tasks:[{name:'원고 교정',conditions:['필수 형식'],assetIds:[f.first.id]},
@@ -140,7 +140,7 @@ async function shared(){
     const text=r.proposed.directImpacts.join(' / ')
     assert(text.includes(withOther.name) && text.includes('원고 교정') && text.includes('공유 편집'))
     assert(text.includes('원고 제출') && text.includes('관계 1개'))
-    assert(!text.includes('외부 전송') && !text.includes(neighbor.name))
+    assert(!text.includes('외부 전송') && text.includes(neighbor.name) && text.includes("→ 사용함 →"))
     assert(text.includes('간접 영향은 평가하지 않았습니다.'))
     assert(text.includes(kind==='update'?'자산 자체 변경 검토':'여기서만 연결 변경'))
     if(kind!=='update')assert(text.includes('기존 계약 유지'))
@@ -171,7 +171,7 @@ async function inspect(path,row,rev,validity){
   assert.equal(plan.revision,rev)
   assert.equal(plan.validity,validity)
   assert.deepEqual(plan.latestComparison,row)
-  assert.equal(row.ruleVersion,'P05-P08/09.7.1')
+  assert.equal(row.ruleVersion,'P05-P08/09.7.7')
   assert(Number.isFinite(Date.parse(row.analyzedAt)))
   assert.equal(row.snapshot.base.revision,plan.baseRevision)
   return plan
@@ -308,7 +308,7 @@ async function edges(){
   const selection=process.argv[3]||'all'
   const output=process.argv[4]
   if(output){
-    assert.equal(selection,'all')
+    assert(['all','shared'].includes(selection))
     assert(/^\.tmp\/[a-zA-Z0-9_-]+\.json$/.test(output))
     assert(!require('node:fs').existsSync(output),'choose a new synthetic manifest')
   }

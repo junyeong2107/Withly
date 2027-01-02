@@ -110,13 +110,13 @@ public class PlanService {
         for(String id:items) origins.put(id,assets.visibleOrigin(id));
         var sharing=new TreeMap<String,List<String>>();
         var links=current.usage(row.environmentId(),ids);
-        for(var candidate:candidates){
-            var uses=links.getOrDefault(candidate.id(),List.of());
-            var ref=new CurrentConfiguration.Reference(candidate,"보유 후보",uses);
-            var outside=analysis.input(new CurrentConfiguration.State(state.environment(),List.of(ref)),true);
-            sharing.put(candidate.id(),outside.tools().getFirst().shared());
-        }
-        return new Comparison.Snapshot(base(state),data.changes(),data.lines(),analysis.input(state,true),candidates,sharing,origins);
+        var references=new ArrayList<>(state.references());
+        for(var candidate:candidates)
+            references.add(new CurrentConfiguration.Reference(candidate,"보유 후보",links.getOrDefault(candidate.id(),List.of())));
+        var direct=current.directUses(references);
+        for(var candidate:candidates)
+            sharing.put(candidate.id(),EnvironmentAnalysis.describe(candidate.id(),candidate.name(),direct.getOrDefault(candidate.id(),List.of())));
+        return new Comparison.Snapshot(base(state),data.changes(),data.lines(),analysis.input(state,direct),candidates,sharing,origins,direct);
     }
 
     private static boolean closed(String state) {
@@ -137,7 +137,7 @@ public class PlanService {
                 if(!ComparisonEngine.RULE.equals(result.ruleVersion())) reasons.add("분석 규칙이 바뀌었습니다.");
                 boolean paused=body.state().equals("deferred") && row.revision()==result.planRevision()+1;
                 if(row.revision()!=result.planRevision() && !paused) reasons.add("계획 편집, 재개 또는 기준 갱신 후 재비교가 필요합니다.");
-                inputsChanged=drift.isEmpty() && !result.snapshot().equals(inputs(row,current.read(row.environmentId())));
+                inputsChanged=drift.isEmpty() && !result.snapshot().matches(inputs(row,current.read(row.environmentId())));
                 if(inputsChanged)
                     reasons.add("작업·근거·결제·공유 범위 또는 후보 자료가 달라졌습니다.");
                 validity=reasons.isEmpty()?"valid":"expired";

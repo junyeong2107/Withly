@@ -89,7 +89,8 @@ export function CostDetails({cost,labels,net}){
       {cost.rows.map((row,i)=><div className="note-line" key={i}>
         <strong>{human(row.paymentKey)} · {row.category==='recovery' && net?'예상 회수 · 차감':rowLabels[row.category] || '확인 필요'}</strong>
         <p>{labels.asset(row.asset)} · {chargeLabels[row.kind]}</p>
-        <p>{dateLabel(row.due) || '결제일 미확인'} · {money(row.amount,row.currency)}</p>
+        <p>{dateLabel(row.due) || '결제일 미확인'} · {money(row.amount,row.currency)}{row.amount==null && ' · '+row.currency}</p>
+        {row.kind==='usage' && row.input && <p>단가 {money(row.input.amount,row.currency)} · 수량 {row.input.quantity ?? '미확인'} {row.input.unit ?? '단위 미확인'}</p>}
         <Provenance source={row.source}/>
       </div>)}
     </details>
