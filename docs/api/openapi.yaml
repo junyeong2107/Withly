@@ -3036,6 +3036,133 @@
           }
         }
       },
+      "SharedChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "assetId": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "assetName": {
+                "type": "string",
+                "nullable": true
+              },
+              "environmentId": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "environmentName": {
+                "type": "string",
+                "nullable": true
+              },
+              "neighborId": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "neighborName": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "sharing",
+              "environment",
+              "role",
+              "neighborRole",
+              "name",
+              "model",
+              "version",
+              "status",
+              "relation",
+              "task",
+              "conditions",
+              "participants",
+              "taskOrder"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "unrecorded"
+            ]
+          },
+          "before": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "nullable": true
+              },
+              "task": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                ],
+                "nullable": true
+              },
+              "relation": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Relation"
+                  }
+                ],
+                "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "문자열·작업·단방향 관계 중 해당 원본. 미기록과 추가·해제는 action으로 구별한다."
+          },
+          "after": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "nullable": true
+              },
+              "task": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                ],
+                "nullable": true
+              },
+              "relation": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Relation"
+                  }
+                ],
+                "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "문자열·작업·단방향 관계 중 해당 원본. 미기록과 추가·해제는 action으로 구별한다."
+          }
+        },
+        "required": [
+          "target",
+          "field",
+          "action"
+        ]
+      },
       "Plan": {
         "type": "object",
         "additionalProperties": false,
@@ -3108,6 +3235,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlanEntry"
+            }
+          },
+          "sharedChanges": {
+            "type": "array",
+            "description": "저장한 최신 비교와 현재의 공유 입력 차이. 기준 갱신 후 과거 비교는 기록으로만 남는다.",
+            "items": {
+              "$ref": "#/components/schemas/SharedChange"
             }
           },
           "differences": {

@@ -1,4 +1,5 @@
 import {Comparison} from '../features/Comparison'
+import {SharedChanges} from '../features/SharedChanges'
 import {productInfo} from '../shared/ProductInfo'
 import {titleOf,dateLabel,money,human} from '../shared/ui'
 import React,{useEffect,useState} from 'react'
@@ -109,6 +110,7 @@ function Detail({plan,live,owned,execute,basePath,busy,needsReview}){
       {plan.differences.map((d,i)=><p key={i}>{human(d.name)} · {d.fields.map(key=>fields[key] || kinds[key] || (/^[가-힣]/.test(key)?human(key):'구성 정보')).join(', ')} · {d.currentRevision==null?'연결 확인 필요':d.savedRevision==null?'새로 추가됨':'내용 변경'}</p>)}
       <p>기존 기준과 수정 중인 내용은 자동으로 대체되지 않습니다.</p>
     </section>}
+    <SharedChanges plan={plan}/>
     {!mode && <Comparison needsReview={needsReview} key={plan.id+':'+plan.revision} plan={plan} live={live} path={path} busy={busy} execute={execute} onKeep={()=>setMode('keep')}/>}
     {locked && <p className="help-line">종료된 기록입니다. 다시 검토하려면 <Link to={basePath+'/new'}>별도의 계획을 만드세요</Link>.</p>}
     {!locked && !mode && <div className="actions">
@@ -123,6 +125,7 @@ function Detail({plan,live,owned,execute,basePath,busy,needsReview}){
     {mode==='edit' && <PlanEditor saved={plan} baseline={plan.base} owned={owned} busy={busy}
       submit={data=>execute(path,data,plan.revision)} close={()=>setMode('')}/>}
     {mode==='refresh' && <section className="entry">
+      {!!plan.sharedChanges?.length && <p>위 공유 기준 변경 내역을 먼저 확인하세요. 갱신 후 다시 비교해야 유지안을 선택할 수 있습니다.</p>}
       <p>현재 환경 기준으로 구성과 보유 후보 정보를 교체합니다. 기존 결정 기록은 유지됩니다.</p>
       {live.references.map(({asset,role})=><p key={asset.id}>{titleOf(asset,owned)} · {role}</p>)}
       {plan.changes.filter(c=>c.existingId).map(c=>{
@@ -173,12 +176,16 @@ export function Plans(){
       .then(([live,owned,info])=>{
         if(planId && info && info.environmentId!==roomId) throw new Error('환경과 계획이 일치하지 않습니다.')
         if(!signal.aborted) setData({live,owned,info,route,key})
-      }).catch(e=>{if(!signal.aborted) setError(e.message)})
+      }).catch(e=>{
+        if(signal.aborted) return
+        setData(prev=>prev?.route===route && prev.info?{...prev,needsReview:true}:prev)
+        setError(e.message)
+      })
     return ()=>controller.abort()
   },[key,route,path,roomId,planId])
   // A conflict belongs to the fetched snapshot. Only a successful read
   // replaces it. Keep the form mounted while retrying a failed refresh.
-  const screen=data?.route===route && (data.key===key || data.needsReview) ? data : null
+  const screen=data?.route===route && (data.key===key || data.needsReview || data.info?.id===planId && !!planId) ? data : null
   const refreshing=!!screen && screen.key!==key && !error
   async function execute(url,input,revision){
     if(busy || refreshing) return
@@ -193,10 +200,13 @@ export function Plans(){
         setMessage(result?'계획 저장 완료 · 실제 환경은 유지됩니다.':'초안 삭제 완료')
         navigate(result?path+'/'+result.id:path,{replace:true})
       }
+      // Keep the saved evidence until the following GET has confirmed the new plan.
+      if(planId && (input?.refreshBase || url.endsWith('/analysis')))
+        setData(prev=>prev?.route===route?{...prev,needsReview:true}:prev)
       reload(value=>value+1)
     }catch(e){
       const reviewing=url.endsWith('/analysis') || (url.endsWith('/decisions') && input?.action==='keep')
-      if(e.status===409 && (e.code==='STALE_BASE' || (reviewing && e.code==='INVALID_STATE'))){
+      if(input?.refreshBase || e.status===409 && (e.code==='STALE_BASE' || (reviewing && e.code==='INVALID_STATE'))){
         setData(current=>current===screen?{...current,needsReview:true}:current)
       }
       setError(url.endsWith('/analysis')?comparisonMessage(e):

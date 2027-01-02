@@ -118,3 +118,17 @@ Cost.rows[].input은 원래 Charge다. due는 회차의 실제 날짜, input.due
 - 분석 규칙 P05-P08/09.7.8. 응답 snapshot.directSharing의 neighbors에 model, version, status를 추가한다. 이전 결과의 누락은 당시 미기록으로 읽는다. 모델·버전·보관 상태가 달라지면 차이를 재확인하고 다시 비교한다. 목록 이름이 같아도 이전 비교 ID로 결정할 수 없다. 이웃 결제나 간접 관계는 전파하지 않는다. 구 규칙의 미결 건은 만료로 재판정하고 닫힌 결정과 원본 비용은 유지한다.
 - 비용은 paymentKey·예정일별로 분류한다. 중복을 합산할 때 먼저 같은 자산·화폐·기존 근거 키·단가의 동률을 해소한다. 이어 출처 판본·지역·URL, 종류, 기준일, 단위, 수량 원문 순으로 비교한다. 누락값은 뒤로 보낸다. 이 순서는 신뢰 판정과 무관하다. 같은 회차의 included 표시는 대표 한 행에만 붙고 input은 원본 그대로다. 금액과 수량은 문자열 표기와 무관하게 십진수로 비교한다. 단가가 0이어도 수량이 다르면 conflict다. 확인할 자료가 부족한 경우 unknown, 다른 통화가 있으면 suspended 판정이 우선한다.
 - [실행 증거와 수정 전후 비교](../reports/Phase-09.7.8.md). 요청 필드·경로·권한·If-Match·요청 키는 유지한다.
+
+## 09.7.9 · 공유 기준 변경 내역
+
+[검수와 실제 응답](../reports/Phase-09.7.9.md) · [Plan.sharedChanges](openapi.yaml). GET /api/v1/plans/{planId}의 보조 내역이다. differences와 함께 올 수 있다. 서버는 저장 시점과 조회 시점 자료를 비교한다. 소비자는 필드 존재나 개수로 유효성·결정 가능 여부를 판단하지 않는다. 만료와 재분석, 허용 결정을 위한 기존 state·validity·revision·comparisonId·재시도·소유권 계약을 그대로 쓴다. 읽기에 대한 부가 설명이며 변경 쓰기 요청에 전송하지 않는다.
+
+| 항목 | 계약 |
+|---|---|
+| target | assetId × environmentId × 필요 시 neighborId. 이름은 표시용이다. 같은 이름의 연결은 합치지 않는다. |
+| field | environment, role, neighborRole, name, model, version, status, relation, task, conditions, participants, taskOrder, sharing. 역할의 주체는 공유 자산과 직접 이웃을 구분한다. |
+| action | changed, added, removed, unrecorded. 미기록은 변경 사실이 아니다. 추가·제거의 해당 없는 쪽과 구분한다. |
+| before, after | text 또는 task 전체 또는 relation 전체. 작업 순서는 text에 1부터 센 위치와 task를 함께 담는다. 값이 있는 객체에서 text만 null이면 당시 해당 값이 비어 있었다. 없는 쪽은 null일 수 있다. |
+| 구 규칙 | 공유 구조가 없으면 sharing만 미기록으로 알린다. 이웃의 모델·버전·상태가 없었던 규칙은 그 부분만 미기록 처리한다. 종료·새 초안·기준 교체 뒤에는 과거 결과를 새 계획 차이로 사용하지 않는다. |
+
+API는 저장 당시 작업의 conditions·assetIds와 관계의 fromAssetId·kind·toAssetId를 제공한다. 방향은 원래 끝점의 순서다. 삭제된 직접 관계는 저장 당시 값으로 읽는다. 한 단계 밖 자산의 세부 정보와 이웃의 청구는 추가하지 않는다. 같은 revision이라도 공유 상태가 달라질 수 있어 계획 화면에서 저장 가능한지 다시 확인한다. 기준 갱신 성공만으로 유지 결정을 허용하지 않는다.

@@ -109,14 +109,19 @@ public class PlanService {
         var origins=new TreeMap<String,AssetService.Origin>();
         for(String id:items) origins.put(id,assets.visibleOrigin(id));
         var sharing=new TreeMap<String,List<String>>();
-        var links=current.usage(row.environmentId(),ids);
-        var references=new ArrayList<>(state.references());
-        for(var candidate:candidates)
-            references.add(new CurrentConfiguration.Reference(candidate,"보유 후보",links.getOrDefault(candidate.id(),List.of())));
-        var direct=current.directUses(references);
+        var direct=sharedInputs(state,candidates);
         for(var candidate:candidates)
             sharing.put(candidate.id(),EnvironmentAnalysis.describe(candidate.id(),candidate.name(),direct.getOrDefault(candidate.id(),List.of())));
         return new Comparison.Snapshot(base(state),data.changes(),data.lines(),analysis.input(state,direct),candidates,sharing,origins,direct);
+    }
+
+    private Map<String,List<CurrentConfiguration.SharedUse>> sharedInputs(CurrentConfiguration.State state,List<AssetService.View> candidates) {
+        var ids=candidates.stream().map(AssetService.View::id).toList();
+        var links=current.usage(state.environment().id(),ids);
+        var references=new ArrayList<>(state.references());
+        for(var candidate:candidates)
+            references.add(new CurrentConfiguration.Reference(candidate,"보유 후보",links.getOrDefault(candidate.id(),List.of())));
+        return current.directUses(references);
     }
 
     private static boolean closed(String state) {
@@ -129,6 +134,7 @@ public class PlanService {
         var result=repository.latest(row.id());
         String validity="none";
         boolean inputsChanged=false;
+        var details=List.<SharedChanges.Detail>of();
         var reasons=new ArrayList<String>();
         if(result!=null){
             if(closed(body.state())) validity="historical";
@@ -137,7 +143,18 @@ public class PlanService {
                 if(!ComparisonEngine.RULE.equals(result.ruleVersion())) reasons.add("분석 규칙이 바뀌었습니다.");
                 boolean paused=body.state().equals("deferred") && row.revision()==result.planRevision()+1;
                 if(row.revision()!=result.planRevision() && !paused) reasons.add("계획 편집, 재개 또는 기준 갱신 후 재비교가 필요합니다.");
-                inputsChanged=drift.isEmpty() && !result.snapshot().matches(inputs(row,current.read(row.environmentId())));
+                // A refreshed or edited draft has no current saved analysis until the next comparison.
+                boolean samePlan=row.revision()==result.planRevision() || paused;
+                if(drift.isEmpty()){
+                    var liveInputs=inputs(row,current.read(row.environmentId()));
+                    inputsChanged=!result.snapshot().matches(liveInputs);
+                    if(samePlan && inputsChanged)
+                        details=SharedChanges.between(result.snapshot(),liveInputs.directSharing());
+                }else if(samePlan){
+                    // A local change can coexist with a shared change. Do not require an expired listing.
+                    var candidates=assets.referenced(result.snapshot().candidates().stream().map(AssetService.View::id).toList());
+                    details=SharedChanges.between(result.snapshot(),sharedInputs(current.read(row.environmentId()),candidates));
+                }
                 if(inputsChanged)
                     reasons.add("작업·근거·결제·공유 범위 또는 후보 자료가 달라졌습니다.");
                 validity=reasons.isEmpty()?"valid":"expired";
@@ -146,7 +163,7 @@ public class PlanService {
         boolean changedInputs=result!=null && row.revision()==result.planRevision() && inputsChanged;
         String state=closed(body.state()) || (drift.isEmpty() && !changedInputs)?body.state():"stale";
         return new View(row.id(),row.environmentId(),row.name(),row.revision(),body.base().revision(),state,
-                body.changes(),body.base(),body.lines(),body.decisions(),drift,body.state(),result,validity,List.copyOf(reasons));
+                body.changes(),body.base(),body.lines(),body.decisions(),drift,body.state(),result,validity,List.copyOf(reasons),details);
     }
 
     private Row editable(String id,long expected) {

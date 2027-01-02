@@ -29,5 +29,6 @@ public final class Plan {
     public record Difference(String id,String name,Long savedRevision,Long currentRevision,List<String> fields) {}
     public record View(String id,String environmentId,String name,long revision,long baseRevision,String state,
                        List<Change> changes,Base base,List<Line> lines,List<Entry> decisions,
-                       List<Difference> differences,String savedState,Comparison latestComparison,String validity,List<String> expiryReasons) {}
+                       List<Difference> differences,String savedState,Comparison latestComparison,String validity,List<String> expiryReasons,
+                       List<SharedChanges.Detail> sharedChanges) {}
 }

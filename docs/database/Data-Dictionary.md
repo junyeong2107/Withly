@@ -67,3 +67,11 @@ V8 plan_comparison.inputs와 result.snapshot의 directSharing은 자산 ID별 �
 plan_comparison.inputs 및 result.snapshot의 directSharing[자산 ID][].neighbors[]는 기존 관계·표시명·역할과 해당 시점의 model, version, status(owned·archived)를 남긴다. 진행 중인 이전 규칙 결과는 갱신 전 결정에 사용하지 않는다. 새 자산 정보로 예전 입력을 덮지 않는다. 과거 행의 필드 누락은 허용한다. Jackson의 이전 기록 읽기, 최신성 판정, 새 분석 저장을 구분한다. 신뢰도 점수·가입 정보·전체 이웃 revision은 추가하지 않는다.
 
 양안 cost.rows[].input.quantity는 원본 소수 문자열이다. 결제 회차의 대표 선택은 원문 동률 해소 순서, 같은 청구의 충돌 검사는 수치 동등성 기준을 사용한다. 예컨대 0원 10쪽과 20쪽은 두 conflict로 보존되며 확인한 다른 계약만 반영된다. 기존 스키마·마이그레이션 V8 유지. [MySQL 검증](../reports/Phase-09.7.8.md)
+
+## 09.7.9 · 읽기 시 구성하는 공유 변경 설명
+
+[검수 근거](../reports/Phase-09.7.9.md). plan_comparison.inputs.directSharing과 반환한 result.snapshot이 당시 기준이다. 환경·자산의 최신 작업과 관계는 소유 범위 안에서 CurrentConfiguration.directUses가 가져온다. 이전 입력을 현재 환경에서 역산하지 않는다. 공유 환경 ID와 자산 ID로 묶고 관계 끝점 ID로 직접 상대를 나눈다. 자산과 역할을 연결하는 membership, environment의 task_data·relation_data, asset의 모델·버전·보관 값과 대조한다.
+
+작업에는 고정 ID가 없다. 같은 항목은 건수만큼 상쇄하고, 같은 이름 안에서 참여 집합·조건이 한 쌍으로 정해지는 경우부터 대조한다. 이름 한 쌍만 남은 경우 두 필드를 독립적으로 확인한다. 불명확하면 제거·추가로 나눠 변경 이력을 추측하지 않는다. 방향 관계도 같은 끝점 쌍의 원본만 우선 일치시킨다. 남은 기존·현재 행이 여러 개라 하나로 정해지지 않으면 추가와 제거를 표시한다.
+
+sharedChanges는 계획을 읽을 때 계산하는 자료다. 신규 컬럼·테이블 또는 변경 이벤트가 아니다. 갱신 시 과거 비교 행은 유지하며 다음 분석은 다음 plan_revision으로 별도 저장한다. 저장된 영수증이 다루는 과거 응답은 재조회 시점의 최신 값으로 사용하지 않는다. 기존 revision과 거래 원자성은 그대로다.
